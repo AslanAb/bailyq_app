@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { getIncomeOverview } from '@/src/features/income/income.repository';
-import { IncomeOverview } from '@/src/features/income/income.types';
+import { getIncomeOverview, getIncomeSettings } from '@/src/features/income/income.repository';
+import { IncomeOverview, IncomeSettings } from '@/src/features/income/income.types';
 
 export const incomeQueryKeys = {
   overview: ['income-overview'] as const,
+  settings: ['income-settings'] as const,
 };
 
 export function useIncomeOverviewQuery() {
@@ -12,5 +13,13 @@ export function useIncomeOverviewQuery() {
     queryKey: incomeQueryKeys.overview,
     queryFn: getIncomeOverview,
     staleTime: 1000 * 60 * 2,
+  });
+}
+
+export function useIncomeSettingsQuery() {
+  return useQuery<IncomeSettings>({
+    queryKey: incomeQueryKeys.settings,
+    queryFn: getIncomeSettings,
+    staleTime: 1000 * 60,
   });
 }

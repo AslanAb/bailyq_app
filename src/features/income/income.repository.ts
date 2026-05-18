@@ -1,4 +1,10 @@
-import { IncomeOverview, IncomeSource, IncomeSourceType } from '@/src/features/income/income.types';
+import {
+  IncomeCategory,
+  IncomeOverview,
+  IncomeSettings,
+  IncomeSource,
+  QuickIncomeCategory,
+} from '@/src/features/income/income.types';
 import { supabase } from '@/src/lib/supabase';
 
 type SalaryHistoryRow = {
@@ -10,47 +16,41 @@ type SalaryHistoryRow = {
   user_id: string;
 };
 
-type IncomeSourceTypeRow = {
+type IncomeCategoryRow = {
   color: string | null;
   id: string;
   icon: string | null;
   is_active: boolean | null;
+  level: number | null;
+  name: string | null;
+  parent_id: string | null;
   slug: string | null;
   sort_order: number | null;
-  title: string | null;
+  user_id: string;
 };
 
-type IncomeSourceRow = {
-  description: string | null;
+type QuickIncomeCategoryRow = {
+  category: IncomeCategoryRow | IncomeCategoryRow[] | null;
+  category_id: string;
   id: string;
-  is_active: boolean | null;
-  title: string | null;
-  type_id: string | null;
+  sort_order: number | null;
   user_id: string;
 };
 
 type TransactionRow = {
   amount: number | string | null;
+  category_id: string | null;
   created_at: string | null;
   id: string;
-  income_source_id: string | null;
   type: string | null;
   transaction_date: string | null;
   user_id: string;
 };
 
-export type CreateIncomeSourceInput = {
-  description: string | null;
+export type CreateIncomeCategoryInput = {
+  color: string;
+  icon: string;
   title: string;
-  typeId: string;
-};
-
-export type UpdateIncomeSourceInput = {
-  description: string | null;
-  id: string;
-  isActive: boolean;
-  title: string;
-  typeId: string;
 };
 
 function isNoDataError(message: string) {
@@ -104,37 +104,52 @@ function isDateInCurrentMonth(value: string | null) {
   );
 }
 
-function isSalaryIncomeType(incomeSourceType: IncomeSourceTypeRow | null | undefined) {
-  const slug = incomeSourceType?.slug?.trim().toLowerCase();
-  const title = incomeSourceType?.title?.trim().toLowerCase();
+function isSalaryCategory(category: IncomeCategoryRow | IncomeSource | null | undefined) {
+  const slug = category?.slug?.trim().toLowerCase();
+  const title = category
+    ? 'title' in category
+      ? category.title?.trim().toLowerCase()
+      : category.name?.trim().toLowerCase()
+    : undefined;
 
   return slug === 'salary' || title === 'зарплата' || title === 'salary';
 }
 
-function getIncomeSourceLabel(incomeSource: IncomeSourceRow | undefined) {
-  return incomeSource?.title?.trim() || 'Дополнительный доход';
+function getIncomeSourceLabel(category: IncomeSource | undefined) {
+  return category?.title?.trim() || 'Дополнительный доход';
 }
 
-function mapIncomeSourceType(row: IncomeSourceTypeRow): IncomeSourceType {
+function mapIncomeCategory(row: IncomeCategoryRow): IncomeCategory {
   return {
     id: row.id,
-    title: row.title?.trim() || 'Без названия',
+    title: row.name?.trim() || 'Без названия',
     slug: row.slug ?? null,
     icon: row.icon ?? null,
     color: row.color ?? null,
-    sortOrder: row.sort_order ?? null,
+    categorySortOrder: row.sort_order ?? null,
     isActive: row.is_active ?? true,
+    level: row.level ?? 1,
+    parentId: row.parent_id ?? null,
   };
 }
 
-function mapIncomeSource(row: IncomeSourceRow, type: IncomeSourceType | null): IncomeSource {
+function mapQuickIncomeCategory(
+  row: QuickIncomeCategoryRow,
+  categoriesById: Map<string, IncomeCategory>
+): QuickIncomeCategory | null {
+  const joinedCategory = Array.isArray(row.category) ? row.category[0] : row.category;
+  const category = joinedCategory
+    ? mapIncomeCategory(joinedCategory)
+    : categoriesById.get(row.category_id) ?? null;
+
+  if (!category) {
+    return null;
+  }
+
   return {
-    id: row.id,
-    title: row.title?.trim() || 'Без названия',
-    description: row.description?.trim() || null,
-    isActive: row.is_active ?? true,
-    typeId: row.type_id ?? null,
-    type,
+    ...category,
+    quickEntryId: row.id,
+    quickSortOrder: row.sort_order ?? null,
   };
 }
 
@@ -159,7 +174,7 @@ export async function getIncomeOverview(): Promise<IncomeOverview> {
   const user = await getCurrentUser();
   const currentMonthStart = toIsoDate(getMonthStart());
 
-  const [salaryResponse, transactionsResponse, incomeSourcesResponse, incomeSourceTypesResponse] = await Promise.all([
+  const [salaryResponse, transactionsResponse, incomeCategoriesResponse] = await Promise.all([
     supabase
       .from('salary_history')
       .select('amount, effective_from_month, payout_day_from, payout_day_to, created_at, user_id')
@@ -171,24 +186,21 @@ export async function getIncomeOverview(): Promise<IncomeOverview> {
       .maybeSingle<SalaryHistoryRow>(),
     supabase
       .from('transactions')
-      .select('id, amount, transaction_date, created_at, income_source_id, type, user_id')
+      .select('id, amount, transaction_date, created_at, category_id, type, user_id')
       .eq('user_id', user.id)
       .eq('type', 'income')
-      .not('income_source_id', 'is', null)
+      .not('category_id', 'is', null)
       .order('transaction_date', { ascending: false })
       .order('created_at', { ascending: false })
       .returns<TransactionRow[]>(),
     supabase
-      .from('income_sources')
-      .select('id, title, description, is_active, type_id, user_id')
+      .from('categories')
+      .select('id, name, slug, icon, color, sort_order, is_active, level, parent_id, user_id')
       .eq('user_id', user.id)
-      .returns<IncomeSourceRow[]>(),
-    supabase
-      .from('income_source_types')
-      .select('id, title, slug, icon, color, sort_order, is_active')
+      .eq('type', 'income')
       .order('sort_order', { ascending: true })
-      .order('title', { ascending: true })
-      .returns<IncomeSourceTypeRow[]>(),
+      .order('name', { ascending: true })
+      .returns<IncomeCategoryRow[]>(),
   ]);
 
   if (salaryResponse.error && !isNoDataError(salaryResponse.error.message)) {
@@ -199,41 +211,33 @@ export async function getIncomeOverview(): Promise<IncomeOverview> {
     throw transactionsResponse.error;
   }
 
-  if (incomeSourcesResponse.error && !isNoDataError(incomeSourcesResponse.error.message)) {
-    throw incomeSourcesResponse.error;
+  if (incomeCategoriesResponse.error && !isNoDataError(incomeCategoriesResponse.error.message)) {
+    throw incomeCategoriesResponse.error;
   }
 
-  if (incomeSourceTypesResponse.error && !isNoDataError(incomeSourceTypesResponse.error.message)) {
-    throw incomeSourceTypesResponse.error;
-  }
-
-  const incomeSourceTypes = (incomeSourceTypesResponse.data ?? []).map(mapIncomeSourceType);
-  const incomeSourceTypeById = new Map(incomeSourceTypes.map((item) => [item.id, item]));
-  const incomeSources = (incomeSourcesResponse.data ?? []).map((item) =>
-    mapIncomeSource(item, item.type_id ? incomeSourceTypeById.get(item.type_id) ?? null : null)
-  );
-  const incomeSourceById = new Map(incomeSources.map((item) => [item.id, item]));
-  const salarySourceIds = new Set(
-    incomeSources
-      .filter((item) => isSalaryIncomeType(item.typeId ? incomeSourceTypeById.get(item.typeId) : null))
-      .map((item) => item.id)
+  const incomeCategories = (incomeCategoriesResponse.data ?? []).map(mapIncomeCategory);
+  const incomeSources = incomeCategories.filter((item) => item.parentId == null);
+  const incomeCategoryById = new Map(incomeCategories.map((item) => [item.id, item]));
+  const salaryCategoryIds = new Set(
+    incomeCategories.filter((item) => isSalaryCategory(item)).map((item) => item.id)
   );
 
   const salaryTransaction = (transactionsResponse.data ?? []).find(
     (item) =>
-      item.income_source_id &&
-      salarySourceIds.has(item.income_source_id) &&
+      item.category_id &&
+      salaryCategoryIds.has(item.category_id) &&
       isDateInCurrentMonth(item.transaction_date ?? item.created_at)
   );
 
   const additionalIncomes = (transactionsResponse.data ?? [])
-    .filter((item) => item.income_source_id && !salarySourceIds.has(item.income_source_id))
+    .filter((item) => item.category_id && !salaryCategoryIds.has(item.category_id))
     .map((item) => ({
       id: item.id,
       amount: toNumber(item.amount),
+      categoryId: item.category_id ?? null,
       receivedDate: item.transaction_date ?? item.created_at,
       title: getIncomeSourceLabel(
-        item.income_source_id ? incomeSourceById.get(item.income_source_id) : undefined
+        item.category_id ? incomeCategoryById.get(item.category_id) : undefined
       ),
     }));
 
@@ -244,39 +248,116 @@ export async function getIncomeOverview(): Promise<IncomeOverview> {
     salaryPayoutDayTo: salaryResponse.data?.payout_day_to ?? null,
     additionalIncomes,
     incomeSources,
-    incomeSourceTypes: incomeSourceTypes.filter((item) => item.isActive),
   };
 }
 
-export async function createIncomeSource(input: CreateIncomeSourceInput) {
+export async function getIncomeSettings(): Promise<IncomeSettings> {
   const user = await getCurrentUser();
 
-  const { error } = await supabase.from('income_sources').insert({
-    user_id: user.id,
-    title: input.title.trim(),
-    description: input.description,
-    type_id: input.typeId,
-    is_active: true,
-  });
+  const [categoriesResponse, quickCategoriesResponse] = await Promise.all([
+    supabase
+      .from('categories')
+      .select('id, name, slug, icon, color, sort_order, is_active, level, parent_id, user_id')
+      .eq('user_id', user.id)
+      .eq('type', 'income')
+      .order('sort_order', { ascending: true })
+      .order('name', { ascending: true })
+      .returns<IncomeCategoryRow[]>(),
+    supabase
+      .from('user_quick_categories')
+      .select(
+        'id, user_id, category_id, sort_order, category:categories!user_quick_categories_category_id_fkey(id, name, slug, icon, color, sort_order, is_active, level, parent_id, user_id)'
+      )
+      .eq('user_id', user.id)
+      .order('sort_order', { ascending: true })
+      .returns<QuickIncomeCategoryRow[]>(),
+  ]);
 
-  if (error) {
-    throw error;
+  if (categoriesResponse.error && !isNoDataError(categoriesResponse.error.message)) {
+    throw categoriesResponse.error;
+  }
+
+  if (quickCategoriesResponse.error && !isNoDataError(quickCategoriesResponse.error.message)) {
+    throw quickCategoriesResponse.error;
+  }
+
+  const categories = (categoriesResponse.data ?? [])
+    .map(mapIncomeCategory)
+    .filter((item) => item.parentId == null);
+  const categoriesById = new Map(categories.map((item) => [item.id, item]));
+  const quickCategories = (quickCategoriesResponse.data ?? [])
+    .map((item) => mapQuickIncomeCategory(item, categoriesById))
+    .filter((item): item is QuickIncomeCategory => !!item)
+    .sort((left, right) => (left.quickSortOrder ?? 0) - (right.quickSortOrder ?? 0));
+
+  return {
+    categories,
+    quickCategories,
+  };
+}
+
+export async function saveQuickIncomeCategories(categoryIds: string[]) {
+  const user = await getCurrentUser();
+
+  const { error: deleteError } = await supabase
+    .from('user_quick_categories')
+    .delete()
+    .eq('user_id', user.id);
+
+  if (deleteError) {
+    throw deleteError;
+  }
+
+  if (!categoryIds.length) {
+    return;
+  }
+
+  const rows = categoryIds.map((categoryId, index) => ({
+    user_id: user.id,
+    category_id: categoryId,
+    sort_order: (index + 1) * 10,
+  }));
+
+  const { error: insertError } = await supabase.from('user_quick_categories').insert(rows);
+
+  if (insertError) {
+    throw insertError;
   }
 }
 
-export async function updateIncomeSource(input: UpdateIncomeSourceInput) {
+export async function createIncomeCategory(input: CreateIncomeCategoryInput) {
   const user = await getCurrentUser();
+  const trimmedTitle = input.title.trim();
+  const trimmedIcon = input.icon.trim().toLowerCase();
+  const trimmedColor = input.color.trim();
 
-  const { error } = await supabase
-    .from('income_sources')
-    .update({
-      title: input.title.trim(),
-      description: input.description,
-      type_id: input.typeId,
-      is_active: input.isActive,
-    })
-    .eq('id', input.id)
-    .eq('user_id', user.id);
+  const { data: lastCategory, error: lastCategoryError } = await supabase
+    .from('categories')
+    .select('sort_order')
+    .eq('user_id', user.id)
+    .eq('type', 'income')
+    .order('sort_order', { ascending: false })
+    .limit(1)
+    .maybeSingle<{ sort_order: number | null }>();
+
+  if (lastCategoryError && !isNoDataError(lastCategoryError.message)) {
+    throw lastCategoryError;
+  }
+
+  const nextSortOrder = (lastCategory?.sort_order ?? 0) + 10;
+
+  const { error } = await supabase.from('categories').insert({
+    user_id: user.id,
+    type: 'income',
+    name: trimmedTitle,
+    slug: null,
+    parent_id: null,
+    level: 1,
+    icon: trimmedIcon,
+    color: trimmedColor,
+    sort_order: nextSortOrder,
+    is_active: true,
+  });
 
   if (error) {
     throw error;
