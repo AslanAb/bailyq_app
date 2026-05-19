@@ -8,11 +8,6 @@ import { Box } from '@/components/ui/box';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import {
-  getIncomeCategoryBackgroundColor,
-  getIncomeCategoryColor,
-  resolveIncomeCategoryIcon,
-} from '@/src/features/income/income-category-ui';
 import { useIncomeOverviewQuery } from '@/src/features/income/income.queries';
 import { formatCurrency } from '@/src/lib/formatters';
 
@@ -82,9 +77,17 @@ export default function IncomeScreen() {
       >
         <VStack space="lg">
           <VStack space="xs">
-            <Heading size="2xl" className="text-typography-900">
-              Доходы
-            </Heading>
+            <Box className="flex-row items-center justify-between">
+              <Heading size="2xl" className="text-typography-900">
+                Доходы
+              </Heading>
+              <Pressable
+                onPress={() => router.push('/income-settings')}
+                className="h-10 w-10 items-center justify-center rounded-full bg-background-100"
+              >
+                <Feather name="settings" size={18} color="#111827" />
+              </Pressable>
+            </Box>
             <Text className="text-sm text-typography-500">
               {isLoading
                 ? 'Загружаем доходы...'
@@ -96,15 +99,7 @@ export default function IncomeScreen() {
 
           <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-5">
             <VStack space="sm">
-              <Box className="flex-row items-center justify-between">
-                <Text className="text-sm text-typography-500">Зарплата</Text>
-                <Pressable
-                  onPress={() => router.push('/salary-change')}
-                  className="h-10 w-10 items-center justify-center rounded-full bg-primary-100"
-                >
-                  <Feather name="edit" size={20} color="#ffffff" />
-                </Pressable>
-              </Box>
+              <Text className="text-sm text-typography-500">Зарплата</Text>
               <Heading size="2xl" className="text-typography-900">
                 {data?.salaryAmount == null ? 'Не указана' : formatCurrency(data.salaryAmount)}
               </Heading>
@@ -117,61 +112,6 @@ export default function IncomeScreen() {
               </Text>
             </VStack>
           </Box>
-
-          <VStack space="md">
-            <Box className="flex-row items-center justify-between">
-              <Heading size="lg" className="text-typography-900">
-                Виды доходов
-              </Heading>
-              <Pressable
-                onPress={() => router.push('/income-settings')}
-                className="h-10 w-10 items-center justify-center rounded-full bg-background-100"
-              >
-                <Feather name="settings" size={18} color="#111827" />
-              </Pressable>
-            </Box>
-
-            {data?.incomeSources?.length ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingRight: 8 }}
-              >
-                {data.incomeSources.map((item) => {
-                  const iconName = resolveIncomeCategoryIcon(item);
-                  const iconColor = getIncomeCategoryColor(item);
-                  const iconBackgroundColor = getIncomeCategoryBackgroundColor(item);
-
-                  return (
-                    <Box
-                      key={item.id}
-                      className="mr-4 items-center"
-                      style={{ opacity: item.isActive ? 1 : 0.45, width: 88 }}
-                    >
-                      <Box
-                        className="mb-2 h-16 w-16 items-center justify-center rounded-2xl"
-                        style={{ backgroundColor: iconBackgroundColor }}
-                      >
-                        <Feather name={iconName} size={24} color={iconColor} />
-                      </Box>
-                      <Text className="text-center text-sm text-typography-900">{item.title}</Text>
-                      {!item.isActive ? (
-                        <Text className="mt-1 text-center text-xs text-typography-500">
-                          Неактивен
-                        </Text>
-                      ) : null}
-                    </Box>
-                  );
-                })}
-              </ScrollView>
-            ) : (
-              <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
-                <Text className="text-sm text-typography-500">
-                  После регистрации дефолтные виды доходов появляются здесь автоматически.
-                </Text>
-              </Box>
-            )}
-          </VStack>
 
           <VStack space="md">
             <Heading size="lg" className="text-typography-900">

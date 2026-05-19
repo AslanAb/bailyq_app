@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import {
   BottomSheetBackdrop,
+  BottomSheetFlatList,
   BottomSheetModal,
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
@@ -11,15 +12,15 @@ import type { ComponentProps } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView } from 'react-native';
+import { Sortable, SortableItem, type SortableRenderItemProps } from 'react-native-reanimated-dnd';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import ColorPicker, {
   HueSlider,
   InputWidget,
   Panel1,
   Preview,
-  Swatches,
+  type ColorPickerRef,
 } from 'reanimated-color-picker';
-import { Sortable, SortableItem, type SortableRenderItemProps } from 'react-native-reanimated-dnd';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import * as yup from 'yup';
 
 import { Box } from '@/components/ui/box';
@@ -46,6 +47,7 @@ import { IncomeCategory, QuickIncomeCategory } from '@/src/features/income/incom
 import { showErrorToast, showInfoToast, showSuccessToast } from '@/src/lib/toast';
 
 const SORTABLE_ITEM_HEIGHT = 88;
+const ICON_GRID_COLUMNS = 3;
 
 type IncomeCategoryFormValues = {
   color: string;
@@ -198,6 +200,7 @@ export default function IncomeSettingsScreen() {
   const [savedQuickCategoryIds, setSavedQuickCategoryIds] = useState<string[]>([]);
   const [iconSearchQuery, setIconSearchQuery] = useState('');
   const [pendingColor, setPendingColor] = useState(incomeCategoryColorOptions[0] ?? '#2563EB');
+  const colorPickerRef = useRef<ColorPickerRef>(null);
   const createSheetRef = useRef<BottomSheetModal>(null);
   const iconSheetRef = useRef<BottomSheetModal>(null);
   const colorSheetRef = useRef<BottomSheetModal>(null);
@@ -226,6 +229,7 @@ export default function IncomeSettingsScreen() {
   }, [iconSearchQuery]);
   const {
     control,
+    formState: { errors },
     handleSubmit,
     reset,
     setValue,
@@ -237,10 +241,39 @@ export default function IncomeSettingsScreen() {
       color: incomeCategoryColorOptions[0] ?? '#2563EB',
     },
     resolver: yupResolver(incomeCategorySchema),
+    shouldFocusError: true,
   });
   const selectedTitle = watch('title');
   const selectedIcon = watch('icon');
   const selectedColor = watch('color');
+  const iconSheetListHeader = useMemo(
+    () => (
+      <VStack space="md" style={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16 }}>
+        <Box className="flex-row items-center justify-between">
+          <Heading size="lg" className="text-typography-900">
+            Выбрать иконку
+          </Heading>
+          <Pressable
+            onPress={() => iconSheetRef.current?.dismiss()}
+            className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
+          >
+            <Feather name="x" size={18} color="#111827" />
+          </Pressable>
+        </Box>
+
+        <Input size="lg" variant="outline">
+          <InputField
+            value={iconSearchQuery}
+            onChangeText={setIconSearchQuery}
+            placeholder="Поиск по имени иконки"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+        </Input>
+      </VStack>
+    ),
+    [iconSearchQuery]
+  );
 
   useEffect(() => {
     if (data) {
@@ -285,11 +318,20 @@ export default function IncomeSettingsScreen() {
     []
   );
 
-  const openCreateSheet = useCallback(() => {
+  const resetCreateCategoryForm = useCallback(() => {
+    reset({
+      title: '',
+      icon: defaultIncomeCategoryIcon,
+      color: incomeCategoryColorOptions[0] ?? '#2563EB',
+    });
+    setPendingColor(incomeCategoryColorOptions[0] ?? '#2563EB');
     setIconSearchQuery('');
-    setPendingColor(selectedColor);
+  }, [reset]);
+
+  const openCreateSheet = useCallback(() => {
+    resetCreateCategoryForm();
     createSheetRef.current?.present();
-  }, [selectedColor]);
+  }, [resetCreateCategoryForm]);
 
   const openDefaultListSheet = useCallback(() => {
     defaultListSheetRef.current?.present();
@@ -304,6 +346,12 @@ export default function IncomeSettingsScreen() {
     setPendingColor(selectedColor);
     colorSheetRef.current?.present();
   }, [selectedColor]);
+
+  useEffect(() => {
+    if (colorSheetRef.current) {
+      colorPickerRef.current?.setColor(pendingColor, 0);
+    }
+  }, [pendingColor]);
 
   const handleAddToQuick = useCallback(
     (category: IncomeCategory) => {
@@ -362,31 +410,57 @@ export default function IncomeSettingsScreen() {
     },
     [setValue]
   );
+  const renderIconOption = useCallback(
+    ({
+      item,
+    }: {
+      item: (typeof incomeCategoryIconOptions)[number];
+    }) => {
+      const isSelected = selectedIcon === item.name;
+
+      return (
+        <Box style={{ flex: 1 / ICON_GRID_COLUMNS, paddingHorizontal: 6, marginBottom: 12 }}>
+          <Pressable
+            onPress={() => handleSelectIcon(item.name)}
+            className="rounded-2xl border px-3 py-3"
+            style={{
+              minHeight: 76,
+              borderColor: isSelected ? '#2563eb' : '#e5e7eb',
+              backgroundColor: isSelected ? '#dbeafe' : '#ffffff',
+            }}
+          >
+            <VStack space="xs" className="items-center">
+              <Feather name={item.name} size={18} color="#111827" />
+              <Text className="text-center text-[11px] text-typography-900">{item.name}</Text>
+            </VStack>
+          </Pressable>
+        </Box>
+      );
+    },
+    [handleSelectIcon, selectedIcon]
+  );
 
   const handleApplyColor = useCallback(() => {
     setValue('color', pendingColor, { shouldValidate: true });
     colorSheetRef.current?.dismiss();
   }, [pendingColor, setValue]);
 
-  const handleCreateIncomeCategory = handleSubmit(async (values) => {
-    await createIncomeCategoryMutation.mutateAsync({
-      title: values.title,
-      icon: values.icon,
-      color: values.color,
-    });
+  const handleCreateIncomeCategory = handleSubmit(
+    async (values) => {
+      await createIncomeCategoryMutation.mutateAsync({
+        title: values.title,
+        icon: values.icon,
+        color: values.color,
+      });
 
-    reset({
-      title: '',
-      icon: defaultIncomeCategoryIcon,
-      color: incomeCategoryColorOptions[0] ?? '#2563EB',
-    });
-    setPendingColor(incomeCategoryColorOptions[0] ?? '#2563EB');
-    createSheetRef.current?.dismiss();
-    showSuccessToast({
-      text1: 'Готово',
-      text2: 'Новый вид дохода добавлен.',
-    });
-  });
+      createSheetRef.current?.dismiss();
+      showSuccessToast({
+        text1: 'Готово',
+        text2: 'Новый вид дохода добавлен.',
+      });
+    },
+    () => { }
+  );
 
   return (
     <SafeAreaView className="flex-1 bg-background-0">
@@ -419,39 +493,53 @@ export default function IncomeSettingsScreen() {
               <Box className="h-10 w-10" />
             </Box>
 
+            <Pressable
+              onPress={() => router.push('/salary-change')}
+              className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-4"
+            >
+              <Box className="flex-row items-center justify-between">
+                <VStack space="xs">
+                  <Heading size="sm" className="text-typography-900">
+                    Изменить зарплату
+                  </Heading>
+                  <Text className="text-sm text-typography-500">
+                    Открыть экран редактирования зарплаты.
+                  </Text>
+                </VStack>
+                <Box className="h-10 w-10 items-center justify-center rounded-full bg-primary-100">
+                  <Feather name="edit" size={18} color="#ffffff" />
+                </Box>
+              </Box>
+            </Pressable>
+
             <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-5">
-              <VStack space="sm">
-                <Heading size="md" className="text-typography-900">
-                  Все виды доходов
-                </Heading>
-                <Text className="text-sm text-typography-500">
-                  Здесь собраны все виды доходов пользователя. В конце списка можно добавить новый
-                  вид дохода через нижнюю модалку.
-                </Text>
-                <Text className="text-xs text-typography-500">
-                  {isLoading
-                    ? 'Загружаем виды доходов...'
-                    : isRefetching
-                      ? 'Обновляем данные...'
-                      : `${categories.length} видов доходов доступно.`}
-                </Text>
+              <VStack space="md">
+                <VStack space="xs">
+                  <Heading size="md" className="text-typography-900">
+                    Все виды доходов
+                  </Heading>
+                  <Text className="text-xs text-typography-500">
+                    {isLoading
+                      ? 'Загружаем виды доходов...'
+                      : isRefetching
+                        ? 'Обновляем данные...'
+                        : `${categories.length} видов доходов доступно.`}
+                  </Text>
+                </VStack>
+
+                <Box className="flex-row flex-wrap">
+                  {categories.map((category) => (
+                    <IncomeCategoryCard
+                      key={category.id}
+                      category={category}
+                    />
+                  ))}
+                  <AddCategoryCard onPress={openCreateSheet} />
+                </Box>
               </VStack>
             </Box>
 
-            <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-5">
-              <Box className="flex-row flex-wrap">
-                {categories.map((category) => (
-                  <IncomeCategoryCard
-                    key={category.id}
-                    category={category}
-                    badgeText={quickCategoryIds.has(category.id) ? 'В дефолтном списке' : undefined}
-                  />
-                ))}
-                <AddCategoryCard onPress={openCreateSheet} />
-              </Box>
-            </Box>
-
-            <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-5">
+            <Box className="rounded-3xl border border-outline-200 bg-transparent px-5 py-5">
               <VStack space="md">
                 <Box className="flex-row items-center justify-between">
                   <Heading size="md" className="text-typography-900">
@@ -467,19 +555,10 @@ export default function IncomeSettingsScreen() {
                   </Button>
                 </Box>
 
-                <Text className="text-sm text-typography-500">
-                  Добавляйте сюда виды доходов из уже существующих. Порядок можно менять
-                  перетаскиванием, затем сохранить итоговый вид.
-                </Text>
-
-                {hasUnsavedQuickChanges ? (
+                {hasUnsavedQuickChanges && (
                   <Text className="text-xs text-warning-700">
                     Есть несохраненные изменения. Нажмите `Сохранить`, чтобы записать итоговый
                     список.
-                  </Text>
-                ) : (
-                  <Text className="text-xs text-typography-500">
-                    Дефолтный список доходов сохранен.
                   </Text>
                 )}
 
@@ -532,6 +611,7 @@ export default function IncomeSettingsScreen() {
       <BottomSheetModal
         ref={createSheetRef}
         snapPoints={createSheetSnapPoints}
+        onDismiss={resetCreateCategoryForm}
         backdropComponent={renderBackdrop}
         handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
         backgroundStyle={{ backgroundColor: '#ffffff' }}
@@ -592,6 +672,9 @@ export default function IncomeSettingsScreen() {
                   <Feather name="chevron-right" size={18} color="#6b7280" />
                 </Box>
               </Pressable>
+              {!!errors.icon?.message && (
+                <Text className="text-sm text-error-600">{errors.icon.message}</Text>
+              )}
             </VStack>
 
             <VStack space="xs">
@@ -614,6 +697,9 @@ export default function IncomeSettingsScreen() {
                   <Feather name="chevron-right" size={18} color="#6b7280" />
                 </Box>
               </Pressable>
+              {!!errors.color?.message && (
+                <Text className="text-sm text-error-600">{errors.color.message}</Text>
+              )}
             </VStack>
 
             <Box className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4">
@@ -642,7 +728,9 @@ export default function IncomeSettingsScreen() {
             <Button
               size="lg"
               action="primary"
-              onPress={handleCreateIncomeCategory}
+              onPress={() => {
+                void handleCreateIncomeCategory();
+              }}
               disabled={createIncomeCategoryMutation.isPending}
             >
               <ButtonText>
@@ -656,72 +744,35 @@ export default function IncomeSettingsScreen() {
       <BottomSheetModal
         ref={iconSheetRef}
         snapPoints={iconSheetSnapPoints}
+        stackBehavior="push"
         backdropComponent={renderBackdrop}
         handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
         backgroundStyle={{ backgroundColor: '#ffffff' }}
       >
-        <BottomSheetScrollView
+        <BottomSheetFlatList
+          data={filteredIconOptions}
+          keyExtractor={(item) => item.name}
+          renderItem={renderIconOption}
+          numColumns={ICON_GRID_COLUMNS}
+          ListHeaderComponent={iconSheetListHeader}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
-            paddingHorizontal: 24,
-            paddingTop: 8,
+            paddingHorizontal: 18,
             paddingBottom: 32,
           }}
-        >
-          <VStack space="md">
-            <Box className="flex-row items-center justify-between">
-              <Heading size="lg" className="text-typography-900">
-                Выбрать иконку
-              </Heading>
-              <Pressable
-                onPress={() => iconSheetRef.current?.dismiss()}
-                className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
-              >
-                <Feather name="x" size={18} color="#111827" />
-              </Pressable>
-            </Box>
-
-            <Input size="lg" variant="outline">
-              <InputField
-                value={iconSearchQuery}
-                onChangeText={setIconSearchQuery}
-                placeholder="Поиск по имени иконки"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </Input>
-
-            <Box className="flex-row flex-wrap">
-              {filteredIconOptions.map((option) => {
-                const isSelected = selectedIcon === option.name;
-
-                return (
-                  <Pressable
-                    key={option.name}
-                    onPress={() => handleSelectIcon(option.name)}
-                    className="mr-3 mb-3 rounded-2xl border px-3 py-3"
-                    style={{
-                      width: 92,
-                      borderColor: isSelected ? '#2563eb' : '#e5e7eb',
-                      backgroundColor: isSelected ? '#dbeafe' : '#ffffff',
-                    }}
-                  >
-                    <VStack space="xs" className="items-center">
-                      <Feather name={option.name} size={18} color="#111827" />
-                      <Text className="text-center text-[11px] text-typography-900">{option.name}</Text>
-                    </VStack>
-                  </Pressable>
-                );
-              })}
-            </Box>
-          </VStack>
-        </BottomSheetScrollView>
+          columnWrapperStyle={{ paddingHorizontal: 6 }}
+          initialNumToRender={24}
+          maxToRenderPerBatch={24}
+          windowSize={7}
+          removeClippedSubviews
+        />
       </BottomSheetModal>
 
       <BottomSheetModal
         ref={colorSheetRef}
         snapPoints={colorSheetSnapPoints}
+        stackBehavior="push"
         backdropComponent={renderBackdrop}
         handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
         backgroundStyle={{ backgroundColor: '#ffffff' }}
@@ -749,15 +800,14 @@ export default function IncomeSettingsScreen() {
             </Box>
 
             <ColorPicker
+              ref={colorPickerRef}
               value={pendingColor}
               onCompleteJS={({ hex }) => setPendingColor(hex)}
-              onChangeJS={({ hex }) => setPendingColor(hex)}
               style={{ width: '100%', gap: 12 }}
             >
-              <Preview />
+              <Preview hideInitialColor />
               <Panel1 style={{ height: 180, borderRadius: 16 }} />
               <HueSlider />
-              <Swatches colors={incomeCategoryColorOptions} />
               <InputWidget defaultFormat="HEX" />
             </ColorPicker>
 
@@ -768,7 +818,10 @@ export default function IncomeSettingsScreen() {
                 return (
                   <Pressable
                     key={color}
-                    onPress={() => setPendingColor(color)}
+                    onPress={() => {
+                      setPendingColor(color);
+                      colorPickerRef.current?.setColor(color, 0);
+                    }}
                     className="mr-3 mb-3 h-11 w-11 items-center justify-center rounded-full border-2"
                     style={{
                       backgroundColor: color,
