@@ -2,9 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { incomeQueryKeys } from '@/src/features/income/income.queries';
 import {
+  archiveIncomeCategory,
   createIncomeCategory,
   CreateIncomeCategoryInput,
-  saveQuickIncomeCategories,
+  updateIncomeCategory,
+  UpdateIncomeCategoryInput,
 } from '@/src/features/income/income.repository';
 
 async function invalidateIncomeQueries(queryClient: ReturnType<typeof useQueryClient>) {
@@ -14,22 +16,33 @@ async function invalidateIncomeQueries(queryClient: ReturnType<typeof useQueryCl
   ]);
 }
 
-export function useSaveQuickIncomeCategoriesMutation() {
+export function useCreateIncomeCategoryMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (categoryIds: string[]) => saveQuickIncomeCategories(categoryIds),
+    mutationFn: (input: CreateIncomeCategoryInput) => createIncomeCategory(input),
     onSuccess: async () => {
       await invalidateIncomeQueries(queryClient);
     },
   });
 }
 
-export function useCreateIncomeCategoryMutation() {
+export function useArchiveIncomeCategoryMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: CreateIncomeCategoryInput) => createIncomeCategory(input),
+    mutationFn: (categoryId: string) => archiveIncomeCategory(categoryId),
+    onSuccess: async () => {
+      await invalidateIncomeQueries(queryClient);
+    },
+  });
+}
+
+export function useUpdateIncomeCategoryMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: UpdateIncomeCategoryInput) => updateIncomeCategory(input),
     onSuccess: async () => {
       await invalidateIncomeQueries(queryClient);
     },

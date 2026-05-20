@@ -1,0 +1,55 @@
+export type ExpenseCategory = {
+  color: string | null;
+  icon: string | null;
+  id: string;
+  isActive: boolean;
+  level: number;
+  parentId: string | null;
+  slug: string | null;
+  categorySortOrder: number | null;
+  title: string;
+};
+
+export type ExpenseTransaction = {
+  amount: number;
+  categoryId: string | null;
+  id: string;
+  obligationId: string | null;
+  receivedDate: string | null;
+  title: string;
+};
+
+export type ObligationType = {
+  color: string | null;
+  icon: string | null;
+  id: string;
+  isActive: boolean;
+  isSystem: boolean;
+  name: string;
+  sortOrder: number | null;
+  systemKey: string | null;
+};
+
+export type Obligation = {
+  comment: string | null;
+  createdAt: string | null;
+  id: string;
+  isActive: boolean;
+  name: string;
+  obligationType: ObligationType | null;
+  obligationTypeId: string;
+};
+
+export type ExpensesOverview = {
+  expenses: ExpenseTransaction[];
+  obligationTypes: ObligationType[];
+  obligations: Obligation[];
+};
+
+export type ExpenseSettings = {
+  categories: ExpenseCategory[];
+};
+
+export type ObligationTypeSettings = {
+  types: ObligationType[];
+};

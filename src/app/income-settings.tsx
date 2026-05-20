@@ -11,8 +11,7 @@ import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView } from 'react-native';
-import { Sortable, SortableItem, type SortableRenderItemProps } from 'react-native-reanimated-dnd';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ColorPicker, {
   HueSlider,
@@ -39,14 +38,14 @@ import {
   resolveIncomeCategoryIcon,
 } from '@/src/features/income/income-category-ui';
 import {
+  useArchiveIncomeCategoryMutation,
   useCreateIncomeCategoryMutation,
-  useSaveQuickIncomeCategoriesMutation,
+  useUpdateIncomeCategoryMutation,
 } from '@/src/features/income/income.mutations';
 import { useIncomeSettingsQuery } from '@/src/features/income/income.queries';
-import { IncomeCategory, QuickIncomeCategory } from '@/src/features/income/income.types';
-import { showErrorToast, showInfoToast, showSuccessToast } from '@/src/lib/toast';
+import { IncomeCategory } from '@/src/features/income/income.types';
+import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 
-const SORTABLE_ITEM_HEIGHT = 88;
 const ICON_GRID_COLUMNS = 3;
 
 type IncomeCategoryFormValues = {
@@ -67,45 +66,19 @@ const incomeCategorySchema: yup.ObjectSchema<IncomeCategoryFormValues> = yup
   })
   .required();
 
-function createTemporaryQuickCategory(category: IncomeCategory, index: number): QuickIncomeCategory {
-  return {
-    ...category,
-    quickEntryId: `temp-${category.id}`,
-    quickSortOrder: index * 10,
-  };
-}
-
-function isSameQuickOrder(left: QuickIncomeCategory[], right: QuickIncomeCategory[]) {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  return left.every((item, index) => item.id === right[index]?.id);
-}
-
-function isSameQuickIds(left: string[], right: QuickIncomeCategory[]) {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  return left.every((item, index) => item === right[index]?.id);
-}
-
 function IncomeCategoryCard({
   category,
   onPress,
-  badgeText,
 }: {
-  badgeText?: string;
   category: IncomeCategory;
-  onPress?: () => void;
+  onPress: () => void;
 }) {
   const iconName = resolveIncomeCategoryIcon(category);
   const iconColor = getIncomeCategoryColor(category);
   const iconBackgroundColor = getIncomeCategoryBackgroundColor(category);
 
   return (
-    <Pressable onPress={onPress} disabled={!onPress} className="mr-4 mb-4 items-center">
+    <Pressable onPress={onPress} className="mr-4 mb-4 items-center">
       <Box style={{ opacity: category.isActive ? 1 : 0.45, width: 92 }}>
         <Box className="items-center">
           <Box
@@ -115,9 +88,6 @@ function IncomeCategoryCard({
             <Feather name={iconName} size={24} color={iconColor} />
           </Box>
           <Text className="text-center text-sm text-typography-900">{category.title}</Text>
-          {badgeText ? (
-            <Text className="mt-1 text-center text-xs text-primary-700">{badgeText}</Text>
-          ) : null}
         </Box>
       </Box>
     </Pressable>
@@ -139,85 +109,22 @@ function AddCategoryCard({ onPress }: { onPress: () => void }) {
   );
 }
 
-function QuickIncomeRow({
-  item,
-  onDrop,
-  onRemove,
-  sortableProps,
-}: {
-  item: QuickIncomeCategory;
-  onDrop: (id: string, position: number, allPositions?: { [id: string]: number }) => void;
-  onRemove: (id: string) => void;
-  sortableProps: SortableRenderItemProps<QuickIncomeCategory>;
-}) {
-  const iconName = resolveIncomeCategoryIcon(item);
-  const iconColor = getIncomeCategoryColor(item);
-  const iconBackgroundColor = getIncomeCategoryBackgroundColor(item);
-
-  return (
-    <SortableItem<QuickIncomeCategory>
-      {...sortableProps}
-      id={item.id}
-      data={item}
-      onDrop={onDrop}
-      style={{ marginBottom: 12 }}
-    >
-      <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-3">
-        <Box className="flex-row items-center">
-          <Box
-            className="mr-3 h-12 w-12 items-center justify-center rounded-2xl"
-            style={{ backgroundColor: iconBackgroundColor }}
-          >
-            <Feather name={iconName} size={20} color={iconColor} />
-          </Box>
-
-          <Text className="flex-1 text-base font-medium text-typography-900">{item.title}</Text>
-
-          <Pressable
-            onPress={() => onRemove(item.id)}
-            className="mr-2 h-9 w-9 items-center justify-center rounded-full bg-background-100"
-          >
-            <Feather name="x" size={16} color="#6b7280" />
-          </Pressable>
-
-          <SortableItem.Handle style={{ justifyContent: 'center', alignItems: 'center' }}>
-            <Box className="h-9 w-9 items-center justify-center rounded-full bg-background-100">
-              <Feather name="menu" size={16} color="#6b7280" />
-            </Box>
-          </SortableItem.Handle>
-        </Box>
-      </Box>
-    </SortableItem>
-  );
-}
-
 export default function IncomeSettingsScreen() {
   const { data, error, isLoading, isRefetching } = useIncomeSettingsQuery();
-  const saveQuickCategoriesMutation = useSaveQuickIncomeCategoriesMutation();
+  const archiveIncomeCategoryMutation = useArchiveIncomeCategoryMutation();
   const createIncomeCategoryMutation = useCreateIncomeCategoryMutation();
+  const updateIncomeCategoryMutation = useUpdateIncomeCategoryMutation();
   const [categories, setCategories] = useState<IncomeCategory[]>([]);
-  const [quickCategories, setQuickCategories] = useState<QuickIncomeCategory[]>([]);
-  const [savedQuickCategoryIds, setSavedQuickCategoryIds] = useState<string[]>([]);
+  const [editingCategory, setEditingCategory] = useState<IncomeCategory | null>(null);
   const [iconSearchQuery, setIconSearchQuery] = useState('');
   const [pendingColor, setPendingColor] = useState(incomeCategoryColorOptions[0] ?? '#2563EB');
   const colorPickerRef = useRef<ColorPickerRef>(null);
   const createSheetRef = useRef<BottomSheetModal>(null);
   const iconSheetRef = useRef<BottomSheetModal>(null);
   const colorSheetRef = useRef<BottomSheetModal>(null);
-  const defaultListSheetRef = useRef<BottomSheetModal>(null);
   const createSheetSnapPoints = useMemo(() => ['82%'], []);
   const iconSheetSnapPoints = useMemo(() => ['86%'], []);
   const colorSheetSnapPoints = useMemo(() => ['88%'], []);
-  const defaultListSheetSnapPoints = useMemo(() => ['65%'], []);
-  const quickCategoryIds = useMemo(() => new Set(quickCategories.map((item) => item.id)), [quickCategories]);
-  const hasUnsavedQuickChanges = useMemo(
-    () => !isSameQuickIds(savedQuickCategoryIds, quickCategories),
-    [quickCategories, savedQuickCategoryIds]
-  );
-  const availableCategoriesForDefaultList = useMemo(
-    () => categories.filter((item) => !quickCategoryIds.has(item.id)),
-    [categories, quickCategoryIds]
-  );
   const filteredIconOptions = useMemo(() => {
     const query = iconSearchQuery.trim().toLowerCase();
 
@@ -278,13 +185,8 @@ export default function IncomeSettingsScreen() {
   useEffect(() => {
     if (data) {
       setCategories(data.categories);
-      setSavedQuickCategoryIds(data.quickCategories.map((item) => item.id));
-
-      if (!hasUnsavedQuickChanges || !quickCategories.length) {
-        setQuickCategories(data.quickCategories);
-      }
     }
-  }, [data, hasUnsavedQuickChanges, quickCategories.length]);
+  }, [data]);
 
   useEffect(() => {
     if (error) {
@@ -296,7 +198,10 @@ export default function IncomeSettingsScreen() {
   }, [error]);
 
   useEffect(() => {
-    const mutationError = saveQuickCategoriesMutation.error || createIncomeCategoryMutation.error;
+    const mutationError =
+      createIncomeCategoryMutation.error ||
+      updateIncomeCategoryMutation.error ||
+      archiveIncomeCategoryMutation.error;
 
     if (mutationError) {
       showErrorToast({
@@ -304,7 +209,11 @@ export default function IncomeSettingsScreen() {
         text2: mutationError.message,
       });
     }
-  }, [createIncomeCategoryMutation.error, saveQuickCategoriesMutation.error]);
+  }, [
+    archiveIncomeCategoryMutation.error,
+    createIncomeCategoryMutation.error,
+    updateIncomeCategoryMutation.error,
+  ]);
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -318,24 +227,35 @@ export default function IncomeSettingsScreen() {
     []
   );
 
-  const resetCreateCategoryForm = useCallback(() => {
-    reset({
-      title: '',
-      icon: defaultIncomeCategoryIcon,
-      color: incomeCategoryColorOptions[0] ?? '#2563EB',
-    });
-    setPendingColor(incomeCategoryColorOptions[0] ?? '#2563EB');
-    setIconSearchQuery('');
-  }, [reset]);
+  const resetCategoryForm = useCallback(
+    (category: IncomeCategory | null = null) => {
+      const nextIcon = category?.icon?.trim() || defaultIncomeCategoryIcon;
+      const nextColor = category?.color?.trim() || incomeCategoryColorOptions[0] || '#2563EB';
+
+      setEditingCategory(category);
+      reset({
+        title: category?.title ?? '',
+        icon: nextIcon,
+        color: nextColor,
+      });
+      setPendingColor(nextColor);
+      setIconSearchQuery('');
+    },
+    [reset]
+  );
 
   const openCreateSheet = useCallback(() => {
-    resetCreateCategoryForm();
+    resetCategoryForm();
     createSheetRef.current?.present();
-  }, [resetCreateCategoryForm]);
+  }, [resetCategoryForm]);
 
-  const openDefaultListSheet = useCallback(() => {
-    defaultListSheetRef.current?.present();
-  }, []);
+  const openEditSheet = useCallback(
+    (category: IncomeCategory) => {
+      resetCategoryForm(category);
+      createSheetRef.current?.present();
+    },
+    [resetCategoryForm]
+  );
 
   const openIconSheet = useCallback(() => {
     setIconSearchQuery('');
@@ -348,60 +268,13 @@ export default function IncomeSettingsScreen() {
   }, [selectedColor]);
 
   useEffect(() => {
-    if (colorSheetRef.current) {
-      colorPickerRef.current?.setColor(pendingColor, 0);
-    }
+    colorPickerRef.current?.setColor(pendingColor, 0);
   }, [pendingColor]);
 
-  const handleAddToQuick = useCallback(
-    (category: IncomeCategory) => {
-      if (quickCategoryIds.has(category.id)) {
-        showInfoToast({
-          text1: 'Уже добавлено',
-          text2: 'Этот вид дохода уже есть в дефолтном списке.',
-        });
-        return;
-      }
-
-      setQuickCategories((current) => [...current, createTemporaryQuickCategory(category, current.length)]);
-      defaultListSheetRef.current?.dismiss();
-    },
-    [quickCategoryIds]
-  );
-
-  const handleRemoveQuickCategory = useCallback((categoryId: string) => {
-    setQuickCategories((current) => current.filter((item) => item.id !== categoryId));
-  }, []);
-
-  const handleQuickCategoryDrop = useCallback(
-    (_id: string, _position: number, allPositions?: { [id: string]: number }) => {
-      if (!allPositions) {
-        return;
-      }
-
-      const nextQuickCategories = [...quickCategories].sort(
-        (left, right) => (allPositions[left.id] ?? 0) - (allPositions[right.id] ?? 0)
-      );
-
-      if (isSameQuickOrder(quickCategories, nextQuickCategories)) {
-        return;
-      }
-
-      setQuickCategories(nextQuickCategories);
-    },
-    [quickCategories]
-  );
-
-  const handleSaveQuickCategories = useCallback(async () => {
-    const nextQuickCategoryIds = quickCategories.map((item) => item.id);
-
-    await saveQuickCategoriesMutation.mutateAsync(nextQuickCategoryIds);
-    setSavedQuickCategoryIds(nextQuickCategoryIds);
-    showSuccessToast({
-      text1: 'Готово',
-      text2: 'Дефолтный список доходов сохранен.',
-    });
-  }, [quickCategories, saveQuickCategoriesMutation]);
+  const handleApplyColor = useCallback(() => {
+    setValue('color', pendingColor, { shouldValidate: true });
+    colorSheetRef.current?.dismiss();
+  }, [pendingColor, setValue]);
 
   const handleSelectIcon = useCallback(
     (iconName: ComponentProps<typeof Feather>['name']) => {
@@ -410,6 +283,7 @@ export default function IncomeSettingsScreen() {
     },
     [setValue]
   );
+
   const renderIconOption = useCallback(
     ({
       item,
@@ -440,27 +314,63 @@ export default function IncomeSettingsScreen() {
     [handleSelectIcon, selectedIcon]
   );
 
-  const handleApplyColor = useCallback(() => {
-    setValue('color', pendingColor, { shouldValidate: true });
-    colorSheetRef.current?.dismiss();
-  }, [pendingColor, setValue]);
-
-  const handleCreateIncomeCategory = handleSubmit(
+  const handleSubmitCategory = handleSubmit(
     async (values) => {
-      await createIncomeCategoryMutation.mutateAsync({
-        title: values.title,
-        icon: values.icon,
-        color: values.color,
-      });
+      if (editingCategory) {
+        await updateIncomeCategoryMutation.mutateAsync({
+          id: editingCategory.id,
+          title: values.title,
+          icon: values.icon,
+          color: values.color,
+        });
+      } else {
+        await createIncomeCategoryMutation.mutateAsync({
+          title: values.title,
+          icon: values.icon,
+          color: values.color,
+        });
+      }
 
       createSheetRef.current?.dismiss();
       showSuccessToast({
         text1: 'Готово',
-        text2: 'Новый вид дохода добавлен.',
+        text2: editingCategory ? 'Вид дохода обновлен.' : 'Новый вид дохода добавлен.',
       });
     },
     () => { }
   );
+
+  const isSubmitting =
+    createIncomeCategoryMutation.isPending ||
+    updateIncomeCategoryMutation.isPending ||
+    archiveIncomeCategoryMutation.isPending;
+
+  const handleArchiveIncomeCategory = useCallback(() => {
+    if (!editingCategory) {
+      return;
+    }
+
+    Alert.alert('Удалить вид дохода?', 'Он останется в базе, но станет неактивным.', [
+      {
+        style: 'cancel',
+        text: 'Отмена',
+      },
+      {
+        style: 'destructive',
+        text: 'Удалить',
+        onPress: () => {
+          void (async () => {
+            await archiveIncomeCategoryMutation.mutateAsync(editingCategory.id);
+            createSheetRef.current?.dismiss();
+            showSuccessToast({
+              text1: 'Готово',
+              text2: 'Вид дохода стал неактивным.',
+            });
+          })();
+        },
+      },
+    ]);
+  }, [archiveIncomeCategoryMutation, editingCategory]);
 
   return (
     <SafeAreaView className="flex-1 bg-background-0">
@@ -493,25 +403,6 @@ export default function IncomeSettingsScreen() {
               <Box className="h-10 w-10" />
             </Box>
 
-            <Pressable
-              onPress={() => router.push('/salary-change')}
-              className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-4"
-            >
-              <Box className="flex-row items-center justify-between">
-                <VStack space="xs">
-                  <Heading size="sm" className="text-typography-900">
-                    Изменить зарплату
-                  </Heading>
-                  <Text className="text-sm text-typography-500">
-                    Открыть экран редактирования зарплаты.
-                  </Text>
-                </VStack>
-                <Box className="h-10 w-10 items-center justify-center rounded-full bg-primary-100">
-                  <Feather name="edit" size={18} color="#ffffff" />
-                </Box>
-              </Box>
-            </Pressable>
-
             <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-5">
               <VStack space="md">
                 <VStack space="xs">
@@ -532,76 +423,11 @@ export default function IncomeSettingsScreen() {
                     <IncomeCategoryCard
                       key={category.id}
                       category={category}
+                      onPress={() => openEditSheet(category)}
                     />
                   ))}
                   <AddCategoryCard onPress={openCreateSheet} />
                 </Box>
-              </VStack>
-            </Box>
-
-            <Box className="rounded-3xl border border-outline-200 bg-transparent px-5 py-5">
-              <VStack space="md">
-                <Box className="flex-row items-center justify-between">
-                  <Heading size="md" className="text-typography-900">
-                    Дефолтный список доходов
-                  </Heading>
-                  <Button
-                    size="sm"
-                    action="primary"
-                    onPress={openDefaultListSheet}
-                    disabled={!availableCategoriesForDefaultList.length}
-                  >
-                    <ButtonText>Добавить</ButtonText>
-                  </Button>
-                </Box>
-
-                {hasUnsavedQuickChanges && (
-                  <Text className="text-xs text-warning-700">
-                    Есть несохраненные изменения. Нажмите `Сохранить`, чтобы записать итоговый
-                    список.
-                  </Text>
-                )}
-
-                {quickCategories.length ? (
-                  <Sortable
-                    data={quickCategories}
-                    itemHeight={SORTABLE_ITEM_HEIGHT}
-                    useFlatList={false}
-                    renderItem={(sortableProps) => (
-                      <QuickIncomeRow
-                        key={sortableProps.item.id}
-                        item={sortableProps.item}
-                        onDrop={(id, position, allPositions) => {
-                          handleQuickCategoryDrop(id, position, allPositions);
-                        }}
-                        sortableProps={sortableProps}
-                        onRemove={(categoryId) => {
-                          handleRemoveQuickCategory(categoryId);
-                        }}
-                      />
-                    )}
-                  />
-                ) : (
-                  <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-0 px-4 py-6">
-                    <Text className="text-center text-sm text-typography-500">
-                      Дефолтный список пуст. Нажмите `Добавить`, чтобы выбрать виды доходов из
-                      существующих.
-                    </Text>
-                  </Box>
-                )}
-
-                <Button
-                  size="lg"
-                  action="primary"
-                  onPress={handleSaveQuickCategories}
-                  disabled={!hasUnsavedQuickChanges || saveQuickCategoriesMutation.isPending}
-                >
-                  <ButtonText>
-                    {saveQuickCategoriesMutation.isPending
-                      ? 'Сохраняем...'
-                      : 'Сохранить дефолтный список'}
-                  </ButtonText>
-                </Button>
               </VStack>
             </Box>
           </VStack>
@@ -611,7 +437,7 @@ export default function IncomeSettingsScreen() {
       <BottomSheetModal
         ref={createSheetRef}
         snapPoints={createSheetSnapPoints}
-        onDismiss={resetCreateCategoryForm}
+        onDismiss={() => resetCategoryForm()}
         backdropComponent={renderBackdrop}
         handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
         backgroundStyle={{ backgroundColor: '#ffffff' }}
@@ -628,7 +454,7 @@ export default function IncomeSettingsScreen() {
           <VStack space="lg">
             <Box className="flex-row items-center justify-between">
               <Heading size="lg" className="text-typography-900">
-                Новый вид дохода
+                {editingCategory ? 'Редактировать вид дохода' : 'Новый вид дохода'}
               </Heading>
               <Pressable
                 onPress={() => createSheetRef.current?.dismiss()}
@@ -729,14 +555,29 @@ export default function IncomeSettingsScreen() {
               size="lg"
               action="primary"
               onPress={() => {
-                void handleCreateIncomeCategory();
+                void handleSubmitCategory();
               }}
-              disabled={createIncomeCategoryMutation.isPending}
+              disabled={isSubmitting}
             >
               <ButtonText>
-                {createIncomeCategoryMutation.isPending ? 'Сохраняем...' : 'Создать вид дохода'}
+                {isSubmitting
+                  ? 'Сохраняем...'
+                  : editingCategory
+                    ? 'Сохранить изменения'
+                    : 'Создать вид дохода'}
               </ButtonText>
             </Button>
+            {editingCategory ? (
+              <Button
+                size="lg"
+                action="negative"
+                variant="outline"
+                onPress={handleArchiveIncomeCategory}
+                disabled={isSubmitting}
+              >
+                <ButtonText>Удалить вид дохода</ButtonText>
+              </Button>
+            ) : null}
           </VStack>
         </BottomSheetScrollView>
       </BottomSheetModal>
@@ -837,67 +678,6 @@ export default function IncomeSettingsScreen() {
             <Button size="lg" action="primary" onPress={handleApplyColor}>
               <ButtonText>Применить цвет</ButtonText>
             </Button>
-          </VStack>
-        </BottomSheetScrollView>
-      </BottomSheetModal>
-
-      <BottomSheetModal
-        ref={defaultListSheetRef}
-        snapPoints={defaultListSheetSnapPoints}
-        backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
-      >
-        <BottomSheetScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{
-            paddingHorizontal: 24,
-            paddingTop: 8,
-            paddingBottom: 32,
-          }}
-        >
-          <VStack space="md">
-            <Box className="flex-row items-center justify-between">
-              <Heading size="lg" className="text-typography-900">
-                Добавить в дефолтный список
-              </Heading>
-              <Pressable
-                onPress={() => defaultListSheetRef.current?.dismiss()}
-                className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
-              >
-                <Feather name="x" size={18} color="#111827" />
-              </Pressable>
-            </Box>
-
-            {availableCategoriesForDefaultList.length ? (
-              availableCategoriesForDefaultList.map((category) => (
-                <Pressable
-                  key={category.id}
-                  onPress={() => handleAddToQuick(category)}
-                  className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-4"
-                >
-                  <Box className="flex-row items-center">
-                    <Box
-                      className="mr-3 h-11 w-11 items-center justify-center rounded-2xl"
-                      style={{ backgroundColor: getIncomeCategoryBackgroundColor(category) }}
-                    >
-                      <Feather
-                        name={resolveIncomeCategoryIcon(category)}
-                        size={18}
-                        color={getIncomeCategoryColor(category)}
-                      />
-                    </Box>
-                    <Text className="flex-1 text-base text-typography-900">{category.title}</Text>
-                    <Feather name="plus" size={18} color="#2563eb" />
-                  </Box>
-                </Pressable>
-              ))
-            ) : (
-              <Text className="text-sm text-typography-500">
-                Все существующие виды доходов уже находятся в дефолтном списке.
-              </Text>
-            )}
           </VStack>
         </BottomSheetScrollView>
       </BottomSheetModal>

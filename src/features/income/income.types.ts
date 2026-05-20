@@ -1,4 +1,4 @@
-export type AdditionalIncome = {
+export type IncomeTransaction = {
   id: string;
   amount: number;
   categoryId: string | null;
@@ -18,23 +18,10 @@ export type IncomeCategory = {
   title: string;
 };
 
-export type IncomeSource = IncomeCategory;
-
-export type QuickIncomeCategory = IncomeCategory & {
-  quickEntryId: string;
-  quickSortOrder: number | null;
-};
-
 export type IncomeOverview = {
-  additionalIncomes: AdditionalIncome[];
-  incomeSources: IncomeSource[];
-  salaryAmount: number | null;
-  salaryLastReceivedDate: string | null;
-  salaryPayoutDayFrom: number | null;
-  salaryPayoutDayTo: number | null;
+  incomes: IncomeTransaction[];
 };
 
 export type IncomeSettings = {
   categories: IncomeCategory[];
-  quickCategories: QuickIncomeCategory[];
 };

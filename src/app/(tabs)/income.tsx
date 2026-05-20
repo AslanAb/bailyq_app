@@ -40,21 +40,6 @@ function formatIncomeDate(value: string | null) {
   }).format(parsedDate);
 }
 
-function getSalaryReceiptText(
-  salaryLastReceivedDate: string | null | undefined,
-  salaryPayoutDayFrom: number | null | undefined,
-  salaryPayoutDayTo: number | null | undefined
-) {
-  if (salaryLastReceivedDate) {
-    return `Последняя зарплата пришла ${formatIncomeDate(salaryLastReceivedDate)}`;
-  }
-
-  const payoutDayFrom = salaryPayoutDayFrom ?? 1;
-  const payoutDayTo = salaryPayoutDayTo ?? 10;
-
-  return `Придет с ${payoutDayFrom} по ${payoutDayTo} число`;
-}
-
 export default function IncomeScreen() {
   const { data, error, isLoading, isRefetching } = useIncomeOverviewQuery();
 
@@ -93,33 +78,17 @@ export default function IncomeScreen() {
                 ? 'Загружаем доходы...'
                 : isRefetching
                   ? 'Обновляем доходы в фоне...'
-                  : 'Здесь собраны зарплата и дополнительные поступления.'}
+                  : ''}
             </Text>
           </VStack>
 
-          <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-5">
-            <VStack space="sm">
-              <Text className="text-sm text-typography-500">Зарплата</Text>
-              <Heading size="2xl" className="text-typography-900">
-                {data?.salaryAmount == null ? 'Не указана' : formatCurrency(data.salaryAmount)}
-              </Heading>
-              <Text className="text-sm text-typography-500">
-                {getSalaryReceiptText(
-                  data?.salaryLastReceivedDate,
-                  data?.salaryPayoutDayFrom,
-                  data?.salaryPayoutDayTo
-                )}
-              </Text>
-            </VStack>
-          </Box>
-
           <VStack space="md">
             <Heading size="lg" className="text-typography-900">
-              Доп доходы
+              Поступления
             </Heading>
 
-            {data?.additionalIncomes?.length ? (
-              data.additionalIncomes.map((item) => (
+            {data?.incomes?.length ? (
+              data.incomes.map((item) => (
                 <Box
                   key={item.id}
                   className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4"
@@ -138,7 +107,7 @@ export default function IncomeScreen() {
             ) : (
               <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
                 <Text className="text-sm text-typography-500">
-                  Дополнительных доходов пока нет.
+                  Доходных операций пока нет.
                 </Text>
               </Box>
             )}
