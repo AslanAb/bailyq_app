@@ -23,7 +23,8 @@
           "backgroundColor": "#208AEF"
         }
       ],
-      "expo-image"
+      "expo-image",
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,

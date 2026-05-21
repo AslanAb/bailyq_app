@@ -3,9 +3,12 @@ import {
   ExpensesOverview,
   ExpenseSettings,
   Obligation,
+  ObligationPeriodPlan,
   ObligationType,
   ObligationTypeSettings,
+  SaveObligationPeriodPlansInput,
 } from '@/src/features/expenses/expenses.types';
+import { getScopedExpenseTransactions } from '@/src/features/transactions/transactions.repository';
 import { supabase } from '@/src/lib/supabase';
 
 type CategoryRow = {
@@ -45,6 +48,20 @@ type ObligationRow = {
   obligation_type_id: string;
   updated_at: string | null;
   user_id: string;
+};
+
+type ReportingPeriodRow = {
+  end_date: string | null;
+  id: string;
+  start_date: string;
+  status: string | null;
+  title: string;
+};
+
+type ObligationPeriodAmountRow = {
+  amount: number | string | null;
+  obligation_id: string;
+  period_id: string;
 };
 
 type TransactionRow = {
@@ -88,6 +105,8 @@ export type CreateObligationInput = {
 export type UpdateObligationInput = CreateObligationInput & {
   id: string;
 };
+
+export type { SaveObligationPeriodPlansInput };
 
 function isNoDataError(message: string) {
   const normalizedMessage = message.toLowerCase();
@@ -148,18 +167,65 @@ function mapObligationType(row: ObligationTypeRow): ObligationType {
   };
 }
 
-function mapObligation(row: ObligationRow): Obligation {
+function mapObligation(
+  row: ObligationRow,
+  currentPeriodAmount: number | null = null
+): Obligation {
   const joinedType = Array.isArray(row.obligation_type) ? row.obligation_type[0] : row.obligation_type;
 
   return {
     comment: row.comment ?? null,
     createdAt: row.created_at ?? null,
+    currentPeriodAmount,
     id: row.id,
     isActive: row.is_active ?? true,
     name: row.name?.trim() || 'Без названия',
     obligationType: joinedType ? mapObligationType(joinedType) : null,
     obligationTypeId: row.obligation_type_id,
   };
+}
+
+async function getActiveReportingPeriodId(userId: string) {
+  const { data, error } = await supabase
+    .from('reporting_periods')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('status', 'active')
+    .order('start_date', { ascending: false })
+    .limit(1)
+    .maybeSingle<{ id: string }>();
+
+  if (error && !isNoDataError(error.message)) {
+    throw error;
+  }
+
+  return data?.id ?? null;
+}
+
+async function getActivePeriodAmountsByObligationId(userId: string, obligationIds: string[]) {
+  if (!obligationIds.length) {
+    return new Map<string, number>();
+  }
+
+  const activePeriodId = await getActiveReportingPeriodId(userId);
+
+  if (!activePeriodId) {
+    return new Map<string, number>();
+  }
+
+  const { data, error } = await supabase
+    .from('obligation_period_amounts')
+    .select('obligation_id, amount')
+    .eq('user_id', userId)
+    .eq('period_id', activePeriodId)
+    .in('obligation_id', obligationIds)
+    .returns<ObligationPeriodAmountRow[]>();
+
+  if (error && !isNoDataError(error.message)) {
+    throw error;
+  }
+
+  return new Map((data ?? []).map((item) => [item.obligation_id, toNumber(item.amount)]));
 }
 
 async function getCurrentUser() {
@@ -181,20 +247,9 @@ async function getCurrentUser() {
 
 export async function getExpensesOverview(): Promise<ExpensesOverview> {
   const user = await getCurrentUser();
-  const currentMonthStart = toIsoDate(getMonthStart());
 
-  const [transactionsResponse, obligationsResponse, obligationTypesResponse] = await Promise.all([
-    supabase
-      .from('transactions')
-      .select(
-        'id, amount, transaction_date, created_at, category_id, obligation_id, title, user_id, category:categories(id, name, slug, icon, color, sort_order, is_active, level, parent_id, user_id)'
-      )
-      .eq('user_id', user.id)
-      .eq('type', 'expense')
-      .gte('transaction_date', currentMonthStart)
-      .order('transaction_date', { ascending: false })
-      .order('created_at', { ascending: false })
-      .returns<TransactionRow[]>(),
+  const [expenseTransactions, obligationsResponse, obligationTypesResponse] = await Promise.all([
+    getScopedExpenseTransactions(),
     supabase
       .from('obligations')
       .select(
@@ -214,10 +269,6 @@ export async function getExpensesOverview(): Promise<ExpensesOverview> {
       .returns<ObligationTypeRow[]>(),
   ]);
 
-  if (transactionsResponse.error && !isNoDataError(transactionsResponse.error.message)) {
-    throw transactionsResponse.error;
-  }
-
   if (obligationsResponse.error && !isNoDataError(obligationsResponse.error.message)) {
     throw obligationsResponse.error;
   }
@@ -226,24 +277,29 @@ export async function getExpensesOverview(): Promise<ExpensesOverview> {
     throw obligationTypesResponse.error;
   }
 
-  const expenses = (transactionsResponse.data ?? []).map((item) => {
-    const joinedCategory = Array.isArray(item.category) ? item.category[0] : item.category;
-    const category = joinedCategory ? mapExpenseCategory(joinedCategory) : null;
+  const expenses = expenseTransactions.map((item) => ({
+    amount: item.amount,
+    categoryId: item.categoryId,
+    id: item.id,
+    obligationId: item.obligationId,
+    obligationName: item.obligationName,
+    periodId: item.periodId,
+    receivedDate: item.receivedDate,
+    title: item.title,
+  }));
 
-    return {
-      amount: toNumber(item.amount),
-      categoryId: item.category_id ?? null,
-      id: item.id,
-      obligationId: item.obligation_id ?? null,
-      receivedDate: item.transaction_date ?? item.created_at,
-      title: category?.title || item.title?.trim() || 'Расход',
-    };
-  });
+  const obligationRows = obligationsResponse.data ?? [];
+  const activePeriodAmountsByObligationId = await getActivePeriodAmountsByObligationId(
+    user.id,
+    obligationRows.map((item) => item.id)
+  );
 
   return {
     expenses,
     obligationTypes: (obligationTypesResponse.data ?? []).map(mapObligationType),
-    obligations: (obligationsResponse.data ?? []).map(mapObligation),
+    obligations: obligationRows.map((item) =>
+      mapObligation(item, activePeriodAmountsByObligationId.get(item.id) ?? null)
+    ),
   };
 }
 
@@ -444,17 +500,23 @@ export async function createObligation(input: CreateObligationInput) {
   const trimmedName = input.name.trim();
   const trimmedComment = input.comment?.trim() || null;
 
-  const { error } = await supabase.from('obligations').insert({
-    user_id: user.id,
-    obligation_type_id: input.obligationTypeId,
-    name: trimmedName,
-    comment: trimmedComment,
-    is_active: true,
-  });
+  const { data, error } = await supabase
+    .from('obligations')
+    .insert({
+      user_id: user.id,
+      obligation_type_id: input.obligationTypeId,
+      name: trimmedName,
+      comment: trimmedComment,
+      is_active: true,
+    })
+    .select('id')
+    .single<{ id: string }>();
 
   if (error) {
     throw error;
   }
+
+  return data.id;
 }
 
 export async function updateObligation(input: UpdateObligationInput) {
@@ -491,5 +553,92 @@ export async function archiveObligation(obligationId: string) {
 
   if (error) {
     throw error;
+  }
+}
+
+export async function getObligationPeriodPlans(obligationId: string): Promise<ObligationPeriodPlan[]> {
+  const user = await getCurrentUser();
+
+  const { data: periods, error: periodsError } = await supabase
+    .from('reporting_periods')
+    .select('id, title, start_date, end_date, status')
+    .eq('user_id', user.id)
+    .order('start_date', { ascending: false })
+    .limit(6)
+    .returns<ReportingPeriodRow[]>();
+
+  if (periodsError && !isNoDataError(periodsError.message)) {
+    throw periodsError;
+  }
+
+  const sortedPeriods = [...(periods ?? [])].sort(
+    (left, right) => left.start_date.localeCompare(right.start_date)
+  );
+  const periodIds = sortedPeriods.map((period) => period.id);
+  const amountsByPeriodId = new Map<string, number>();
+
+  if (periodIds.length > 0) {
+    const { data: amounts, error: amountsError } = await supabase
+      .from('obligation_period_amounts')
+      .select('period_id, amount')
+      .eq('user_id', user.id)
+      .eq('obligation_id', obligationId)
+      .in('period_id', periodIds)
+      .returns<ObligationPeriodAmountRow[]>();
+
+    if (amountsError && !isNoDataError(amountsError.message)) {
+      throw amountsError;
+    }
+
+    for (const amountRow of amounts ?? []) {
+      amountsByPeriodId.set(amountRow.period_id, toNumber(amountRow.amount));
+    }
+  }
+
+  return sortedPeriods.map((period) => ({
+    amount: amountsByPeriodId.get(period.id) ?? null,
+    endDate: period.end_date,
+    isCurrent: period.status === 'active',
+    periodId: period.id,
+    startDate: period.start_date,
+    title: period.title,
+  }));
+}
+
+export async function saveObligationPeriodPlans(input: SaveObligationPeriodPlansInput) {
+  const user = await getCurrentUser();
+
+  for (const entry of input.entries) {
+    if (entry.amount === null || entry.amount <= 0) {
+      const { error: deleteAmountError } = await supabase
+        .from('obligation_period_amounts')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('obligation_id', input.obligationId)
+        .eq('period_id', entry.periodId);
+
+      if (deleteAmountError) {
+        throw deleteAmountError;
+      }
+
+      continue;
+    }
+
+    const { error: upsertAmountError } = await supabase.from('obligation_period_amounts').upsert(
+      {
+        user_id: user.id,
+        obligation_id: input.obligationId,
+        period_id: entry.periodId,
+        amount: entry.amount,
+        updated_at: new Date().toISOString(),
+      },
+      {
+        onConflict: 'obligation_id,period_id',
+      }
+    );
+
+    if (upsertAmountError) {
+      throw upsertAmountError;
+    }
   }
 }

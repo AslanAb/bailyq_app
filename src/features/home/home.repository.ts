@@ -1,18 +1,27 @@
 import { HomeDashboard } from '@/src/features/home/home.types';
+import { ReportingPeriod } from '@/src/features/reporting-period/reporting-period.types';
 import { supabase } from '@/src/lib/supabase';
 
-type HomeDashboardRpcRow = {
+type ProfileRow = {
   avatar_path: string | null;
-  current_balance: number | string | null;
-  days_until_salary: number | null;
-  debt_obligations_total: number | string | null;
-  free_money: number | string | null;
-  kaspi_red_total: number | string | null;
-  mandatory_expenses_total: number | string | null;
   nickname: string | null;
-  planned_salary_date: string | null;
-  safety_buffer: number | string | null;
-  today_spendable: number | string | null;
+};
+
+type ReportingPeriodRow = {
+  end_date: string | null;
+  id: string;
+  start_date: string;
+  status: string;
+  title: string;
+};
+
+type ActivePeriodDashboardRow = {
+  current_balance: number | string | null;
+  free_money: number | string | null;
+  obligations_remaining_total: number | string | null;
+  period_id: string | null;
+  period_start_date: string | null;
+  period_title: string | null;
 };
 
 function toNumber(value: number | string | null | undefined) {
@@ -34,6 +43,16 @@ function getAvatarLetter(nickname: string | null) {
   }
 
   return nickname.trim().charAt(0).toUpperCase() || 'A';
+}
+
+function mapReportingPeriod(row: ReportingPeriodRow): ReportingPeriod {
+  return {
+    endDate: row.end_date,
+    id: row.id,
+    startDate: row.start_date,
+    status: row.status === 'closed' ? 'closed' : 'active',
+    title: row.title,
+  };
 }
 
 async function getFileArrayBuffer(uri: string) {
@@ -70,37 +89,61 @@ function getFileExtension(fileName?: string | null, mimeType?: string | null) {
 }
 
 export async function getHomeDashboard(): Promise<HomeDashboard> {
-  const { data, error } = await supabase
-    .rpc('get_home_dashboard', {
-      p_target_date: new Date().toISOString().slice(0, 10),
-    })
-    .single<HomeDashboardRpcRow>();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
 
-  if (error) {
-    throw error;
+  if (userError) {
+    throw userError;
   }
 
-  const currentBalance = toNumber(data?.current_balance);
-  const safetyBuffer = toNumber(data?.safety_buffer);
-  const mandatoryExpensesTotal = toNumber(data?.mandatory_expenses_total);
-  const debtObligationsTotal = toNumber(data?.debt_obligations_total);
-  const kaspiRedTotal = toNumber(data?.kaspi_red_total);
-  const freeMoney = toNumber(data?.free_money);
-  const todaySpendable = toNumber(data?.today_spendable);
+  if (!user) {
+    throw new Error('Пользователь не авторизован.');
+  }
+
+  const [profileResponse, periodResponse, dashboardResponse] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('nickname, avatar_path')
+      .eq('user_id', user.id)
+      .maybeSingle<ProfileRow>(),
+    supabase.rpc('get_active_reporting_period').maybeSingle<ReportingPeriodRow>(),
+    supabase.rpc('get_active_period_dashboard').maybeSingle<ActivePeriodDashboardRow>(),
+  ]);
+
+  if (profileResponse.error) {
+    throw profileResponse.error;
+  }
+
+  if (periodResponse.error) {
+    throw periodResponse.error;
+  }
+
+  if (dashboardResponse.error) {
+    throw dashboardResponse.error;
+  }
+
+  const activeReportingPeriod = periodResponse.data ? mapReportingPeriod(periodResponse.data) : null;
+  const dashboard = dashboardResponse.data;
+  const currentBalance = toNumber(dashboard?.current_balance);
+  const freeMoney = toNumber(dashboard?.free_money);
+  const mandatoryExpensesTotal = toNumber(dashboard?.obligations_remaining_total);
 
   return {
-    nickname: data?.nickname?.trim() || 'Пользователь',
-    avatarLetter: getAvatarLetter(data?.nickname ?? null),
-    avatarPath: data?.avatar_path ?? null,
+    activeReportingPeriod,
+    nickname: profileResponse.data?.nickname?.trim() || 'Пользователь',
+    avatarLetter: getAvatarLetter(profileResponse.data?.nickname ?? null),
+    avatarPath: profileResponse.data?.avatar_path ?? null,
     currentBalance,
-    safetyBuffer,
+    safetyBuffer: 0,
     freeMoney,
     mandatoryExpensesTotal,
-    debtObligationsTotal,
-    kaspiRedTotal,
-    todaySpendable,
-    plannedSalaryDate: data?.planned_salary_date ?? null,
-    daysUntilSalary: data?.days_until_salary ?? null,
+    debtObligationsTotal: 0,
+    kaspiRedTotal: 0,
+    todaySpendable: freeMoney,
+    plannedSalaryDate: null,
+    daysUntilSalary: null,
   };
 }
 

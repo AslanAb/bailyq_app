@@ -1,23 +1,828 @@
+import Feather from '@expo/vector-icons/Feather';
+import {
+  BottomSheetBackdrop,
+  BottomSheetModal,
+  BottomSheetScrollView,
+  type BottomSheetBackdropProps,
+} from '@gorhom/bottom-sheet';
+import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { Alert, Platform, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Box } from '@/components/ui/box';
+import { Button, ButtonText } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
+import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import {
+  getExpenseEntityBackgroundColor,
+  getExpenseEntityColor,
+  resolveExpenseCategoryIcon,
+  resolveObligationTypeIcon,
+} from '@/src/features/expenses/expenses-category-ui';
+import { useExpenseSettingsQuery, useExpensesOverviewQuery } from '@/src/features/expenses/expenses.queries';
+import { ExpenseCategory, Obligation } from '@/src/features/expenses/expenses.types';
+import {
+  parseAmountInput,
+  sanitizeAmountInput,
+} from '@/src/features/expenses/obligation-planning';
+import {
+  getIncomeCategoryBackgroundColor,
+  getIncomeCategoryColor,
+  resolveIncomeCategoryIcon,
+} from '@/src/features/income/income-category-ui';
+import { useIncomeSettingsQuery } from '@/src/features/income/income.queries';
+import { IncomeCategory } from '@/src/features/income/income.types';
+import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
+import {
+  useCreateExpenseTransactionMutation,
+  useCreateIncomeTransactionMutation,
+} from '@/src/features/transactions/transactions.mutations';
+import { useTransactionsOverviewQuery } from '@/src/features/transactions/transactions.queries';
+import { TransactionItem, TransactionType } from '@/src/features/transactions/transactions.types';
+import { formatCurrency } from '@/src/lib/formatters';
+import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 
-export default function TransactionsScreen() {
+type FilterType = 'all' | TransactionType;
+type ExpenseKind = 'category' | 'obligation';
+
+function isNoDataError(error: Error) {
+  const message = error.message.toLowerCase();
+
   return (
-    <SafeAreaView className="flex-1 bg-background-0">
-      <Box className="flex-1 items-center justify-center px-6">
-        <VStack space="sm" className="items-center">
-          <Heading size="xl" className="text-center text-typography-900">
-            Транзакции
-          </Heading>
-          <Text className="text-center text-typography-500">
-            Пока пусто. Здесь появится экран транзакций.
+    message.includes('0 rows') ||
+    message.includes('no rows') ||
+    message.includes('json object requested') ||
+    message.includes('multiple (or no) rows returned')
+  );
+}
+
+function toIsoDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+}
+
+function formatTransactionDate(value: string | null) {
+  if (!value) {
+    return 'Дата не указана';
+  }
+
+  const parsedDate = new Date(`${value.slice(0, 10)}T00:00:00`);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return 'Дата не указана';
+  }
+
+  return new Intl.DateTimeFormat('ru-RU', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  }).format(parsedDate);
+}
+
+function FilterChip({
+  isSelected,
+  label,
+  onPress,
+}: {
+  isSelected: boolean;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      className="rounded-full px-4 py-2"
+      style={{
+        backgroundColor: isSelected ? '#2563eb' : '#f3f4f6',
+      }}
+    >
+      <Text className="text-sm" style={{ color: isSelected ? '#ffffff' : '#374151' }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function CategoryOption({
+  color,
+  iconName,
+  isSelected,
+  onPress,
+  title,
+}: {
+  color: string;
+  iconName: ComponentProps<typeof Feather>['name'];
+  isSelected: boolean;
+  onPress: () => void;
+  title: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      className="rounded-2xl border px-4 py-4"
+      style={{
+        borderColor: isSelected ? '#2563eb' : '#e5e7eb',
+        backgroundColor: isSelected ? '#dbeafe' : '#ffffff',
+      }}
+    >
+      <Box className="flex-row items-center">
+        <Box
+          className="mr-3 h-11 w-11 items-center justify-center rounded-2xl"
+          style={{ backgroundColor: `${color}20` }}
+        >
+          <Feather name={iconName} size={18} color={color} />
+        </Box>
+        <Text className="flex-1 text-base text-typography-900">{title}</Text>
+        {isSelected ? <Feather name="check" size={18} color="#2563eb" /> : null}
+      </Box>
+    </Pressable>
+  );
+}
+
+function ObligationOption({
+  isSelected,
+  obligation,
+  onPress,
+}: {
+  isSelected: boolean;
+  obligation: Obligation;
+  onPress: () => void;
+}) {
+  const obligationType = obligation.obligationType;
+  const iconName = resolveObligationTypeIcon(obligationType);
+  const iconColor = getExpenseEntityColor(obligationType);
+  const iconBackgroundColor = getExpenseEntityBackgroundColor(obligationType);
+
+  return (
+    <Pressable
+      onPress={onPress}
+      className="rounded-2xl border px-4 py-4"
+      style={{
+        borderColor: isSelected ? '#2563eb' : '#e5e7eb',
+        backgroundColor: isSelected ? '#dbeafe' : '#ffffff',
+      }}
+    >
+      <Box className="flex-row items-center">
+        <Box
+          className="mr-3 h-11 w-11 items-center justify-center rounded-2xl"
+          style={{ backgroundColor: iconBackgroundColor }}
+        >
+          <Feather name={iconName} size={18} color={iconColor} />
+        </Box>
+        <VStack space="xs" className="flex-1">
+          <Text className="text-base text-typography-900">{obligation.name}</Text>
+          <Text className="text-sm text-typography-500">
+            {obligationType?.name || 'Обязательный платёж'}
           </Text>
         </VStack>
+        {isSelected ? <Feather name="check" size={18} color="#2563eb" /> : null}
       </Box>
+    </Pressable>
+  );
+}
+
+function TransactionCard({ item }: { item: TransactionItem }) {
+  const isIncome = item.type === 'income';
+  const iconSource = {
+    color: item.categoryColor,
+    icon: item.categoryIcon,
+    slug: item.categorySlug,
+  };
+  const iconName = item.obligationId
+    ? ('credit-card' as const)
+    : isIncome
+      ? resolveIncomeCategoryIcon(iconSource)
+      : resolveExpenseCategoryIcon(iconSource);
+  const iconColor = item.obligationId
+    ? '#2563eb'
+    : isIncome
+      ? getIncomeCategoryColor(iconSource)
+      : getExpenseEntityColor(iconSource);
+  const iconBackgroundColor = item.obligationId
+    ? '#dbeafe'
+    : isIncome
+      ? getIncomeCategoryBackgroundColor(iconSource)
+      : getExpenseEntityBackgroundColor(iconSource);
+
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+      <Box className="flex-row items-start">
+        <Box
+          className="mr-3 h-12 w-12 items-center justify-center rounded-2xl"
+          style={{ backgroundColor: iconBackgroundColor }}
+        >
+          <Feather name={iconName} size={18} color={iconColor} />
+        </Box>
+
+        <VStack space="xs" className="flex-1">
+          <Box className="flex-row items-start justify-between">
+            <VStack space="xs" className="flex-1 pr-2">
+              <Text className="text-base text-typography-900">{item.title}</Text>
+              <Text className="text-sm text-typography-500">
+                {formatTransactionDate(item.receivedDate)}
+              </Text>
+              {item.obligationName ? (
+                <Text className="text-sm text-typography-500">
+                  Обязательный платёж: {item.obligationName}
+                </Text>
+              ) : null}
+              {item.comment ? (
+                <Text className="text-sm text-typography-500">{item.comment}</Text>
+              ) : null}
+            </VStack>
+
+            <VStack space="xs" className="items-end">
+              <Text
+                className="text-base font-semibold"
+                style={{ color: isIncome ? '#16a34a' : '#dc2626' }}
+              >
+                {isIncome ? '+' : '-'}
+                {formatCurrency(item.amount)}
+              </Text>
+              {!item.periodId ? (
+                <Box className="rounded-full bg-amber-100 px-2 py-1">
+                  <Text className="text-xs text-amber-800">Ожидает периода</Text>
+                </Box>
+              ) : null}
+            </VStack>
+          </Box>
+        </VStack>
+      </Box>
+    </Box>
+  );
+}
+
+export default function TransactionsScreen() {
+  const { data, error, isLoading, isRefetching } = useTransactionsOverviewQuery();
+  const { data: incomeSettings } = useIncomeSettingsQuery();
+  const { data: expenseSettings } = useExpenseSettingsQuery();
+  const { data: expensesOverview } = useExpensesOverviewQuery();
+  const createIncomeMutation = useCreateIncomeTransactionMutation();
+  const createExpenseMutation = useCreateExpenseTransactionMutation();
+  const sheetRef = useRef<BottomSheetModal>(null);
+  const sheetSnapPoints = useMemo(() => ['92%'], []);
+  const [filter, setFilter] = useState<FilterType>('all');
+  const [transactionType, setTransactionType] = useState<TransactionType>('expense');
+  const [expenseKind, setExpenseKind] = useState<ExpenseKind>('category');
+  const [amountDraft, setAmountDraft] = useState('');
+  const [commentDraft, setCommentDraft] = useState('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [selectedObligationId, setSelectedObligationId] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [isAndroidDatePickerVisible, setIsAndroidDatePickerVisible] = useState(false);
+
+  const defaultIncomeCategoryId = useMemo(() => {
+    const salaryCategory = incomeSettings?.categories.find((item) => item.slug === 'salary');
+    return salaryCategory?.id ?? incomeSettings?.categories[0]?.id ?? null;
+  }, [incomeSettings?.categories]);
+
+  const defaultExpenseCategoryId = useMemo(
+    () => expenseSettings?.categories[0]?.id ?? null,
+    [expenseSettings?.categories]
+  );
+
+  const filteredTransactions = useMemo(() => {
+    if (!data?.transactions) {
+      return [];
+    }
+
+    if (filter === 'all') {
+      return data.transactions;
+    }
+
+    return data.transactions.filter((item) => item.type === filter);
+  }, [data?.transactions, filter]);
+
+  const categories = transactionType === 'income'
+    ? incomeSettings?.categories ?? []
+    : expenseSettings?.categories ?? [];
+
+  const obligations = expensesOverview?.obligations ?? [];
+
+  useEffect(() => {
+    if (error && !isNoDataError(error)) {
+      Alert.alert('Ошибка', error.message);
+    }
+  }, [error]);
+
+  useEffect(() => {
+    if (createIncomeMutation.error) {
+      showErrorToast({ text1: 'Ошибка', text2: createIncomeMutation.error.message });
+    }
+  }, [createIncomeMutation.error]);
+
+  useEffect(() => {
+    if (createExpenseMutation.error) {
+      showErrorToast({ text1: 'Ошибка', text2: createExpenseMutation.error.message });
+    }
+  }, [createExpenseMutation.error]);
+
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        disappearsOnIndex={-1}
+        appearsOnIndex={0}
+        pressBehavior="close"
+      />
+    ),
+    []
+  );
+
+  const openCreateSheet = useCallback(
+    (type: TransactionType = 'expense', obligation?: Obligation | null) => {
+      setTransactionType(type);
+      setExpenseKind(obligation ? 'obligation' : 'category');
+      setAmountDraft(
+        obligation?.currentPeriodAmount
+          ? String(Math.round(obligation.currentPeriodAmount))
+          : ''
+      );
+      setCommentDraft('');
+      setSelectedCategoryId(
+        type === 'income' ? defaultIncomeCategoryId : defaultExpenseCategoryId
+      );
+      setSelectedObligationId(obligation?.id ?? null);
+      setSelectedDate(new Date());
+      setIsAndroidDatePickerVisible(false);
+      sheetRef.current?.present();
+    },
+    [defaultExpenseCategoryId, defaultIncomeCategoryId]
+  );
+
+  const handleDateChange = useCallback((event: DateTimePickerEvent, date?: Date) => {
+    if (Platform.OS === 'android') {
+      setIsAndroidDatePickerVisible(false);
+    }
+
+    if (event.type === 'dismissed' || !date) {
+      return;
+    }
+
+    setSelectedDate(date);
+  }, []);
+
+  const handleCreateTransaction = useCallback(async () => {
+    const amount = parseAmountInput(amountDraft);
+
+    if (amount === null || amount <= 0) {
+      showErrorToast({ text1: 'Ошибка', text2: 'Введите сумму операции.' });
+      return;
+    }
+
+    if (transactionType === 'income') {
+      if (!selectedCategoryId) {
+        showErrorToast({ text1: 'Ошибка', text2: 'Выберите категорию.' });
+        return;
+      }
+
+      await createIncomeMutation.mutateAsync({
+        amount,
+        categoryId: selectedCategoryId,
+        comment: commentDraft.trim() || null,
+        transactionDate: toIsoDate(selectedDate),
+      });
+    } else if (expenseKind === 'obligation') {
+      if (!selectedObligationId) {
+        showErrorToast({ text1: 'Ошибка', text2: 'Выберите обязательный платёж.' });
+        return;
+      }
+
+      if (!data?.hasActivePeriod) {
+        showErrorToast({
+          text1: 'Ошибка',
+          text2: 'Для оплаты обязательного платежа нужен активный отчётный период.',
+        });
+        return;
+      }
+
+      await createExpenseMutation.mutateAsync({
+        amount,
+        obligationId: selectedObligationId,
+        comment: commentDraft.trim() || null,
+        transactionDate: toIsoDate(selectedDate),
+      });
+    } else {
+      if (!selectedCategoryId) {
+        showErrorToast({ text1: 'Ошибка', text2: 'Выберите категорию.' });
+        return;
+      }
+
+      await createExpenseMutation.mutateAsync({
+        amount,
+        categoryId: selectedCategoryId,
+        comment: commentDraft.trim() || null,
+        transactionDate: toIsoDate(selectedDate),
+      });
+    }
+
+    sheetRef.current?.dismiss();
+    showSuccessToast({
+      text1: 'Готово',
+      text2:
+        transactionType === 'income'
+          ? 'Доход сохранён.'
+          : expenseKind === 'obligation'
+            ? 'Оплата обязательного платежа сохранена.'
+            : 'Расход сохранён.',
+    });
+  }, [
+    amountDraft,
+    commentDraft,
+    createExpenseMutation,
+    createIncomeMutation,
+    data?.hasActivePeriod,
+    expenseKind,
+    selectedCategoryId,
+    selectedDate,
+    selectedObligationId,
+    transactionType,
+  ]);
+
+  const isSubmitting = createIncomeMutation.isPending || createExpenseMutation.isPending;
+
+  return (
+    <SafeAreaView className="flex-1 bg-background-0">
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: 24,
+          paddingTop: 24,
+          paddingBottom: 32,
+        }}
+        showsVerticalScrollIndicator={false}
+      >
+        <VStack space="lg">
+          <Box className="flex-row items-center justify-between">
+            <VStack space="xs" className="flex-1 pr-3">
+              <Heading size="2xl" className="text-typography-900">
+                Транзакции
+              </Heading>
+              <Text className="text-sm text-typography-500">
+                {isLoading
+                  ? 'Загружаем операции...'
+                  : isRefetching
+                    ? 'Обновляем в фоне...'
+                    : data?.hasActivePeriod
+                      ? `Отчётный период: ${data.activePeriodTitle}`
+                      : 'ОП не начат — показываем операции без периода'}
+              </Text>
+            </VStack>
+
+            <Pressable
+              onPress={() => openCreateSheet('expense')}
+              className="h-10 w-10 items-center justify-center rounded-full bg-primary-500"
+              accessibilityLabel="Добавить транзакцию"
+            >
+              <Feather name="plus" size={20} color="#ffffff" />
+            </Pressable>
+          </Box>
+
+          {data?.hasActivePeriod && data.activePeriodStartDate ? (
+            <Text className="text-sm text-typography-500">
+              С {formatReportingPeriodStartLabel(data.activePeriodStartDate)}
+            </Text>
+          ) : null}
+
+          <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+            <VStack space="md">
+              <Box className="flex-row">
+                <VStack space="xs" className="flex-1">
+                  <Text className="text-sm text-typography-500">Доходы</Text>
+                  <Text className="text-lg font-semibold text-success-600">
+                    +{formatCurrency(data?.totalIncome ?? 0)}
+                  </Text>
+                </VStack>
+                <VStack space="xs" className="flex-1">
+                  <Text className="text-sm text-typography-500">Расходы</Text>
+                  <Text className="text-lg font-semibold text-error-600">
+                    -{formatCurrency(data?.totalExpense ?? 0)}
+                  </Text>
+                </VStack>
+              </Box>
+              <Box className="border-t border-outline-200 pt-3">
+                <Text className="text-sm text-typography-500">Баланс периода</Text>
+                <Heading size="lg" className="text-typography-900">
+                  {formatCurrency(data?.balance ?? 0)}
+                </Heading>
+              </Box>
+            </VStack>
+          </Box>
+
+          <Box className="flex-row flex-wrap gap-2">
+            <FilterChip
+              label="Все"
+              isSelected={filter === 'all'}
+              onPress={() => setFilter('all')}
+            />
+            <FilterChip
+              label="Доходы"
+              isSelected={filter === 'income'}
+              onPress={() => setFilter('income')}
+            />
+            <FilterChip
+              label="Расходы"
+              isSelected={filter === 'expense'}
+              onPress={() => setFilter('expense')}
+            />
+          </Box>
+
+          <VStack space="md">
+            {filteredTransactions.length ? (
+              filteredTransactions.map((item) => (
+                <TransactionCard key={item.id} item={item} />
+              ))
+            ) : (
+              <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
+                <VStack space="sm">
+                  <Text className="text-sm text-typography-500">
+                    {filter === 'all'
+                      ? 'Операций пока нет.'
+                      : filter === 'income'
+                        ? 'Доходов пока нет.'
+                        : 'Расходов пока нет.'}
+                  </Text>
+                  <Button size="md" action="primary" onPress={() => openCreateSheet(filter === 'income' ? 'income' : 'expense')}>
+                    <ButtonText>Добавить операцию</ButtonText>
+                  </Button>
+                </VStack>
+              </Box>
+            )}
+          </VStack>
+        </VStack>
+      </ScrollView>
+
+      <BottomSheetModal
+        ref={sheetRef}
+        snapPoints={sheetSnapPoints}
+        backdropComponent={renderBackdrop}
+        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
+        backgroundStyle={{ backgroundColor: '#ffffff' }}
+      >
+        <BottomSheetScrollView
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: 24,
+            paddingTop: 8,
+            paddingBottom: 32,
+          }}
+        >
+          <VStack space="lg">
+            <Box className="flex-row items-center justify-between">
+              <Heading size="lg" className="text-typography-900">
+                Новая операция
+              </Heading>
+              <Pressable
+                onPress={() => sheetRef.current?.dismiss()}
+                className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
+              >
+                <Feather name="x" size={18} color="#111827" />
+              </Pressable>
+            </Box>
+
+            <Box className="flex-row rounded-2xl bg-background-100 p-1">
+              <Pressable
+                onPress={() => {
+                  setTransactionType('income');
+                  setSelectedCategoryId(defaultIncomeCategoryId);
+                }}
+                className="flex-1 rounded-xl px-3 py-3"
+                style={{
+                  backgroundColor: transactionType === 'income' ? '#ffffff' : 'transparent',
+                }}
+              >
+                <Text
+                  className="text-center text-sm font-medium"
+                  style={{ color: transactionType === 'income' ? '#2563eb' : '#6b7280' }}
+                >
+                  Доход
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setTransactionType('expense');
+                  setSelectedCategoryId(defaultExpenseCategoryId);
+                }}
+                className="flex-1 rounded-xl px-3 py-3"
+                style={{
+                  backgroundColor: transactionType === 'expense' ? '#ffffff' : 'transparent',
+                }}
+              >
+                <Text
+                  className="text-center text-sm font-medium"
+                  style={{ color: transactionType === 'expense' ? '#2563eb' : '#6b7280' }}
+                >
+                  Расход
+                </Text>
+              </Pressable>
+            </Box>
+
+            <Text className="text-sm text-typography-500">
+              {transactionType === 'income'
+                ? data?.hasActivePeriod
+                  ? 'Доход попадёт в текущий отчётный период.'
+                  : 'ОП не начат — доход сохранится без периода и привяжется при его старте.'
+                : expenseKind === 'obligation'
+                  ? data?.hasActivePeriod
+                    ? 'Оплата обязательного платежа будет привязана к текущему отчётному периоду.'
+                    : 'Для оплаты обязательного платежа сначала начните отчётный период на главной.'
+                  : data?.hasActivePeriod
+                    ? 'Расход попадёт в текущий отчётный период.'
+                    : 'ОП не начат — расход сохранится без периода и привяжется при его старте.'}
+            </Text>
+
+            {transactionType === 'expense' ? (
+              <Box className="flex-row rounded-2xl bg-background-100 p-1">
+                <Pressable
+                  onPress={() => {
+                    setExpenseKind('category');
+                    setSelectedObligationId(null);
+                    setSelectedCategoryId(defaultExpenseCategoryId);
+                  }}
+                  className="flex-1 rounded-xl px-3 py-3"
+                  style={{
+                    backgroundColor: expenseKind === 'category' ? '#ffffff' : 'transparent',
+                  }}
+                >
+                  <Text
+                    className="text-center text-sm font-medium"
+                    style={{ color: expenseKind === 'category' ? '#2563eb' : '#6b7280' }}
+                  >
+                    Категория
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    setExpenseKind('obligation');
+                    setSelectedCategoryId(null);
+                    setSelectedObligationId(obligations[0]?.id ?? null);
+                  }}
+                  className="flex-1 rounded-xl px-3 py-3"
+                  style={{
+                    backgroundColor: expenseKind === 'obligation' ? '#ffffff' : 'transparent',
+                  }}
+                >
+                  <Text
+                    className="text-center text-sm font-medium"
+                    style={{ color: expenseKind === 'obligation' ? '#2563eb' : '#6b7280' }}
+                  >
+                    Обязательный
+                  </Text>
+                </Pressable>
+              </Box>
+            ) : null}
+
+            <VStack space="xs">
+              <Text className="text-sm text-typography-500">Сумма</Text>
+              <Input>
+                <InputField
+                  value={amountDraft}
+                  onChangeText={(value) => setAmountDraft(sanitizeAmountInput(value))}
+                  keyboardType="numeric"
+                  placeholder="0"
+                />
+              </Input>
+            </VStack>
+
+            <VStack space="xs">
+              <Text className="text-sm text-typography-500">Комментарий</Text>
+              <Input>
+                <InputField
+                  value={commentDraft}
+                  onChangeText={setCommentDraft}
+                  placeholder="Необязательно"
+                />
+              </Input>
+            </VStack>
+
+            <VStack space="xs">
+              <Text className="text-sm text-typography-500">Дата</Text>
+              {Platform.OS === 'ios' ? (
+                <Box className="rounded-2xl border border-outline-200 bg-background-0 px-2 py-2">
+                  <DateTimePicker
+                    value={selectedDate}
+                    mode="date"
+                    display="spinner"
+                    maximumDate={new Date()}
+                    onChange={handleDateChange}
+                    locale="ru-RU"
+                  />
+                </Box>
+              ) : (
+                <>
+                  <Pressable
+                    onPress={() => setIsAndroidDatePickerVisible(true)}
+                    className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4"
+                  >
+                    <Box className="flex-row items-center justify-between">
+                      <Text className="text-base text-typography-900">
+                        {formatReportingPeriodStartLabel(toIsoDate(selectedDate))}
+                      </Text>
+                      <Feather name="calendar" size={18} color="#2563eb" />
+                    </Box>
+                  </Pressable>
+
+                  {isAndroidDatePickerVisible ? (
+                    <DateTimePicker
+                      value={selectedDate}
+                      mode="date"
+                      display="default"
+                      maximumDate={new Date()}
+                      onChange={handleDateChange}
+                    />
+                  ) : null}
+                </>
+              )}
+            </VStack>
+
+            {transactionType === 'income' || expenseKind === 'category' ? (
+              <VStack space="sm">
+                <Text className="text-sm text-typography-500">Категория</Text>
+                {categories.length ? (
+                  categories.map((category) => {
+                    const isIncomeCategory = transactionType === 'income';
+                    const incomeCategory = category as IncomeCategory;
+                    const expenseCategory = category as ExpenseCategory;
+                    const iconName = isIncomeCategory
+                      ? resolveIncomeCategoryIcon(incomeCategory)
+                      : resolveExpenseCategoryIcon(expenseCategory);
+                    const iconColor = isIncomeCategory
+                      ? getIncomeCategoryColor(incomeCategory)
+                      : getExpenseEntityColor(expenseCategory);
+
+                    return (
+                      <CategoryOption
+                        key={category.id}
+                        title={category.title}
+                        iconName={iconName}
+                        color={iconColor}
+                        isSelected={selectedCategoryId === category.id}
+                        onPress={() => setSelectedCategoryId(category.id)}
+                      />
+                    );
+                  })
+                ) : (
+                  <Text className="text-sm text-typography-500">
+                    {transactionType === 'income'
+                      ? 'Добавьте виды дохода в настройках.'
+                      : 'Добавьте категории расходов в настройках.'}
+                  </Text>
+                )}
+              </VStack>
+            ) : (
+              <VStack space="sm">
+                <Text className="text-sm text-typography-500">Обязательный платёж</Text>
+                {obligations.length ? (
+                  obligations.map((obligation) => (
+                    <ObligationOption
+                      key={obligation.id}
+                      obligation={obligation}
+                      isSelected={selectedObligationId === obligation.id}
+                      onPress={() => {
+                        setSelectedObligationId(obligation.id);
+                        if (obligation.currentPeriodAmount) {
+                          setAmountDraft(String(Math.round(obligation.currentPeriodAmount)));
+                        }
+                      }}
+                    />
+                  ))
+                ) : (
+                  <Text className="text-sm text-typography-500">
+                    Добавьте обязательные платежи на экране «Расходы».
+                  </Text>
+                )}
+              </VStack>
+            )}
+
+            <Button
+              size="lg"
+              action="primary"
+              onPress={() => {
+                void handleCreateTransaction();
+              }}
+              disabled={
+                isSubmitting ||
+                (transactionType === 'income' && !categories.length) ||
+                (transactionType === 'expense' &&
+                  expenseKind === 'category' &&
+                  !categories.length) ||
+                (transactionType === 'expense' &&
+                  expenseKind === 'obligation' &&
+                  !obligations.length)
+              }
+            >
+              <ButtonText>{isSubmitting ? 'Сохраняем...' : 'Сохранить'}</ButtonText>
+            </Button>
+          </VStack>
+        </BottomSheetScrollView>
+      </BottomSheetModal>
     </SafeAreaView>
   );
 }

@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { expensesQueryKeys } from '@/src/features/expenses/expenses.queries';
+import { homeQueryKeys } from '@/src/features/home/home.queries';
+import { reportingPeriodQueryKeys } from '@/src/features/reporting-period/reporting-period.queries';
 import {
   archiveExpenseCategory,
   archiveObligation,
@@ -11,6 +13,8 @@ import {
   CreateObligationInput,
   createObligationType,
   CreateObligationTypeInput,
+  saveObligationPeriodPlans,
+  SaveObligationPeriodPlansInput,
   updateExpenseCategory,
   UpdateExpenseCategoryInput,
   updateObligation,
@@ -19,11 +23,15 @@ import {
   UpdateObligationTypeInput,
 } from '@/src/features/expenses/expenses.repository';
 
+import { transactionsQueryKeys } from '@/src/features/transactions/transactions.queries';
+
 async function invalidateExpenseQueries(queryClient: ReturnType<typeof useQueryClient>) {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: expensesQueryKeys.overview }),
     queryClient.invalidateQueries({ queryKey: expensesQueryKeys.settings }),
     queryClient.invalidateQueries({ queryKey: expensesQueryKeys.obligationTypes }),
+    queryClient.invalidateQueries({ queryKey: homeQueryKeys.dashboard }),
+    queryClient.invalidateQueries({ queryKey: transactionsQueryKeys.overview }),
   ]);
 }
 
@@ -122,6 +130,21 @@ export function useArchiveObligationMutation() {
     mutationFn: (obligationId: string) => archiveObligation(obligationId),
     onSuccess: async () => {
       await invalidateExpenseQueries(queryClient);
+    },
+  });
+}
+
+export function useSaveObligationPeriodPlansMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: SaveObligationPeriodPlansInput) => saveObligationPeriodPlans(input),
+    onSuccess: async (_data, variables) => {
+      await invalidateExpenseQueries(queryClient);
+      await queryClient.invalidateQueries({
+        queryKey: expensesQueryKeys.obligationPlans(variables.obligationId),
+      });
+      await queryClient.invalidateQueries({ queryKey: reportingPeriodQueryKeys.active });
     },
   });
 }

@@ -15,6 +15,8 @@ export type ExpenseTransaction = {
   categoryId: string | null;
   id: string;
   obligationId: string | null;
+  obligationName: string | null;
+  periodId: string | null;
   receivedDate: string | null;
   title: string;
 };
@@ -33,11 +35,31 @@ export type ObligationType = {
 export type Obligation = {
   comment: string | null;
   createdAt: string | null;
+  currentPeriodAmount: number | null;
   id: string;
   isActive: boolean;
   name: string;
   obligationType: ObligationType | null;
   obligationTypeId: string;
+};
+
+export type ObligationPeriodPlan = {
+  amount: number | null;
+  endDate: string | null;
+  isCurrent: boolean;
+  periodId: string;
+  startDate: string;
+  title: string;
+};
+
+export type SaveObligationPeriodPlanEntry = {
+  amount: number | null;
+  periodId: string;
+};
+
+export type SaveObligationPeriodPlansInput = {
+  entries: SaveObligationPeriodPlanEntry[];
+  obligationId: string;
 };
 
 export type ExpensesOverview = {

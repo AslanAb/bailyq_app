@@ -2,8 +2,16 @@ export type IncomeTransaction = {
   id: string;
   amount: number;
   categoryId: string | null;
+  periodId: string | null;
   receivedDate: string | null;
   title: string;
+};
+
+export type CreateIncomeTransactionInput = {
+  amount: number;
+  categoryId: string | null;
+  comment?: string | null;
+  transactionDate: string;
 };
 
 export type IncomeCategory = {

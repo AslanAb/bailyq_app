@@ -1,4 +1,13 @@
-import { IncomeCategory, IncomeOverview, IncomeSettings } from '@/src/features/income/income.types';
+import {
+  CreateIncomeTransactionInput,
+  IncomeCategory,
+  IncomeOverview,
+  IncomeSettings,
+} from '@/src/features/income/income.types';
+import {
+  createIncomeTransaction as createIncomeTransactionRecord,
+  getScopedIncomeTransactions,
+} from '@/src/features/transactions/transactions.repository';
 import { supabase } from '@/src/lib/supabase';
 
 type IncomeCategoryRow = {
@@ -11,17 +20,6 @@ type IncomeCategoryRow = {
   parent_id: string | null;
   slug: string | null;
   sort_order: number | null;
-  user_id: string;
-};
-
-type TransactionRow = {
-  amount: number | string | null;
-  category: IncomeCategoryRow | IncomeCategoryRow[] | null;
-  category_id: string | null;
-  created_at: string | null;
-  id: string;
-  title: string | null;
-  transaction_date: string | null;
   user_id: string;
 };
 
@@ -44,27 +42,6 @@ function isNoDataError(message: string) {
     normalizedMessage.includes('json object requested') ||
     normalizedMessage.includes('multiple (or no) rows returned')
   );
-}
-
-function toNumber(value: number | string | null | undefined) {
-  if (typeof value === 'number') {
-    return value;
-  }
-
-  if (typeof value === 'string') {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-
-  return 0;
-}
-
-function getMonthStart(date = new Date()) {
-  return new Date(date.getFullYear(), date.getMonth(), 1);
-}
-
-function toIsoDate(date: Date) {
-  return date.toISOString().slice(0, 10);
 }
 
 function mapIncomeCategory(row: IncomeCategoryRow): IncomeCategory {
@@ -99,39 +76,17 @@ async function getCurrentUser() {
 }
 
 export async function getIncomeOverview(): Promise<IncomeOverview> {
-  const user = await getCurrentUser();
-  const currentMonthStart = toIsoDate(getMonthStart());
-  const { data, error } = await supabase
-    .from('transactions')
-    .select(
-      'id, amount, transaction_date, created_at, category_id, title, user_id, category:categories(id, name, slug, icon, color, sort_order, is_active, level, parent_id, user_id)'
-    )
-    .eq('user_id', user.id)
-    .eq('type', 'income')
-    .gte('transaction_date', currentMonthStart)
-    .order('transaction_date', { ascending: false })
-    .order('created_at', { ascending: false })
-    .returns<TransactionRow[]>();
-
-  if (error && !isNoDataError(error.message)) {
-    throw error;
-  }
-
-  const incomes = (data ?? []).map((item) => {
-    const joinedCategory = Array.isArray(item.category) ? item.category[0] : item.category;
-    const category = joinedCategory ? mapIncomeCategory(joinedCategory) : null;
-
-    return {
-      id: item.id,
-      amount: toNumber(item.amount),
-      categoryId: item.category_id ?? null,
-      receivedDate: item.transaction_date ?? item.created_at,
-      title: category?.title || item.title?.trim() || 'Доход',
-    };
-  });
+  const transactions = await getScopedIncomeTransactions();
 
   return {
-    incomes,
+    incomes: transactions.map((item) => ({
+      id: item.id,
+      amount: item.amount,
+      categoryId: item.categoryId,
+      periodId: item.periodId,
+      receivedDate: item.receivedDate,
+      title: item.title,
+    })),
   };
 }
 
@@ -154,6 +109,10 @@ export async function getIncomeSettings(): Promise<IncomeSettings> {
   return {
     categories: (data ?? []).map(mapIncomeCategory),
   };
+}
+
+export async function createIncomeTransaction(input: CreateIncomeTransactionInput) {
+  return createIncomeTransactionRecord(input);
 }
 
 export async function createIncomeCategory(input: CreateIncomeCategoryInput) {
