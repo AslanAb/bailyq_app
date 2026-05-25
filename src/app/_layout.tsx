@@ -5,6 +5,7 @@ import Toast from 'react-native-toast-message';
 
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
 import '@/global.css';
+import { AppUpdateProvider } from '@/src/providers/app-update-provider';
 import { QueryProvider } from '@/src/providers/query-provider';
 import { SessionProvider } from '@/src/providers/session-provider';
 
@@ -14,13 +15,15 @@ export default function RootLayout() {
       <GluestackUIProvider mode="light">
         <BottomSheetModalProvider>
           <QueryProvider>
-            <SessionProvider>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                }}
-              />
-            </SessionProvider>
+            <AppUpdateProvider>
+              <SessionProvider>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                  }}
+                />
+              </SessionProvider>
+            </AppUpdateProvider>
           </QueryProvider>
           <Toast />
         </BottomSheetModalProvider>

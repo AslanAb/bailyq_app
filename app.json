@@ -3,6 +3,12 @@
     "name": "Bailyq",
     "slug": "bailyq",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/44d1f0d7-f15d-425c-b596-0ef1a0e1c171"
+    },
     "orientation": "portrait",
     "scheme": "bailyq",
     "userInterfaceStyle": "automatic",
