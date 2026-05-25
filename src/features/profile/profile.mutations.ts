@@ -12,6 +12,12 @@ import {
 import { ProfileSettings } from '@/src/features/profile/profile.types';
 
 async function pickAvatarImage() {
+  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+  if (!permission.granted) {
+    throw new Error('Нужен доступ к галерее, чтобы выбрать аватарку.');
+  }
+
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsEditing: true,

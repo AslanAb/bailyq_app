@@ -17,8 +17,16 @@ import { Button, ButtonText } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import {
+  HomeDashboard,
+  HomeObligationStatus,
+  ObligationStatus,
+} from '@/src/features/home/home.types';
 import { useHomeDashboardQuery } from '@/src/features/home/home.queries';
-import { formatReportingPeriodStartLabel, formatReportingPeriodTitleFromDate } from '@/src/features/reporting-period/reporting-period.repository';
+import {
+  formatReportingPeriodStartLabel,
+  formatReportingPeriodTitleFromDate,
+} from '@/src/features/reporting-period/reporting-period.repository';
 import { useStartReportingPeriodMutation } from '@/src/features/reporting-period/reporting-period.mutations';
 import { formatCurrency } from '@/src/lib/formatters';
 import { supabase } from '@/src/lib/supabase';
@@ -32,8 +40,196 @@ function toIsoDate(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
+const OBLIGATION_STATUS_LABELS: Record<ObligationStatus, string> = {
+  unpaid: 'Не оплачен',
+  partial: 'Частично',
+  paid: 'Оплачен',
+  overpaid: 'Переплата',
+};
+
+const OBLIGATION_STATUS_COLORS: Record<ObligationStatus, { background: string; text: string }> = {
+  unpaid: { background: '#fef3c7', text: '#92400e' },
+  partial: { background: '#dbeafe', text: '#1d4ed8' },
+  paid: { background: '#dcfce7', text: '#166534' },
+  overpaid: { background: '#fee2e2', text: '#b91c1c' },
+};
+
+function MetricCard({
+  accent,
+  subtitle,
+  title,
+  value,
+}: {
+  accent?: 'success' | 'error' | 'primary';
+  subtitle?: string;
+  title: string;
+  value: string;
+}) {
+  const valueColor =
+    accent === 'success' ? '#16a34a' : accent === 'error' ? '#dc2626' : '#111827';
+
+  return (
+    <Box className="flex-1 rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+      <VStack space="xs">
+        <Text className="text-sm text-typography-500">{title}</Text>
+        <Text className="text-lg font-semibold" style={{ color: valueColor }}>
+          {value}
+        </Text>
+        {subtitle ? <Text className="text-xs text-typography-500">{subtitle}</Text> : null}
+      </VStack>
+    </Box>
+  );
+}
+
+function ObligationStatusBadge({ status }: { status: ObligationStatus }) {
+  const colors = OBLIGATION_STATUS_COLORS[status];
+
+  return (
+    <Box className="rounded-full px-2 py-1" style={{ backgroundColor: colors.background }}>
+      <Text className="text-xs" style={{ color: colors.text }}>
+        {OBLIGATION_STATUS_LABELS[status]}
+      </Text>
+    </Box>
+  );
+}
+
+function ObligationAnalyticsRow({ item }: { item: HomeObligationStatus }) {
+  const progress =
+    item.plannedAmount > 0 ? Math.min(item.paidAmount / item.plannedAmount, 1) : 0;
+
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+      <VStack space="sm">
+        <Box className="flex-row items-start justify-between">
+          <VStack space="xs" className="flex-1 pr-3">
+            <Text className="text-base font-medium text-typography-900">{item.name}</Text>
+            <Text className="text-sm text-typography-500">{item.typeName}</Text>
+          </VStack>
+          <ObligationStatusBadge status={item.status} />
+        </Box>
+
+        <Box className="h-2 overflow-hidden rounded-full bg-background-100">
+          <Box
+            className="h-full rounded-full bg-primary-500"
+            style={{ width: `${progress * 100}%` }}
+          />
+        </Box>
+
+        <Box className="flex-row items-center justify-between">
+          <Text className="text-sm text-typography-500">
+            Оплачено: {formatCurrency(item.paidAmount)}
+          </Text>
+          <Text className="text-sm text-typography-500">
+            План: {formatCurrency(item.plannedAmount)}
+          </Text>
+        </Box>
+      </VStack>
+    </Box>
+  );
+}
+
+function AnalyticsSection({ data }: { data: HomeDashboard }) {
+  const unpaidObligations = data.obligations.filter(
+    (item) => item.status === 'unpaid' || item.status === 'partial'
+  ).length;
+
+  return (
+    <VStack space="md">
+      <Box className="rounded-3xl bg-primary-500 px-5 py-6">
+        <VStack space="sm">
+          <Text className="text-sm text-primary-100">Можно сегодня</Text>
+          <Heading size="3xl" className="text-typography-0">
+            {formatCurrency(data.todaySpendable)}
+          </Heading>
+          <Text className="text-sm text-primary-100">
+            Свободно {formatCurrency(data.freeMoney)} до зарплаты
+            {data.daysUntilNextSalary
+              ? ` · ${data.daysUntilNextSalary} дн. до 10 числа следующего месяца`
+              : ''}
+          </Text>
+        </VStack>
+      </Box>
+
+      <Box className="flex-row gap-3">
+        <MetricCard
+          title="Баланс периода"
+          value={formatCurrency(data.currentBalance)}
+          subtitle={data.daysInPeriod ? `${data.daysInPeriod} дн. в периоде` : undefined}
+        />
+        <MetricCard
+          title="Свободные деньги"
+          value={formatCurrency(data.freeMoney)}
+          subtitle="После обязательных платежей"
+          accent="success"
+        />
+      </Box>
+
+      <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+        <VStack space="md">
+          <Heading size="md" className="text-typography-900">
+            Движение за период
+          </Heading>
+
+          <Box className="flex-row gap-3">
+            <MetricCard
+              title="Доходы"
+              value={`+${formatCurrency(data.incomeTotal)}`}
+              accent="success"
+            />
+            <MetricCard
+              title="Обычные расходы"
+              value={`-${formatCurrency(data.ordinaryExpensesTotal)}`}
+              accent="error"
+            />
+          </Box>
+
+          <Box className="flex-row gap-3">
+            <MetricCard
+              title="ОП оплачено"
+              value={formatCurrency(data.obligationsPaidTotal)}
+            />
+            <MetricCard
+              title="ОП осталось"
+              value={formatCurrency(data.obligationsRemainingTotal)}
+              subtitle={`из ${formatCurrency(data.obligationsPlannedTotal)}`}
+            />
+          </Box>
+        </VStack>
+      </Box>
+
+      {data.obligations.length ? (
+        <VStack space="md">
+          <Box className="flex-row items-end justify-between">
+            <VStack space="xs">
+              <Heading size="md" className="text-typography-900">
+                Обязательные платежи
+              </Heading>
+              <Text className="text-sm text-typography-500">
+                {unpaidObligations
+                  ? `Осталось закрыть: ${unpaidObligations}`
+                  : 'Все обязательные платежи закрыты'}
+              </Text>
+            </VStack>
+          </Box>
+
+          {data.obligations.map((item) => (
+            <ObligationAnalyticsRow key={item.id} item={item} />
+          ))}
+        </VStack>
+      ) : (
+        <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
+          <Text className="text-sm text-typography-500">
+            Задайте суммы обязательных платежей на текущий период на странице «Расходы», чтобы
+            видеть прогресс оплат.
+          </Text>
+        </Box>
+      )}
+    </VStack>
+  );
+}
+
 export default function HomeScreen() {
-  const { data, error, isLoading, isRefetching } = useHomeDashboardQuery();
+  const { data, error, isLoading, isRefetching, dataUpdatedAt } = useHomeDashboardQuery();
   const startReportingPeriodMutation = useStartReportingPeriodMutation();
   const periodSheetRef = useRef<BottomSheetModal>(null);
   const periodSheetSnapPoints = useMemo(() => ['72%'], []);
@@ -50,8 +246,8 @@ export default function HomeScreen() {
     }
 
     const publicUrl = supabase.storage.from('avatars').getPublicUrl(data.avatarPath).data.publicUrl;
-    return `${publicUrl}?t=${data?.avatarPath}`;
-  }, [data?.avatarPath]);
+    return `${publicUrl}?t=${dataUpdatedAt}`;
+  }, [data?.avatarPath, dataUpdatedAt]);
 
   useEffect(() => {
     if (error) {
@@ -114,37 +310,6 @@ export default function HomeScreen() {
     });
   }, [selectedStartDate, startReportingPeriodMutation]);
 
-  const stats = [
-    {
-      title: 'Сколько можно сегодня тратить',
-      value: formatCurrency(data?.todaySpendable ?? 0),
-    },
-    {
-      title: 'Сколько еще на балансе',
-      value: formatCurrency(data?.currentBalance ?? 0),
-    },
-    {
-      title: 'Сколько свободных денег',
-      value: formatCurrency(data?.freeMoney ?? 0),
-    },
-    {
-      title: 'Неприкосновенный остаток',
-      value: formatCurrency(data?.safetyBuffer ?? 0),
-    },
-    {
-      title: 'Обязательные платежи до зарплаты',
-      value: formatCurrency(data?.mandatoryExpensesTotal ?? 0),
-    },
-    {
-      title: 'Кредиты и рассрочки до зарплаты',
-      value: formatCurrency(data?.debtObligationsTotal ?? 0),
-    },
-    {
-      title: 'Kaspi Red до зарплаты',
-      value: formatCurrency(data?.kaspiRedTotal ?? 0),
-    },
-  ];
-
   const activePeriod = data?.activeReportingPeriod;
 
   return (
@@ -162,7 +327,7 @@ export default function HomeScreen() {
           <Box className="rounded-3xl bg-primary-500 px-5 py-5">
             <Box className="flex-row items-center justify-between">
               <Box className="flex-row items-center">
-                <Box className="mr-4 h-14 w-14 items-center justify-center overflow-hidden rounded-full">
+                <Box className="mr-4 h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-background-0">
                   {avatarUrl ? (
                     <Image
                       source={avatarUrl}
@@ -185,14 +350,12 @@ export default function HomeScreen() {
                 </VStack>
               </Box>
 
-              <Box className="h-full">
-                <Pressable
-                  onPress={() => router.push('../profile')}
-                  className="h-10 w-10 items-center justify-center rounded-full bg-background-0/20"
-                >
-                  <Feather name="settings" size={20} color="#ffffff" />
-                </Pressable>
-              </Box>
+              <Pressable
+                onPress={() => router.push('../profile')}
+                className="h-10 w-10 items-center justify-center rounded-full bg-background-0/20"
+              >
+                <Feather name="settings" size={20} color="#ffffff" />
+              </Pressable>
             </Box>
           </Box>
 
@@ -211,8 +374,8 @@ export default function HomeScreen() {
                   </>
                 ) : (
                   <Text className="text-sm text-typography-500">
-                    Период ещё не начат. Можно сначала внести зарплату и другие доходы — они
-                    попадут в период, когда вы укажете дату его начала.
+                    Период ещё не начат. Внесите доходы и расходы, затем укажите дату зарплаты —
+                    аналитика появится автоматически.
                   </Text>
                 )}
               </VStack>
@@ -227,38 +390,30 @@ export default function HomeScreen() {
             </Box>
           </Box>
 
-          <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
-            <Text className="text-sm text-typography-500">
-              {isLoading
-                ? 'Загружаем данные из Supabase...'
-                : isRefetching
-                  ? 'Обновляем кеш в фоне...'
-                  : activePeriod
-                    ? 'Аналитика считается в рамках текущего отчётного периода.'
-                    : 'Можно внести зарплату и расходы — аналитика появится после начала отчётного периода.'}
-            </Text>
-            {!isLoading && data?.daysUntilSalary ? (
-              <Text className="mt-2 text-sm text-typography-500">
-                До плановой зарплаты: {data.daysUntilSalary} дн.
-              </Text>
-            ) : null}
-          </Box>
-
-          <VStack space="md">
-            {stats.map((item) => (
-              <Box
-                key={item.title}
-                className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-5"
-              >
-                <VStack space="xs">
-                  <Text className="text-sm text-typography-500">{item.title}</Text>
-                  <Heading size="xl" className="text-typography-900">
-                    {item.value}
-                  </Heading>
-                </VStack>
-              </Box>
-            ))}
-          </VStack>
+          {isLoading ? (
+            <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-5">
+              <Text className="text-sm text-typography-500">Загружаем аналитику...</Text>
+            </Box>
+          ) : isRefetching ? (
+            <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-5">
+              <Text className="text-sm text-typography-500">Обновляем данные...</Text>
+            </Box>
+          ) : data?.hasActivePeriod ? (
+            <AnalyticsSection data={data} />
+          ) : (
+            <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
+              <VStack space="md">
+                <Text className="text-sm text-typography-500">
+                  Аналитика считается в рамках активного отчётного периода. Начните период с даты
+                  получения зарплаты — и здесь появятся баланс, дневной лимит и прогресс по
+                  обязательным платежам.
+                </Text>
+                <Button size="md" action="primary" onPress={openPeriodSheet}>
+                  <ButtonText>Начать отчётный период</ButtonText>
+                </Button>
+              </VStack>
+            </Box>
+          )}
         </VStack>
       </ScrollView>
 

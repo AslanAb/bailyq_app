@@ -25,21 +25,45 @@ async function getFileArrayBuffer(uri: string) {
 }
 
 function getFileExtension(fileName?: string | null, mimeType?: string | null) {
-  const fileNameExtension = fileName?.split('.').pop()?.toLowerCase();
+  const normalizedMime = mimeType?.toLowerCase() ?? null;
 
-  if (fileNameExtension) {
-    return fileNameExtension;
+  if (normalizedMime === 'image/heic' || normalizedMime === 'image/heif') {
+    return 'jpg';
   }
 
-  if (mimeType === 'image/png') {
+  const fileNameExtension = fileName?.split('.').pop()?.toLowerCase();
+
+  if (fileNameExtension === 'heic' || fileNameExtension === 'heif') {
+    return 'jpg';
+  }
+
+  if (fileNameExtension && ['jpg', 'jpeg', 'png', 'webp'].includes(fileNameExtension)) {
+    return fileNameExtension === 'jpeg' ? 'jpg' : fileNameExtension;
+  }
+
+  if (normalizedMime === 'image/png') {
     return 'png';
   }
 
-  if (mimeType === 'image/webp') {
+  if (normalizedMime === 'image/webp') {
     return 'webp';
   }
 
   return 'jpg';
+}
+
+function normalizeAvatarContentType(mimeType?: string | null) {
+  const normalizedMime = mimeType?.toLowerCase() ?? null;
+
+  if (
+    normalizedMime === 'image/jpeg' ||
+    normalizedMime === 'image/png' ||
+    normalizedMime === 'image/webp'
+  ) {
+    return normalizedMime;
+  }
+
+  return 'image/jpeg';
 }
 
 function getAvatarFilePath(userId: string, fileExtension: string) {
@@ -126,7 +150,7 @@ export async function uploadAvatar(asset: UploadAvatarAsset) {
 
   const { error: uploadError } = await supabase.storage.from('avatars').upload(filePath, fileBody, {
     cacheControl: '3600',
-    contentType: asset.mimeType ?? 'image/jpeg',
+    contentType: normalizeAvatarContentType(asset.mimeType),
     upsert: true,
   });
 

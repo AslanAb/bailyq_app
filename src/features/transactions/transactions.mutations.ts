@@ -7,10 +7,15 @@ import { reportingPeriodQueryKeys } from '@/src/features/reporting-period/report
 import {
   createExpenseTransaction,
   createIncomeTransaction,
+  deleteTransaction,
+  updateExpenseTransaction,
+  updateIncomeTransaction,
 } from '@/src/features/transactions/transactions.repository';
 import {
   CreateExpenseTransactionInput,
   CreateIncomeTransactionInput,
+  UpdateExpenseTransactionInput,
+  UpdateIncomeTransactionInput,
 } from '@/src/features/transactions/transactions.types';
 import { transactionsQueryKeys } from '@/src/features/transactions/transactions.queries';
 
@@ -40,6 +45,39 @@ export function useCreateExpenseTransactionMutation() {
 
   return useMutation({
     mutationFn: (input: CreateExpenseTransactionInput) => createExpenseTransaction(input),
+    onSuccess: async () => {
+      await invalidateTransactionQueries(queryClient);
+    },
+  });
+}
+
+export function useUpdateIncomeTransactionMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: UpdateIncomeTransactionInput) => updateIncomeTransaction(input),
+    onSuccess: async () => {
+      await invalidateTransactionQueries(queryClient);
+    },
+  });
+}
+
+export function useUpdateExpenseTransactionMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: UpdateExpenseTransactionInput) => updateExpenseTransaction(input),
+    onSuccess: async () => {
+      await invalidateTransactionQueries(queryClient);
+    },
+  });
+}
+
+export function useDeleteTransactionMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (transactionId: string) => deleteTransaction(transactionId),
     onSuccess: async () => {
       await invalidateTransactionQueries(queryClient);
     },

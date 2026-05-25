@@ -59,6 +59,9 @@ const obligationSchema = yup
 
 type ObligationFormValues = yup.InferType<typeof obligationSchema>;
 
+const OBLIGATIONS_PREVIEW_COUNT = 3;
+const EXPENSES_PAGE_SIZE = 5;
+
 function isNoDataError(error: Error) {
   const message = error.message.toLowerCase();
 
@@ -157,6 +160,8 @@ export default function ExpensesScreen() {
   const [paymentCommentDraft, setPaymentCommentDraft] = useState('');
   const [paymentDate, setPaymentDate] = useState(new Date());
   const [isPaymentDatePickerVisible, setIsPaymentDatePickerVisible] = useState(false);
+  const [showAllObligations, setShowAllObligations] = useState(false);
+  const [currentExpensesPage, setCurrentExpensesPage] = useState(0);
   const { data: periodPlans, isLoading: isPeriodPlansLoading } =
     useObligationPeriodPlansQuery(planningObligationId);
   const {
@@ -177,6 +182,26 @@ export default function ExpensesScreen() {
   });
   const selectedObligationTypeId = watch('obligationTypeId');
   const selectedObligationType = data?.obligationTypes.find((item) => item.id === selectedObligationTypeId) ?? null;
+  const obligations = data?.obligations ?? [];
+  const expenses = data?.expenses ?? [];
+  const hasHiddenObligations = obligations.length > OBLIGATIONS_PREVIEW_COUNT;
+  const expensesTotalPages = Math.max(1, Math.ceil(expenses.length / EXPENSES_PAGE_SIZE));
+  const safeExpensesPage = Math.min(currentExpensesPage, expensesTotalPages - 1);
+  const visibleObligations =
+    showAllObligations || !hasHiddenObligations
+      ? obligations
+      : obligations.slice(0, OBLIGATIONS_PREVIEW_COUNT);
+  const visibleExpenses = expenses.slice(
+    safeExpensesPage * EXPENSES_PAGE_SIZE,
+    safeExpensesPage * EXPENSES_PAGE_SIZE + EXPENSES_PAGE_SIZE
+  );
+  const showExpensesPagination = expenses.length > EXPENSES_PAGE_SIZE;
+
+  useEffect(() => {
+    if (currentExpensesPage > expensesTotalPages - 1) {
+      setCurrentExpensesPage(expensesTotalPages - 1);
+    }
+  }, [currentExpensesPage, expensesTotalPages]);
 
   useEffect(() => {
     if (error && !isNoDataError(error)) {
@@ -494,51 +519,15 @@ export default function ExpensesScreen() {
                   ? 'Загружаем расходы...'
                   : isRefetching
                     ? 'Обновляем расходы в фоне...'
-                    : 'Здесь собраны ваши расходные операции и нагрузки.'}
+                    : activePeriod
+                      ? `Расходные операции текущего ОП «${activePeriod.title}». Новый расход — на странице «Транзакции».`
+                      : 'Начните отчётный период — здесь появятся расходы текущего ОП.'}
               </Text>
-            </VStack>
-
-            <VStack space="md">
-              <Heading size="lg" className="text-typography-900">
-                Расходные операции
-              </Heading>
-
-              {data?.expenses.length ? (
-                data.expenses.map((item) => (
-                  <Box
-                    key={item.id}
-                    className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4"
-                  >
-                    <VStack space="xs">
-                      <Box className="flex-row items-center justify-between">
-                        <Text className="flex-1 text-base text-typography-900">{item.title}</Text>
-                        {!item.periodId ? (
-                          <Box className="rounded-full bg-amber-100 px-2 py-1">
-                            <Text className="text-xs text-amber-800">Ожидает периода</Text>
-                          </Box>
-                        ) : null}
-                      </Box>
-                      <Heading size="lg" className="text-typography-900">
-                        {formatCurrency(item.amount)}
-                      </Heading>
-                      {item.obligationName ? (
-                        <Text className="text-sm text-typography-500">
-                          Обязательный платёж: {item.obligationName}
-                        </Text>
-                      ) : null}
-                      <Text className="text-sm text-typography-500">
-                        Дата: {formatExpenseDate(item.receivedDate)}
-                      </Text>
-                    </VStack>
-                  </Box>
-                ))
-              ) : (
-                <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
-                  <Text className="text-sm text-typography-500">
-                    Расходных операций пока нет.
-                  </Text>
-                </Box>
-              )}
+              {activePeriod ? (
+                <Text className="text-sm text-typography-500">
+                  С {formatReportingPeriodStartLabel(activePeriod.startDate)}
+                </Text>
+              ) : null}
             </VStack>
 
             <VStack space="md">
@@ -562,76 +551,176 @@ export default function ExpensesScreen() {
                 </Text>
               ) : null}
 
-              {data?.obligations.length ? (
-                data.obligations.map((item) => {
-                  const obligationType = item.obligationType;
-                  const iconName = resolveObligationTypeIcon(obligationType);
-                  const iconColor = getExpenseEntityColor(obligationType);
-                  const iconBackgroundColor = getExpenseEntityBackgroundColor(obligationType);
+              {obligations.length ? (
+                <>
+                  {visibleObligations.map((item) => {
+                    const obligationType = item.obligationType;
+                    const iconName = resolveObligationTypeIcon(obligationType);
+                    const iconColor = getExpenseEntityColor(obligationType);
+                    const iconBackgroundColor = getExpenseEntityBackgroundColor(obligationType);
 
-                  return (
-                    <Box
-                      key={item.id}
-                      className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4"
-                      style={{ opacity: item.isActive ? 1 : 0.55 }}
-                    >
-                      <Box className="flex-row items-center">
-                        <Box
-                          className="mr-3 h-12 w-12 items-center justify-center rounded-2xl"
-                          style={{ backgroundColor: iconBackgroundColor }}
-                        >
-                          <Feather name={iconName} size={20} color={iconColor} />
-                        </Box>
-                        <VStack space="xs" className="flex-1">
-                          <Text className="text-base font-medium text-typography-900">{item.name}</Text>
-                          <Text className="text-sm text-typography-500">
-                            {obligationType?.name || 'Тип не указан'}
-                          </Text>
-                          {item.currentPeriodAmount !== null ? (
-                            <Text className="text-sm font-medium text-typography-900">
-                              В текущем периоде: {formatCurrency(item.currentPeriodAmount)}
-                            </Text>
-                          ) : (
+                    return (
+                      <Box
+                        key={item.id}
+                        className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4"
+                        style={{ opacity: item.isActive ? 1 : 0.55 }}
+                      >
+                        <Box className="flex-row items-center">
+                          <Box
+                            className="mr-3 h-12 w-12 items-center justify-center rounded-2xl"
+                            style={{ backgroundColor: iconBackgroundColor }}
+                          >
+                            <Feather name={iconName} size={20} color={iconColor} />
+                          </Box>
+                          <VStack space="xs" className="flex-1">
+                            <Text className="text-base font-medium text-typography-900">{item.name}</Text>
                             <Text className="text-sm text-typography-500">
-                              Сумма на текущий период не задана
+                              {obligationType?.name || 'Тип не указан'}
                             </Text>
-                          )}
-                          {item.comment ? (
-                            <Text className="text-sm text-typography-500">{item.comment}</Text>
-                          ) : null}
-                        </VStack>
-                        <Box className="ml-2 flex-row items-center">
-                          <Pressable
-                            onPress={() => openPaySheet(item)}
-                            className="mr-2 h-10 w-10 items-center justify-center rounded-full bg-primary-500"
-                            accessibilityLabel="Оплатить обязательный платёж"
-                          >
-                            <Feather name="credit-card" size={18} color="#ffffff" />
-                          </Pressable>
-                          <Pressable
-                            onPress={() => openAmountsSheet(item)}
-                            className="mr-2 h-10 w-10 items-center justify-center rounded-full bg-background-100"
-                            accessibilityLabel="Добавить суммы по месяцам"
-                          >
-                            <Feather name="calendar" size={18} color="#2563eb" />
-                          </Pressable>
-                          <Pressable
-                            onPress={() => openEditObligationSheet(item)}
-                            className="h-10 w-10 items-center justify-center rounded-full bg-background-100"
-                            accessibilityLabel="Редактировать нагрузку"
-                          >
-                            <Feather name="edit-2" size={18} color="#111827" />
-                          </Pressable>
+                            {item.currentPeriodAmount !== null ? (
+                              <Text className="text-sm font-medium text-typography-900">
+                                В текущем периоде: {formatCurrency(item.currentPeriodAmount)}
+                              </Text>
+                            ) : (
+                              <Text className="text-sm text-typography-500">
+                                Сумма на текущий период не задана
+                              </Text>
+                            )}
+                            {item.comment ? (
+                              <Text className="text-sm text-typography-500">{item.comment}</Text>
+                            ) : null}
+                          </VStack>
+                          <Box className="ml-2 flex-row items-center">
+                            <Pressable
+                              onPress={() => openPaySheet(item)}
+                              className="mr-2 h-10 w-10 items-center justify-center rounded-full bg-primary-500"
+                              accessibilityLabel="Оплатить обязательный платёж"
+                            >
+                              <Feather name="credit-card" size={18} color="#ffffff" />
+                            </Pressable>
+                            <Pressable
+                              onPress={() => openAmountsSheet(item)}
+                              className="mr-2 h-10 w-10 items-center justify-center rounded-full bg-background-100"
+                              accessibilityLabel="Добавить суммы по месяцам"
+                            >
+                              <Feather name="calendar" size={18} color="#2563eb" />
+                            </Pressable>
+                            <Pressable
+                              onPress={() => openEditObligationSheet(item)}
+                              className="h-10 w-10 items-center justify-center rounded-full bg-background-100"
+                              accessibilityLabel="Редактировать нагрузку"
+                            >
+                              <Feather name="edit-2" size={18} color="#111827" />
+                            </Pressable>
+                          </Box>
                         </Box>
                       </Box>
-                    </Box>
-                  );
-                })
+                    );
+                  })}
+
+                  {hasHiddenObligations && !showAllObligations ? (
+                    <Button
+                      size="md"
+                      variant="outline"
+                      action="secondary"
+                      onPress={() => setShowAllObligations(true)}
+                    >
+                      <ButtonText>
+                        Ещё {obligations.length - OBLIGATIONS_PREVIEW_COUNT}
+                      </ButtonText>
+                    </Button>
+                  ) : null}
+
+                  {hasHiddenObligations && showAllObligations ? (
+                    <Button
+                      size="md"
+                      variant="outline"
+                      action="secondary"
+                      onPress={() => setShowAllObligations(false)}
+                    >
+                      <ButtonText>Скрыть</ButtonText>
+                    </Button>
+                  ) : null}
+                </>
               ) : (
                 <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
                   <Text className="text-sm text-typography-500">
                     Нагрузок пока нет. Добавьте первую нагрузку, чтобы начать вести обязательные
                     платежи.
+                  </Text>
+                </Box>
+              )}
+            </VStack>
+
+            <VStack space="md">
+              <Heading size="lg" className="text-typography-900">
+                Расходные операции
+              </Heading>
+
+              {expenses.length ? (
+                <>
+                  {visibleExpenses.map((item) => (
+                    <Box
+                      key={item.id}
+                      className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4"
+                    >
+                      <VStack space="xs">
+                        <Text className="flex-1 text-base text-typography-900">{item.title}</Text>
+                        <Heading size="lg" className="text-typography-900">
+                          {formatCurrency(item.amount)}
+                        </Heading>
+                        {item.obligationName ? (
+                          <Text className="text-sm text-typography-500">
+                            Обязательный платёж: {item.obligationName}
+                          </Text>
+                        ) : null}
+                        <Text className="text-sm text-typography-500">
+                          Дата: {formatExpenseDate(item.receivedDate)}
+                        </Text>
+                      </VStack>
+                    </Box>
+                  ))}
+
+                  {showExpensesPagination ? (
+                    <Box className="flex-row items-center justify-between gap-3">
+                      <Button
+                        size="md"
+                        variant="outline"
+                        action="secondary"
+                        className="flex-1"
+                        onPress={() => setCurrentExpensesPage((page) => Math.max(0, page - 1))}
+                        disabled={safeExpensesPage === 0}
+                      >
+                        <ButtonText>Назад</ButtonText>
+                      </Button>
+
+                      <Text className="text-sm text-typography-500">
+                        {safeExpensesPage + 1} / {expensesTotalPages}
+                      </Text>
+
+                      <Button
+                        size="md"
+                        variant="outline"
+                        action="secondary"
+                        className="flex-1"
+                        onPress={() =>
+                          setCurrentExpensesPage((page) =>
+                            Math.min(expensesTotalPages - 1, page + 1)
+                          )
+                        }
+                        disabled={safeExpensesPage >= expensesTotalPages - 1}
+                      >
+                        <ButtonText>Вперёд</ButtonText>
+                      </Button>
+                    </Box>
+                  ) : null}
+                </>
+              ) : (
+                <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
+                  <Text className="text-sm text-typography-500">
+                    {activePeriod
+                      ? 'Расходных операций в текущем отчётном периоде пока нет. Добавьте расход на странице «Транзакции».'
+                      : 'Отчётный период не начат. После его старта здесь будут расходы только текущего ОП.'}
                   </Text>
                 </Box>
               )}

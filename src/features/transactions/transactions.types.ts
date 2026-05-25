@@ -41,3 +41,11 @@ export type CreateExpenseTransactionInput = {
   obligationId?: string | null;
   transactionDate: string;
 };
+
+export type UpdateIncomeTransactionInput = CreateIncomeTransactionInput & {
+  id: string;
+};
+
+export type UpdateExpenseTransactionInput = CreateExpenseTransactionInput & {
+  id: string;
+};

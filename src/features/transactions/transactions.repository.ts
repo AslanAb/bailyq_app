@@ -5,6 +5,8 @@ import {
   TransactionItem,
   TransactionsOverview,
   TransactionType,
+  UpdateExpenseTransactionInput,
+  UpdateIncomeTransactionInput,
 } from '@/src/features/transactions/transactions.types';
 import { supabase } from '@/src/lib/supabase';
 
@@ -122,11 +124,12 @@ async function fetchScopedTransactions(userId: string, type?: TransactionType) {
   }
 
   if (activePeriod) {
-    query = query.or(
-      `period_id.eq.${activePeriod.id},and(period_id.is.null,transaction_date.gte.${activePeriod.startDate})`
-    );
+    query = query.eq('period_id', activePeriod.id);
   } else {
-    query = query.is('period_id', null);
+    return {
+      activePeriod: null,
+      transactions: [],
+    };
   }
 
   const { data, error } = await query
@@ -244,6 +247,105 @@ export async function createExpenseTransaction(input: CreateExpenseTransactionIn
       comment: input.comment?.trim() || null,
       transaction_date: input.transactionDate,
     })
+    .select('id')
+    .single<{ id: string }>();
+
+  if (error) {
+    throw error;
+  }
+
+  return data.id;
+}
+
+export async function updateIncomeTransaction(input: UpdateIncomeTransactionInput) {
+  const user = await getCurrentUser();
+
+  if (input.amount <= 0) {
+    throw new Error('Сумма должна быть больше нуля.');
+  }
+
+  if (!input.categoryId) {
+    throw new Error('Выберите категорию дохода.');
+  }
+
+  const { data, error } = await supabase
+    .from('transactions')
+    .update({
+      amount: input.amount,
+      category_id: input.categoryId,
+      comment: input.comment?.trim() || null,
+      transaction_date: input.transactionDate,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', input.id)
+    .eq('user_id', user.id)
+    .eq('type', 'income')
+    .select('id')
+    .single<{ id: string }>();
+
+  if (error) {
+    throw error;
+  }
+
+  return data.id;
+}
+
+export async function updateExpenseTransaction(input: UpdateExpenseTransactionInput) {
+  const user = await getCurrentUser();
+  const obligationId = input.obligationId?.trim() || null;
+  const categoryId = input.categoryId?.trim() || null;
+
+  if (input.amount <= 0) {
+    throw new Error('Сумма должна быть больше нуля.');
+  }
+
+  if (obligationId && categoryId) {
+    throw new Error('Укажите либо категорию расхода, либо обязательный платёж.');
+  }
+
+  if (!obligationId && !categoryId) {
+    throw new Error('Выберите категорию или обязательный платёж.');
+  }
+
+  if (obligationId) {
+    const activePeriod = await getActiveReportingPeriod();
+
+    if (!activePeriod) {
+      throw new Error('Для оплаты обязательного платежа нужен активный отчётный период.');
+    }
+  }
+
+  const { data, error } = await supabase
+    .from('transactions')
+    .update({
+      amount: input.amount,
+      category_id: categoryId,
+      obligation_id: obligationId,
+      comment: input.comment?.trim() || null,
+      transaction_date: input.transactionDate,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', input.id)
+    .eq('user_id', user.id)
+    .eq('type', 'expense')
+    .select('id')
+    .single<{ id: string }>();
+
+  if (error) {
+    throw error;
+  }
+
+  return data.id;
+}
+
+export async function deleteTransaction(transactionId: string) {
+  const user = await getCurrentUser();
+
+  const { data, error } = await supabase
+    .from('transactions')
+    .delete()
+    .eq('id', transactionId)
+    .eq('user_id', user.id)
     .select('id')
     .single<{ id: string }>();
 

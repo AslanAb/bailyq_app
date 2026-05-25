@@ -25,6 +25,7 @@ import {
 import { useExpenseSettingsQuery, useExpensesOverviewQuery } from '@/src/features/expenses/expenses.queries';
 import { ExpenseCategory, Obligation } from '@/src/features/expenses/expenses.types';
 import {
+  formatAmountInputValue,
   parseAmountInput,
   sanitizeAmountInput,
 } from '@/src/features/expenses/obligation-planning';
@@ -39,6 +40,9 @@ import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period
 import {
   useCreateExpenseTransactionMutation,
   useCreateIncomeTransactionMutation,
+  useDeleteTransactionMutation,
+  useUpdateExpenseTransactionMutation,
+  useUpdateIncomeTransactionMutation,
 } from '@/src/features/transactions/transactions.mutations';
 import { useTransactionsOverviewQuery } from '@/src/features/transactions/transactions.queries';
 import { TransactionItem, TransactionType } from '@/src/features/transactions/transactions.types';
@@ -47,6 +51,8 @@ import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 
 type FilterType = 'all' | TransactionType;
 type ExpenseKind = 'category' | 'obligation';
+
+const TRANSACTIONS_PAGE_SIZE = 5;
 
 function isNoDataError(error: Error) {
   const message = error.message.toLowerCase();
@@ -65,6 +71,16 @@ function toIsoDate(date: Date) {
   const day = String(date.getDate()).padStart(2, '0');
 
   return `${year}-${month}-${day}`;
+}
+
+function parseIsoDateToLocal(value: string | null) {
+  if (!value) {
+    return new Date();
+  }
+
+  const parsedDate = new Date(`${value.slice(0, 10)}T00:00:00`);
+
+  return Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
 }
 
 function formatTransactionDate(value: string | null) {
@@ -187,7 +203,7 @@ function ObligationOption({
   );
 }
 
-function TransactionCard({ item }: { item: TransactionItem }) {
+function TransactionCard({ item, onEdit }: { item: TransactionItem; onEdit: () => void }) {
   const isIncome = item.type === 'income';
   const iconSource = {
     color: item.categoryColor,
@@ -238,6 +254,13 @@ function TransactionCard({ item }: { item: TransactionItem }) {
             </VStack>
 
             <VStack space="xs" className="items-end">
+              <Pressable
+                onPress={onEdit}
+                className="h-8 w-8 items-center justify-center rounded-full bg-background-100"
+                accessibilityLabel="Редактировать операцию"
+              >
+                <Feather name="edit-2" size={16} color="#111827" />
+              </Pressable>
               <Text
                 className="text-base font-semibold"
                 style={{ color: isIncome ? '#16a34a' : '#dc2626' }}
@@ -265,9 +288,14 @@ export default function TransactionsScreen() {
   const { data: expensesOverview } = useExpensesOverviewQuery();
   const createIncomeMutation = useCreateIncomeTransactionMutation();
   const createExpenseMutation = useCreateExpenseTransactionMutation();
+  const updateIncomeMutation = useUpdateIncomeTransactionMutation();
+  const updateExpenseMutation = useUpdateExpenseTransactionMutation();
+  const deleteTransactionMutation = useDeleteTransactionMutation();
   const sheetRef = useRef<BottomSheetModal>(null);
   const sheetSnapPoints = useMemo(() => ['92%'], []);
+  const [editingTransaction, setEditingTransaction] = useState<TransactionItem | null>(null);
   const [filter, setFilter] = useState<FilterType>('all');
+  const [currentPage, setCurrentPage] = useState(0);
   const [transactionType, setTransactionType] = useState<TransactionType>('expense');
   const [expenseKind, setExpenseKind] = useState<ExpenseKind>('category');
   const [amountDraft, setAmountDraft] = useState('');
@@ -299,11 +327,30 @@ export default function TransactionsScreen() {
     return data.transactions.filter((item) => item.type === filter);
   }, [data?.transactions, filter]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredTransactions.length / TRANSACTIONS_PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages - 1);
+  const visibleTransactions = filteredTransactions.slice(
+    safePage * TRANSACTIONS_PAGE_SIZE,
+    safePage * TRANSACTIONS_PAGE_SIZE + TRANSACTIONS_PAGE_SIZE
+  );
+  const showPagination = filteredTransactions.length > TRANSACTIONS_PAGE_SIZE;
+
   const categories = transactionType === 'income'
     ? incomeSettings?.categories ?? []
     : expenseSettings?.categories ?? [];
 
   const obligations = expensesOverview?.obligations ?? [];
+  const isEditing = editingTransaction !== null;
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [filter]);
+
+  useEffect(() => {
+    if (currentPage > totalPages - 1) {
+      setCurrentPage(totalPages - 1);
+    }
+  }, [currentPage, totalPages]);
 
   useEffect(() => {
     if (error && !isNoDataError(error)) {
@@ -323,6 +370,24 @@ export default function TransactionsScreen() {
     }
   }, [createExpenseMutation.error]);
 
+  useEffect(() => {
+    if (updateIncomeMutation.error) {
+      showErrorToast({ text1: 'Ошибка', text2: updateIncomeMutation.error.message });
+    }
+  }, [updateIncomeMutation.error]);
+
+  useEffect(() => {
+    if (updateExpenseMutation.error) {
+      showErrorToast({ text1: 'Ошибка', text2: updateExpenseMutation.error.message });
+    }
+  }, [updateExpenseMutation.error]);
+
+  useEffect(() => {
+    if (deleteTransactionMutation.error) {
+      showErrorToast({ text1: 'Ошибка', text2: deleteTransactionMutation.error.message });
+    }
+  }, [deleteTransactionMutation.error]);
+
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
       <BottomSheetBackdrop
@@ -337,6 +402,7 @@ export default function TransactionsScreen() {
 
   const openCreateSheet = useCallback(
     (type: TransactionType = 'expense', obligation?: Obligation | null) => {
+      setEditingTransaction(null);
       setTransactionType(type);
       setExpenseKind(obligation ? 'obligation' : 'category');
       setAmountDraft(
@@ -356,6 +422,19 @@ export default function TransactionsScreen() {
     [defaultExpenseCategoryId, defaultIncomeCategoryId]
   );
 
+  const openEditSheet = useCallback((item: TransactionItem) => {
+    setEditingTransaction(item);
+    setTransactionType(item.type);
+    setExpenseKind(item.obligationId ? 'obligation' : 'category');
+    setAmountDraft(formatAmountInputValue(item.amount));
+    setCommentDraft(item.comment ?? '');
+    setSelectedCategoryId(item.categoryId);
+    setSelectedObligationId(item.obligationId);
+    setSelectedDate(parseIsoDateToLocal(item.receivedDate));
+    setIsAndroidDatePickerVisible(false);
+    sheetRef.current?.present();
+  }, []);
+
   const handleDateChange = useCallback((event: DateTimePickerEvent, date?: Date) => {
     if (Platform.OS === 'android') {
       setIsAndroidDatePickerVisible(false);
@@ -368,7 +447,7 @@ export default function TransactionsScreen() {
     setSelectedDate(date);
   }, []);
 
-  const handleCreateTransaction = useCallback(async () => {
+  const handleSaveTransaction = useCallback(async () => {
     const amount = parseAmountInput(amountDraft);
 
     if (amount === null || amount <= 0) {
@@ -382,12 +461,22 @@ export default function TransactionsScreen() {
         return;
       }
 
-      await createIncomeMutation.mutateAsync({
-        amount,
-        categoryId: selectedCategoryId,
-        comment: commentDraft.trim() || null,
-        transactionDate: toIsoDate(selectedDate),
-      });
+      if (editingTransaction) {
+        await updateIncomeMutation.mutateAsync({
+          id: editingTransaction.id,
+          amount,
+          categoryId: selectedCategoryId,
+          comment: commentDraft.trim() || null,
+          transactionDate: toIsoDate(selectedDate),
+        });
+      } else {
+        await createIncomeMutation.mutateAsync({
+          amount,
+          categoryId: selectedCategoryId,
+          comment: commentDraft.trim() || null,
+          transactionDate: toIsoDate(selectedDate),
+        });
+      }
     } else if (expenseKind === 'obligation') {
       if (!selectedObligationId) {
         showErrorToast({ text1: 'Ошибка', text2: 'Выберите обязательный платёж.' });
@@ -402,31 +491,52 @@ export default function TransactionsScreen() {
         return;
       }
 
-      await createExpenseMutation.mutateAsync({
-        amount,
-        obligationId: selectedObligationId,
-        comment: commentDraft.trim() || null,
-        transactionDate: toIsoDate(selectedDate),
-      });
+      if (editingTransaction) {
+        await updateExpenseMutation.mutateAsync({
+          id: editingTransaction.id,
+          amount,
+          obligationId: selectedObligationId,
+          comment: commentDraft.trim() || null,
+          transactionDate: toIsoDate(selectedDate),
+        });
+      } else {
+        await createExpenseMutation.mutateAsync({
+          amount,
+          obligationId: selectedObligationId,
+          comment: commentDraft.trim() || null,
+          transactionDate: toIsoDate(selectedDate),
+        });
+      }
     } else {
       if (!selectedCategoryId) {
         showErrorToast({ text1: 'Ошибка', text2: 'Выберите категорию.' });
         return;
       }
 
-      await createExpenseMutation.mutateAsync({
-        amount,
-        categoryId: selectedCategoryId,
-        comment: commentDraft.trim() || null,
-        transactionDate: toIsoDate(selectedDate),
-      });
+      if (editingTransaction) {
+        await updateExpenseMutation.mutateAsync({
+          id: editingTransaction.id,
+          amount,
+          categoryId: selectedCategoryId,
+          comment: commentDraft.trim() || null,
+          transactionDate: toIsoDate(selectedDate),
+        });
+      } else {
+        await createExpenseMutation.mutateAsync({
+          amount,
+          categoryId: selectedCategoryId,
+          comment: commentDraft.trim() || null,
+          transactionDate: toIsoDate(selectedDate),
+        });
+      }
     }
 
     sheetRef.current?.dismiss();
     showSuccessToast({
       text1: 'Готово',
-      text2:
-        transactionType === 'income'
+      text2: editingTransaction
+        ? 'Операция обновлена.'
+        : transactionType === 'income'
           ? 'Доход сохранён.'
           : expenseKind === 'obligation'
             ? 'Оплата обязательного платежа сохранена.'
@@ -438,14 +548,46 @@ export default function TransactionsScreen() {
     createExpenseMutation,
     createIncomeMutation,
     data?.hasActivePeriod,
+    editingTransaction,
     expenseKind,
     selectedCategoryId,
     selectedDate,
     selectedObligationId,
     transactionType,
+    updateExpenseMutation,
+    updateIncomeMutation,
   ]);
 
-  const isSubmitting = createIncomeMutation.isPending || createExpenseMutation.isPending;
+  const handleDeleteTransaction = useCallback(() => {
+    if (!editingTransaction) {
+      return;
+    }
+
+    Alert.alert('Удалить операцию?', 'Это действие нельзя отменить.', [
+      { style: 'cancel', text: 'Отмена' },
+      {
+        style: 'destructive',
+        text: 'Удалить',
+        onPress: () => {
+          void (async () => {
+            await deleteTransactionMutation.mutateAsync(editingTransaction.id);
+            sheetRef.current?.dismiss();
+            showSuccessToast({
+              text1: 'Готово',
+              text2: 'Операция удалена.',
+            });
+          })();
+        },
+      },
+    ]);
+  }, [deleteTransactionMutation, editingTransaction]);
+
+  const isSubmitting =
+    createIncomeMutation.isPending ||
+    createExpenseMutation.isPending ||
+    updateIncomeMutation.isPending ||
+    updateExpenseMutation.isPending ||
+    deleteTransactionMutation.isPending;
 
   return (
     <SafeAreaView className="flex-1 bg-background-0">
@@ -471,7 +613,7 @@ export default function TransactionsScreen() {
                     ? 'Обновляем в фоне...'
                     : data?.hasActivePeriod
                       ? `Отчётный период: ${data.activePeriodTitle}`
-                      : 'ОП не начат — показываем операции без периода'}
+                      : 'Начните отчётный период — здесь появятся операции текущего ОП'}
               </Text>
             </VStack>
 
@@ -535,9 +677,43 @@ export default function TransactionsScreen() {
 
           <VStack space="md">
             {filteredTransactions.length ? (
-              filteredTransactions.map((item) => (
-                <TransactionCard key={item.id} item={item} />
-              ))
+              <>
+                {visibleTransactions.map((item) => (
+                  <TransactionCard key={item.id} item={item} onEdit={() => openEditSheet(item)} />
+                ))}
+
+                {showPagination ? (
+                  <Box className="flex-row items-center justify-between gap-3">
+                    <Button
+                      size="md"
+                      variant="outline"
+                      action="secondary"
+                      className="flex-1"
+                      onPress={() => setCurrentPage((page) => Math.max(0, page - 1))}
+                      disabled={safePage === 0}
+                    >
+                      <ButtonText>Назад</ButtonText>
+                    </Button>
+
+                    <Text className="text-sm text-typography-500">
+                      {safePage + 1} / {totalPages}
+                    </Text>
+
+                    <Button
+                      size="md"
+                      variant="outline"
+                      action="secondary"
+                      className="flex-1"
+                      onPress={() =>
+                        setCurrentPage((page) => Math.min(totalPages - 1, page + 1))
+                      }
+                      disabled={safePage >= totalPages - 1}
+                    >
+                      <ButtonText>Вперёд</ButtonText>
+                    </Button>
+                  </Box>
+                ) : null}
+              </>
             ) : (
               <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
                 <VStack space="sm">
@@ -561,6 +737,7 @@ export default function TransactionsScreen() {
       <BottomSheetModal
         ref={sheetRef}
         snapPoints={sheetSnapPoints}
+        onDismiss={() => setEditingTransaction(null)}
         backdropComponent={renderBackdrop}
         handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
         backgroundStyle={{ backgroundColor: '#ffffff' }}
@@ -577,7 +754,7 @@ export default function TransactionsScreen() {
           <VStack space="lg">
             <Box className="flex-row items-center justify-between">
               <Heading size="lg" className="text-typography-900">
-                Новая операция
+                {isEditing ? 'Редактировать операцию' : 'Новая операция'}
               </Heading>
               <Pressable
                 onPress={() => sheetRef.current?.dismiss()}
@@ -587,42 +764,55 @@ export default function TransactionsScreen() {
               </Pressable>
             </Box>
 
-            <Box className="flex-row rounded-2xl bg-background-100 p-1">
-              <Pressable
-                onPress={() => {
-                  setTransactionType('income');
-                  setSelectedCategoryId(defaultIncomeCategoryId);
-                }}
-                className="flex-1 rounded-xl px-3 py-3"
-                style={{
-                  backgroundColor: transactionType === 'income' ? '#ffffff' : 'transparent',
-                }}
-              >
-                <Text
-                  className="text-center text-sm font-medium"
-                  style={{ color: transactionType === 'income' ? '#2563eb' : '#6b7280' }}
+            {!isEditing ? (
+              <Box className="flex-row rounded-2xl bg-background-100 p-1">
+                <Pressable
+                  onPress={() => {
+                    setTransactionType('income');
+                    setSelectedCategoryId(defaultIncomeCategoryId);
+                  }}
+                  className="flex-1 rounded-xl px-3 py-3"
+                  style={{
+                    backgroundColor: transactionType === 'income' ? '#ffffff' : 'transparent',
+                  }}
                 >
-                  Доход
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  setTransactionType('expense');
-                  setSelectedCategoryId(defaultExpenseCategoryId);
-                }}
-                className="flex-1 rounded-xl px-3 py-3"
-                style={{
-                  backgroundColor: transactionType === 'expense' ? '#ffffff' : 'transparent',
-                }}
-              >
-                <Text
-                  className="text-center text-sm font-medium"
-                  style={{ color: transactionType === 'expense' ? '#2563eb' : '#6b7280' }}
+                  <Text
+                    className="text-center text-sm font-medium"
+                    style={{ color: transactionType === 'income' ? '#2563eb' : '#6b7280' }}
+                  >
+                    Доход
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    setTransactionType('expense');
+                    setSelectedCategoryId(defaultExpenseCategoryId);
+                  }}
+                  className="flex-1 rounded-xl px-3 py-3"
+                  style={{
+                    backgroundColor: transactionType === 'expense' ? '#ffffff' : 'transparent',
+                  }}
                 >
-                  Расход
+                  <Text
+                    className="text-center text-sm font-medium"
+                    style={{ color: transactionType === 'expense' ? '#2563eb' : '#6b7280' }}
+                  >
+                    Расход
+                  </Text>
+                </Pressable>
+              </Box>
+            ) : (
+              <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+                <Text className="text-sm text-typography-500">Тип операции</Text>
+                <Text className="text-base font-medium text-typography-900">
+                  {transactionType === 'income'
+                    ? 'Доход'
+                    : expenseKind === 'obligation'
+                      ? 'Расход · обязательный платёж'
+                      : 'Расход · категория'}
                 </Text>
-              </Pressable>
-            </Box>
+              </Box>
+            )}
 
             <Text className="text-sm text-typography-500">
               {transactionType === 'income'
@@ -638,7 +828,7 @@ export default function TransactionsScreen() {
                     : 'ОП не начат — расход сохранится без периода и привяжется при его старте.'}
             </Text>
 
-            {transactionType === 'expense' ? (
+            {transactionType === 'expense' && !isEditing ? (
               <Box className="flex-row rounded-2xl bg-background-100 p-1">
                 <Pressable
                   onPress={() => {
@@ -787,7 +977,7 @@ export default function TransactionsScreen() {
                       isSelected={selectedObligationId === obligation.id}
                       onPress={() => {
                         setSelectedObligationId(obligation.id);
-                        if (obligation.currentPeriodAmount) {
+                        if (!isEditing && obligation.currentPeriodAmount) {
                           setAmountDraft(String(Math.round(obligation.currentPeriodAmount)));
                         }
                       }}
@@ -805,7 +995,7 @@ export default function TransactionsScreen() {
               size="lg"
               action="primary"
               onPress={() => {
-                void handleCreateTransaction();
+                void handleSaveTransaction();
               }}
               disabled={
                 isSubmitting ||
@@ -818,8 +1008,22 @@ export default function TransactionsScreen() {
                   !obligations.length)
               }
             >
-              <ButtonText>{isSubmitting ? 'Сохраняем...' : 'Сохранить'}</ButtonText>
+              <ButtonText>
+                {isSubmitting ? 'Сохраняем...' : isEditing ? 'Сохранить изменения' : 'Сохранить'}
+              </ButtonText>
             </Button>
+
+            {isEditing ? (
+              <Button
+                size="lg"
+                action="negative"
+                variant="outline"
+                onPress={handleDeleteTransaction}
+                disabled={isSubmitting}
+              >
+                <ButtonText>Удалить операцию</ButtonText>
+              </Button>
+            ) : null}
           </VStack>
         </BottomSheetScrollView>
       </BottomSheetModal>
