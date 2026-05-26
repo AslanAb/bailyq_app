@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Box } from '@/components/ui/box';
@@ -10,8 +10,9 @@ import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useIncomeOverviewQuery } from '@/src/features/income/income.queries';
-import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
 import { useActiveReportingPeriodQuery } from '@/src/features/reporting-period/reporting-period.queries';
+import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
+import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { formatCurrency } from '@/src/lib/formatters';
 
 const INCOME_PAGE_SIZE = 5;
@@ -45,10 +46,29 @@ function formatIncomeDate(value: string | null) {
   }).format(parsedDate);
 }
 
+function IncomeCardSkeleton() {
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+      <VStack space="sm">
+        <Box className="h-5 w-32 rounded-full bg-background-100" />
+        <Box className="h-7 w-24 rounded-full bg-background-100" />
+        <Box className="h-4 w-40 rounded-full bg-background-100" />
+      </VStack>
+    </Box>
+  );
+}
+
+function PeriodStartSkeleton() {
+  return <Box className="h-4 w-36 rounded-full bg-background-100" />;
+}
+
 export default function IncomeScreen() {
-  const { data, error, isLoading, isRefetching } = useIncomeOverviewQuery();
-  const { data: activePeriod } = useActiveReportingPeriodQuery();
+  const { data, error, isLoading, refetch } = useIncomeOverviewQuery();
+  const { data: activePeriod, refetch: refetchActivePeriod } = useActiveReportingPeriodQuery();
   const [currentPage, setCurrentPage] = useState(0);
+  const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
+    await Promise.all([refetch(), refetchActivePeriod()]);
+  });
   const incomes = data?.incomes ?? [];
   const totalPages = Math.max(1, Math.ceil(incomes.length / INCOME_PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages - 1);
@@ -79,6 +99,17 @@ export default function IncomeScreen() {
           paddingTop: 24,
           paddingBottom: 32,
         }}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => {
+              void onRefresh();
+            }}
+            tintColor="#2563eb"
+            colors={['#2563eb']}
+            progressViewOffset={12}
+          />
+        }
         showsVerticalScrollIndicator={false}
       >
         <VStack space="lg">
@@ -94,16 +125,14 @@ export default function IncomeScreen() {
                 <Feather name="settings" size={18} color="#111827" />
               </Pressable>
             </Box>
-            <Text className="text-sm text-typography-500">
-              {isLoading
-                ? 'Загружаем доходы...'
-                : isRefetching
-                  ? 'Обновляем доходы в фоне...'
-                  : activePeriod
-                    ? `Поступления текущего ОП «${activePeriod.title}». Новый доход — на странице «Транзакции».`
-                    : 'Начните отчётный период — здесь появятся доходы текущего ОП.'}
-            </Text>
-            {activePeriod ? (
+            {isLoading ? (
+              <PeriodStartSkeleton />
+            ) : !activePeriod ? (
+              <Text className="text-sm text-typography-500">
+                Начните отчётный период, чтобы записывать доходы.
+              </Text>
+            ) : null}
+            {(activePeriod && !isLoading) ? (
               <Text className="text-sm text-typography-500">
                 С {formatReportingPeriodStartLabel(activePeriod.startDate)}
               </Text>
@@ -115,7 +144,13 @@ export default function IncomeScreen() {
               Поступления
             </Heading>
 
-            {incomes.length ? (
+            {isLoading ? (
+              <>
+                <IncomeCardSkeleton />
+                <IncomeCardSkeleton />
+                <IncomeCardSkeleton />
+              </>
+            ) : incomes.length ? (
               <>
                 {visibleIncomes.map((item) => (
                   <Box
@@ -171,7 +206,7 @@ export default function IncomeScreen() {
                 <Text className="text-sm text-typography-500">
                   {activePeriod
                     ? 'Доходов в текущем отчётном периоде пока нет. Добавьте доход на странице «Транзакции».'
-                    : 'Отчётный период не начат. После его старта здесь будут доходы только текущего ОП.'}
+                    : 'Отчётный период не начат. Начните его, чтобы записывать доходы.'}
                 </Text>
               </Box>
             )}

@@ -7,7 +7,7 @@ import {
 } from '@gorhom/bottom-sheet';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { Alert, Platform, Pressable, ScrollView } from 'react-native';
+import { Alert, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Box } from '@/components/ui/box';
@@ -45,6 +45,7 @@ import {
   useUpdateIncomeTransactionMutation,
 } from '@/src/features/transactions/transactions.mutations';
 import { useTransactionsOverviewQuery } from '@/src/features/transactions/transactions.queries';
+import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { TransactionItem, TransactionType } from '@/src/features/transactions/transactions.types';
 import { formatCurrency } from '@/src/lib/formatters';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
@@ -203,6 +204,31 @@ function ObligationOption({
   );
 }
 
+function CategoryOptionSkeleton() {
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+      <Box className="flex-row items-center">
+        <Box className="mr-3 h-11 w-11 rounded-2xl bg-background-100" />
+        <Box className="h-5 flex-1 rounded-full bg-background-100" />
+      </Box>
+    </Box>
+  );
+}
+
+function ObligationOptionSkeleton() {
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+      <Box className="flex-row items-center">
+        <Box className="mr-3 h-11 w-11 rounded-2xl bg-background-100" />
+        <VStack space="xs" className="flex-1">
+          <Box className="h-5 w-32 rounded-full bg-background-100" />
+          <Box className="h-4 w-24 rounded-full bg-background-100" />
+        </VStack>
+      </Box>
+    </Box>
+  );
+}
+
 function TransactionCard({ item, onEdit }: { item: TransactionItem; onEdit: () => void }) {
   const isIncome = item.type === 'income';
   const iconSource = {
@@ -281,11 +307,77 @@ function TransactionCard({ item, onEdit }: { item: TransactionItem; onEdit: () =
   );
 }
 
+function PeriodStartSkeleton() {
+  return <Box className="h-4 w-36 rounded-full bg-background-100" />;
+}
+
+function SummaryCardSkeleton() {
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+      <VStack space="md">
+        <Box className="flex-row">
+          <VStack space="xs" className="flex-1">
+            <Box className="h-4 w-16 rounded-full bg-background-100" />
+            <Box className="h-6 w-24 rounded-full bg-background-100" />
+          </VStack>
+          <VStack space="xs" className="flex-1">
+            <Box className="h-4 w-16 rounded-full bg-background-100" />
+            <Box className="h-6 w-24 rounded-full bg-background-100" />
+          </VStack>
+        </Box>
+        <Box className="border-t border-outline-200 pt-3">
+          <Box className="h-4 w-28 rounded-full bg-background-100" />
+          <Box className="mt-2 h-7 w-32 rounded-full bg-background-100" />
+        </Box>
+      </VStack>
+    </Box>
+  );
+}
+
+function FilterChipSkeleton() {
+  return <Box className="h-10 w-24 rounded-full bg-background-100" />;
+}
+
+function TransactionCardSkeleton() {
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+      <Box className="flex-row items-start">
+        <Box className="mr-3 h-12 w-12 rounded-2xl bg-background-100" />
+        <VStack space="xs" className="flex-1">
+          <Box className="flex-row items-start justify-between">
+            <VStack space="xs" className="flex-1 pr-2">
+              <Box className="h-5 w-32 rounded-full bg-background-100" />
+              <Box className="h-4 w-28 rounded-full bg-background-100" />
+              <Box className="h-4 w-36 rounded-full bg-background-100" />
+            </VStack>
+            <VStack space="xs" className="items-end">
+              <Box className="h-8 w-8 rounded-full bg-background-100" />
+              <Box className="h-5 w-20 rounded-full bg-background-100" />
+            </VStack>
+          </Box>
+        </VStack>
+      </Box>
+    </Box>
+  );
+}
+
 export default function TransactionsScreen() {
-  const { data, error, isLoading, isRefetching } = useTransactionsOverviewQuery();
-  const { data: incomeSettings } = useIncomeSettingsQuery();
-  const { data: expenseSettings } = useExpenseSettingsQuery();
-  const { data: expensesOverview } = useExpensesOverviewQuery();
+  const { data, error, isLoading, refetch } = useTransactionsOverviewQuery();
+  const {
+    data: incomeSettings,
+    isLoading: isIncomeSettingsLoading,
+    refetch: refetchIncomeSettings,
+  } = useIncomeSettingsQuery();
+  const {
+    data: expenseSettings,
+    isLoading: isExpenseSettingsLoading,
+    refetch: refetchExpenseSettings,
+  } = useExpenseSettingsQuery();
+  const {
+    data: expensesOverview,
+    isLoading: isExpensesOverviewLoading,
+    refetch: refetchExpensesOverview,
+  } = useExpensesOverviewQuery();
   const createIncomeMutation = useCreateIncomeTransactionMutation();
   const createExpenseMutation = useCreateExpenseTransactionMutation();
   const updateIncomeMutation = useUpdateIncomeTransactionMutation();
@@ -304,6 +396,14 @@ export default function TransactionsScreen() {
   const [selectedObligationId, setSelectedObligationId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [isAndroidDatePickerVisible, setIsAndroidDatePickerVisible] = useState(false);
+  const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
+    await Promise.all([
+      refetch(),
+      refetchIncomeSettings(),
+      refetchExpenseSettings(),
+      refetchExpensesOverview(),
+    ]);
+  });
 
   const defaultIncomeCategoryId = useMemo(() => {
     const salaryCategory = incomeSettings?.categories.find((item) => item.slug === 'salary');
@@ -340,6 +440,9 @@ export default function TransactionsScreen() {
     : expenseSettings?.categories ?? [];
 
   const obligations = expensesOverview?.obligations ?? [];
+  const isCategoryOptionsLoading =
+    transactionType === 'income' ? isIncomeSettingsLoading : isExpenseSettingsLoading;
+  const isObligationOptionsLoading = isExpensesOverviewLoading;
   const isEditing = editingTransaction !== null;
 
   useEffect(() => {
@@ -598,6 +701,17 @@ export default function TransactionsScreen() {
           paddingTop: 24,
           paddingBottom: 32,
         }}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => {
+              void onRefresh();
+            }}
+            tintColor="#2563eb"
+            colors={['#2563eb']}
+            progressViewOffset={12}
+          />
+        }
         showsVerticalScrollIndicator={false}
       >
         <VStack space="lg">
@@ -606,15 +720,13 @@ export default function TransactionsScreen() {
               <Heading size="2xl" className="text-typography-900">
                 Транзакции
               </Heading>
-              <Text className="text-sm text-typography-500">
-                {isLoading
-                  ? 'Загружаем операции...'
-                  : isRefetching
-                    ? 'Обновляем в фоне...'
-                    : data?.hasActivePeriod
-                      ? `Отчётный период: ${data.activePeriodTitle}`
-                      : 'Начните отчётный период — здесь появятся операции текущего ОП'}
-              </Text>
+              {isLoading ? (
+                <PeriodStartSkeleton />
+              ) : !data?.hasActivePeriod ? (
+                <Text className="text-sm text-typography-500">
+                  Начните отчётный период, чтобы записывать транзакции.
+                </Text>
+              ) : null}
             </VStack>
 
             <Pressable
@@ -626,57 +738,75 @@ export default function TransactionsScreen() {
             </Pressable>
           </Box>
 
-          {data?.hasActivePeriod && data.activePeriodStartDate ? (
+          {!isLoading && data?.hasActivePeriod && data.activePeriodStartDate ? (
             <Text className="text-sm text-typography-500">
               С {formatReportingPeriodStartLabel(data.activePeriodStartDate)}
             </Text>
           ) : null}
 
-          <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
-            <VStack space="md">
-              <Box className="flex-row">
-                <VStack space="xs" className="flex-1">
-                  <Text className="text-sm text-typography-500">Доходы</Text>
-                  <Text className="text-lg font-semibold text-success-600">
-                    +{formatCurrency(data?.totalIncome ?? 0)}
-                  </Text>
-                </VStack>
-                <VStack space="xs" className="flex-1">
-                  <Text className="text-sm text-typography-500">Расходы</Text>
-                  <Text className="text-lg font-semibold text-error-600">
-                    -{formatCurrency(data?.totalExpense ?? 0)}
-                  </Text>
-                </VStack>
-              </Box>
-              <Box className="border-t border-outline-200 pt-3">
-                <Text className="text-sm text-typography-500">Баланс периода</Text>
-                <Heading size="lg" className="text-typography-900">
-                  {formatCurrency(data?.balance ?? 0)}
-                </Heading>
-              </Box>
-            </VStack>
-          </Box>
+          {isLoading ? (
+            <SummaryCardSkeleton />
+          ) : (
+            <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+              <VStack space="md">
+                <Box className="flex-row">
+                  <VStack space="xs" className="flex-1">
+                    <Text className="text-sm text-typography-500">Доходы</Text>
+                    <Text className="text-lg font-semibold text-success-600">
+                      +{formatCurrency(data?.totalIncome ?? 0)}
+                    </Text>
+                  </VStack>
+                  <VStack space="xs" className="flex-1">
+                    <Text className="text-sm text-typography-500">Расходы</Text>
+                    <Text className="text-lg font-semibold text-error-600">
+                      -{formatCurrency(data?.totalExpense ?? 0)}
+                    </Text>
+                  </VStack>
+                </Box>
+                <Box className="border-t border-outline-200 pt-3">
+                  <Text className="text-sm text-typography-500">Баланс периода</Text>
+                  <Heading size="lg" className="text-typography-900">
+                    {formatCurrency(data?.balance ?? 0)}
+                  </Heading>
+                </Box>
+              </VStack>
+            </Box>
+          )}
 
-          <Box className="flex-row flex-wrap gap-2">
-            <FilterChip
-              label="Все"
-              isSelected={filter === 'all'}
-              onPress={() => setFilter('all')}
-            />
-            <FilterChip
-              label="Доходы"
-              isSelected={filter === 'income'}
-              onPress={() => setFilter('income')}
-            />
-            <FilterChip
-              label="Расходы"
-              isSelected={filter === 'expense'}
-              onPress={() => setFilter('expense')}
-            />
-          </Box>
+          {isLoading ? (
+            <Box className="flex-row flex-wrap gap-2">
+              <FilterChipSkeleton />
+              <FilterChipSkeleton />
+              <FilterChipSkeleton />
+            </Box>
+          ) : (
+            <Box className="flex-row flex-wrap gap-2">
+              <FilterChip
+                label="Все"
+                isSelected={filter === 'all'}
+                onPress={() => setFilter('all')}
+              />
+              <FilterChip
+                label="Доходы"
+                isSelected={filter === 'income'}
+                onPress={() => setFilter('income')}
+              />
+              <FilterChip
+                label="Расходы"
+                isSelected={filter === 'expense'}
+                onPress={() => setFilter('expense')}
+              />
+            </Box>
+          )}
 
           <VStack space="md">
-            {filteredTransactions.length ? (
+            {isLoading ? (
+              <>
+                <TransactionCardSkeleton />
+                <TransactionCardSkeleton />
+                <TransactionCardSkeleton />
+              </>
+            ) : filteredTransactions.length ? (
               <>
                 {visibleTransactions.map((item) => (
                   <TransactionCard key={item.id} item={item} onEdit={() => openEditSheet(item)} />
@@ -719,7 +849,9 @@ export default function TransactionsScreen() {
                 <VStack space="sm">
                   <Text className="text-sm text-typography-500">
                     {filter === 'all'
-                      ? 'Операций пока нет.'
+                      ? data?.hasActivePeriod
+                        ? 'Операций пока нет.'
+                        : 'Отчётный период не начат. Начните его, чтобы записывать транзакции.'
                       : filter === 'income'
                         ? 'Доходов пока нет.'
                         : 'Расходов пока нет.'}
@@ -935,7 +1067,13 @@ export default function TransactionsScreen() {
             {transactionType === 'income' || expenseKind === 'category' ? (
               <VStack space="sm">
                 <Text className="text-sm text-typography-500">Категория</Text>
-                {categories.length ? (
+                {isCategoryOptionsLoading ? (
+                  <>
+                    <CategoryOptionSkeleton />
+                    <CategoryOptionSkeleton />
+                    <CategoryOptionSkeleton />
+                  </>
+                ) : categories.length ? (
                   categories.map((category) => {
                     const isIncomeCategory = transactionType === 'income';
                     const incomeCategory = category as IncomeCategory;
@@ -969,7 +1107,13 @@ export default function TransactionsScreen() {
             ) : (
               <VStack space="sm">
                 <Text className="text-sm text-typography-500">Обязательный платёж</Text>
-                {obligations.length ? (
+                {isObligationOptionsLoading ? (
+                  <>
+                    <ObligationOptionSkeleton />
+                    <ObligationOptionSkeleton />
+                    <ObligationOptionSkeleton />
+                  </>
+                ) : obligations.length ? (
                   obligations.map((obligation) => (
                     <ObligationOption
                       key={obligation.id}
@@ -999,13 +1143,14 @@ export default function TransactionsScreen() {
               }}
               disabled={
                 isSubmitting ||
-                (transactionType === 'income' && !categories.length) ||
+                (transactionType === 'income' &&
+                  (isCategoryOptionsLoading || !categories.length)) ||
                 (transactionType === 'expense' &&
                   expenseKind === 'category' &&
-                  !categories.length) ||
+                  (isCategoryOptionsLoading || !categories.length)) ||
                 (transactionType === 'expense' &&
                   expenseKind === 'obligation' &&
-                  !obligations.length)
+                  (isObligationOptionsLoading || !obligations.length))
               }
             >
               <ButtonText>

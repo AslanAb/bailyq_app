@@ -1,9 +1,14 @@
 import { supabase } from '@/src/lib/supabase';
+import { normalizeSalaryDayOfMonth } from '@/src/features/profile/profile.constants';
 import { ProfileSettings } from '@/src/features/profile/profile.types';
 
 type ProfileRow = {
   avatar_path: string | null;
   nickname: string | null;
+};
+
+type FinancialSettingsRow = {
+  salary_day_of_month: number | null;
 };
 
 function getAvatarLetter(nickname: string | null) {
@@ -91,24 +96,39 @@ async function getCurrentUser() {
 export async function getProfileSettings(): Promise<ProfileSettings> {
   const user = await getCurrentUser();
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('nickname, avatar_path')
-    .eq('user_id', user.id)
-    .maybeSingle<ProfileRow>();
+  const [profileResponse, financialSettingsResponse] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('nickname, avatar_path')
+      .eq('user_id', user.id)
+      .maybeSingle<ProfileRow>(),
+    supabase
+      .from('financial_settings')
+      .select('salary_day_of_month')
+      .eq('user_id', user.id)
+      .maybeSingle<FinancialSettingsRow>(),
+  ]);
 
-  if (error) {
-    throw error;
+  if (profileResponse.error) {
+    throw profileResponse.error;
+  }
+
+  if (financialSettingsResponse.error) {
+    throw financialSettingsResponse.error;
   }
 
   const fallbackNickname =
     user.email?.split('@')[0]?.trim() || user.user_metadata?.nickname || 'Пользователь';
-  const nickname = data?.nickname && data.nickname.trim() ? data.nickname : fallbackNickname;
+  const nickname =
+    profileResponse.data?.nickname && profileResponse.data.nickname.trim()
+      ? profileResponse.data.nickname
+      : fallbackNickname;
 
   return {
     nickname,
-    avatarPath: data?.avatar_path ?? null,
+    avatarPath: profileResponse.data?.avatar_path ?? null,
     avatarLetter: getAvatarLetter(nickname),
+    salaryDayOfMonth: normalizeSalaryDayOfMonth(financialSettingsResponse.data?.salary_day_of_month),
   };
 }
 
@@ -134,6 +154,27 @@ export async function updateNickname(nickname: string) {
   }
 
   return nickname;
+}
+
+export async function updateSalaryDayOfMonth(salaryDayOfMonth: number) {
+  const user = await getCurrentUser();
+  const normalizedDay = normalizeSalaryDayOfMonth(salaryDayOfMonth);
+
+  const { error } = await supabase.from('financial_settings').upsert(
+    {
+      user_id: user.id,
+      salary_day_of_month: normalizedDay,
+    },
+    {
+      onConflict: 'user_id',
+    }
+  );
+
+  if (error) {
+    throw error;
+  }
+
+  return normalizedDay;
 }
 
 type UploadAvatarAsset = {

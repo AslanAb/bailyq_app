@@ -23,10 +23,13 @@ export type HomeDashboard = {
   hasActivePeriod: boolean;
   incomeTotal: number;
   nickname: string;
+  nextDaysSpendable: number;
+  nextSalaryDateLabel: string | null;
   obligations: HomeObligationStatus[];
   obligationsPaidTotal: number;
   obligationsPlannedTotal: number;
   obligationsRemainingTotal: number;
   ordinaryExpensesTotal: number;
+  salaryDayOfMonth: number;
   todaySpendable: number;
 };

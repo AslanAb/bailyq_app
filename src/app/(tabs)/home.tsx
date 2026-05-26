@@ -8,7 +8,7 @@ import {
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView } from 'react-native';
+import { Alert, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 
@@ -27,7 +27,11 @@ import {
   formatReportingPeriodStartLabel,
   formatReportingPeriodTitleFromDate,
 } from '@/src/features/reporting-period/reporting-period.repository';
-import { useStartReportingPeriodMutation } from '@/src/features/reporting-period/reporting-period.mutations';
+import {
+  useStartReportingPeriodMutation,
+  useUpdateActiveReportingPeriodStartDateMutation,
+} from '@/src/features/reporting-period/reporting-period.mutations';
+import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { formatCurrency } from '@/src/lib/formatters';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
@@ -128,6 +132,135 @@ function ObligationAnalyticsRow({ item }: { item: HomeObligationStatus }) {
   );
 }
 
+function HomeHeaderSkeleton() {
+  return (
+    <Box className="rounded-3xl bg-primary-500 px-5 py-5">
+      <Box className="flex-row items-center justify-between">
+        <Box className="flex-row items-center">
+          <Box className="mr-4 h-14 w-14 rounded-full bg-background-0/25" />
+
+          <VStack space="xs">
+            <Box className="h-4 w-28 rounded-full bg-background-0/25" />
+            <Box className="h-7 w-32 rounded-full bg-background-0/25" />
+          </VStack>
+        </Box>
+
+        <Box className="h-10 w-10 rounded-full bg-background-0/15" />
+      </Box>
+    </Box>
+  );
+}
+
+function ActivePeriodSkeleton() {
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+      <Box className="flex-row items-start justify-between">
+        <VStack space="xs" className="flex-1 pr-3">
+          <Box className="h-4 w-36 rounded-full bg-background-100" />
+          <Box className="h-7 w-44 rounded-full bg-background-100" />
+          <Box className="h-4 w-24 rounded-full bg-background-100" />
+        </VStack>
+
+        <Box className="h-10 w-10 rounded-full bg-background-100" />
+      </Box>
+    </Box>
+  );
+}
+
+function MetricCardSkeleton() {
+  return (
+    <Box className="flex-1 rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+      <VStack space="sm">
+        <Box className="h-4 w-20 rounded-full bg-background-100" />
+        <Box className="h-7 w-24 rounded-full bg-background-100" />
+        <Box className="h-3 w-16 rounded-full bg-background-100" />
+      </VStack>
+    </Box>
+  );
+}
+
+function MainAnalyticsSkeleton() {
+  return (
+    <Box className="rounded-3xl bg-primary-500 px-5 py-6">
+      <VStack space="sm">
+        <Box className="h-4 w-28 rounded-full bg-background-0/25" />
+        <Box className="h-11 w-28 rounded-full bg-background-0/25" />
+        <Box className="h-4 w-44 rounded-full bg-background-0/25" />
+        <Box className="h-4 w-56 rounded-full bg-background-0/25" />
+      </VStack>
+    </Box>
+  );
+}
+
+function PeriodMovementSkeleton() {
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+      <VStack space="md">
+        <Box className="h-6 w-36 rounded-full bg-background-100" />
+
+        <Box className="flex-row gap-3">
+          <MetricCardSkeleton />
+          <MetricCardSkeleton />
+        </Box>
+
+        <Box className="flex-row gap-3">
+          <MetricCardSkeleton />
+          <MetricCardSkeleton />
+        </Box>
+      </VStack>
+    </Box>
+  );
+}
+
+function ObligationAnalyticsRowSkeleton() {
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+      <VStack space="sm">
+        <Box className="flex-row items-start justify-between">
+          <VStack space="xs" className="flex-1 pr-3">
+            <Box className="h-5 w-36 rounded-full bg-background-100" />
+            <Box className="h-4 w-20 rounded-full bg-background-100" />
+          </VStack>
+          <Box className="h-6 w-24 rounded-full bg-background-100" />
+        </Box>
+
+        <Box className="h-2 rounded-full bg-background-100" />
+
+        <Box className="flex-row items-center justify-between">
+          <Box className="h-4 w-28 rounded-full bg-background-100" />
+          <Box className="h-4 w-16 rounded-full bg-background-100" />
+        </Box>
+      </VStack>
+    </Box>
+  );
+}
+
+function AnalyticsSectionSkeleton() {
+  return (
+    <VStack space="md">
+      <MainAnalyticsSkeleton />
+
+      <Box className="flex-row gap-3">
+        <MetricCardSkeleton />
+        <MetricCardSkeleton />
+      </Box>
+
+      <PeriodMovementSkeleton />
+
+      <VStack space="md">
+        <VStack space="xs">
+          <Box className="h-6 w-40 rounded-full bg-background-100" />
+          <Box className="h-4 w-32 rounded-full bg-background-100" />
+        </VStack>
+
+        <ObligationAnalyticsRowSkeleton />
+        <ObligationAnalyticsRowSkeleton />
+        <ObligationAnalyticsRowSkeleton />
+      </VStack>
+    </VStack>
+  );
+}
+
 function AnalyticsSection({ data }: { data: HomeDashboard }) {
   const unpaidObligations = data.obligations.filter(
     (item) => item.status === 'unpaid' || item.status === 'partial'
@@ -142,9 +275,12 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
             {formatCurrency(data.todaySpendable)}
           </Heading>
           <Text className="text-sm text-primary-100">
+            В следующие дни: {formatCurrency(data.nextDaysSpendable)} в день
+          </Text>
+          <Text className="text-sm text-primary-100">
             Свободно {formatCurrency(data.freeMoney)} до зарплаты
             {data.daysUntilNextSalary
-              ? ` · ${data.daysUntilNextSalary} дн. до 10 числа следующего месяца`
+              ? ` · ${data.daysUntilNextSalary} дн. до ${data.nextSalaryDateLabel ?? `${data.salaryDayOfMonth} числа`}`
               : ''}
           </Text>
         </VStack>
@@ -229,8 +365,10 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
 }
 
 export default function HomeScreen() {
-  const { data, error, isLoading, isRefetching, dataUpdatedAt } = useHomeDashboardQuery();
+  const { data, error, isLoading, isRefetching, dataUpdatedAt, refetch } = useHomeDashboardQuery();
   const startReportingPeriodMutation = useStartReportingPeriodMutation();
+  const updateActiveReportingPeriodStartDateMutation =
+    useUpdateActiveReportingPeriodStartDateMutation();
   const periodSheetRef = useRef<BottomSheetModal>(null);
   const periodSheetSnapPoints = useMemo(() => ['72%'], []);
   const [selectedStartDate, setSelectedStartDate] = useState(new Date());
@@ -239,6 +377,9 @@ export default function HomeScreen() {
     () => formatReportingPeriodTitleFromDate(selectedStartDate),
     [selectedStartDate]
   );
+  const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
+    await refetch();
+  });
 
   const avatarUrl = useMemo(() => {
     if (!data?.avatarPath) {
@@ -256,13 +397,16 @@ export default function HomeScreen() {
   }, [error]);
 
   useEffect(() => {
-    if (startReportingPeriodMutation.error) {
+    const periodMutationError =
+      startReportingPeriodMutation.error || updateActiveReportingPeriodStartDateMutation.error;
+
+    if (periodMutationError) {
       showErrorToast({
         text1: 'Ошибка',
-        text2: startReportingPeriodMutation.error.message,
+        text2: periodMutationError.message,
       });
     }
-  }, [startReportingPeriodMutation.error]);
+  }, [startReportingPeriodMutation.error, updateActiveReportingPeriodStartDateMutation.error]);
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -276,11 +420,18 @@ export default function HomeScreen() {
     []
   );
 
+  const activePeriod = data?.activeReportingPeriod;
+  const isEditingActivePeriod = !!activePeriod;
+
   const openPeriodSheet = useCallback(() => {
-    setSelectedStartDate(new Date());
+    if (activePeriod?.startDate) {
+      setSelectedStartDate(new Date(`${activePeriod.startDate}T00:00:00`));
+    } else {
+      setSelectedStartDate(new Date());
+    }
     setIsAndroidDatePickerVisible(false);
     periodSheetRef.current?.present();
-  }, []);
+  }, [activePeriod?.startDate]);
 
   const handleDateChange = useCallback((event: DateTimePickerEvent, date?: Date) => {
     if (Platform.OS === 'android') {
@@ -298,9 +449,23 @@ export default function HomeScreen() {
     setIsAndroidDatePickerVisible(true);
   }, []);
 
-  const handleStartReportingPeriod = useCallback(async () => {
+  const handleSaveReportingPeriod = useCallback(async () => {
+    const startDate = toIsoDate(selectedStartDate);
+
+    if (activePeriod) {
+      await updateActiveReportingPeriodStartDateMutation.mutateAsync({
+        startDate,
+      });
+      periodSheetRef.current?.dismiss();
+      showSuccessToast({
+        text1: 'Готово',
+        text2: 'Дата начала текущего отчётного периода обновлена.',
+      });
+      return;
+    }
+
     await startReportingPeriodMutation.mutateAsync({
-      startDate: toIsoDate(selectedStartDate),
+      startDate,
     });
 
     periodSheetRef.current?.dismiss();
@@ -308,9 +473,12 @@ export default function HomeScreen() {
       text1: 'Готово',
       text2: 'Новый отчётный период начат.',
     });
-  }, [selectedStartDate, startReportingPeriodMutation]);
-
-  const activePeriod = data?.activeReportingPeriod;
+  }, [
+    activePeriod,
+    selectedStartDate,
+    startReportingPeriodMutation,
+    updateActiveReportingPeriodStartDateMutation,
+  ]);
 
   return (
     <SafeAreaView className="flex-1 bg-background-0">
@@ -321,98 +489,115 @@ export default function HomeScreen() {
           paddingTop: 24,
           paddingBottom: 32,
         }}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => {
+              void onRefresh();
+            }}
+            tintColor="#2563eb"
+            colors={['#2563eb']}
+            progressViewOffset={12}
+          />
+        }
         showsVerticalScrollIndicator={false}
       >
         <VStack space="lg">
-          <Box className="rounded-3xl bg-primary-500 px-5 py-5">
-            <Box className="flex-row items-center justify-between">
-              <Box className="flex-row items-center">
-                <Box className="mr-4 h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-background-0">
-                  {avatarUrl ? (
-                    <Image
-                      source={avatarUrl}
-                      contentFit="cover"
-                      contentPosition="center"
-                      style={{ width: '100%', height: '100%' }}
-                    />
-                  ) : (
-                    <Text className="text-lg font-bold text-primary-600">
-                      {data?.avatarLetter ?? 'A'}
-                    </Text>
-                  )}
-                </Box>
+          {isLoading ? (
+            <>
+              <HomeHeaderSkeleton />
+              <ActivePeriodSkeleton />
+              <AnalyticsSectionSkeleton />
+            </>
+          ) : (
+            <>
+              <Box className="rounded-3xl bg-primary-500 px-5 py-5">
+                <Box className="flex-row items-center justify-between">
+                  <Box className="flex-row items-center">
+                    <Box className="mr-4 h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-background-0">
+                      {avatarUrl ? (
+                        <Image
+                          source={avatarUrl}
+                          contentFit="cover"
+                          contentPosition="center"
+                          style={{ width: '100%', height: '100%' }}
+                        />
+                      ) : (
+                        <Text className="text-lg font-bold text-primary-600">
+                          {data?.avatarLetter ?? 'A'}
+                        </Text>
+                      )}
+                    </Box>
 
-                <VStack space="xs">
-                  <Text className="text-sm text-typography-100">Добро пожаловать</Text>
-                  <Heading size="lg" className="text-typography-0">
-                    {data?.nickname ?? 'Пользователь'}
-                  </Heading>
-                </VStack>
+                    <VStack space="xs">
+                      <Text className="text-sm text-typography-100">Добро пожаловать</Text>
+                      <Heading size="lg" className="text-typography-0">
+                        {data?.nickname ?? 'Пользователь'}
+                      </Heading>
+                    </VStack>
+                  </Box>
+
+                  <Pressable
+                    onPress={() => router.push('../profile')}
+                    className="h-10 w-10 items-center justify-center rounded-full bg-background-0/20"
+                  >
+                    <Feather name="settings" size={20} color="#ffffff" />
+                  </Pressable>
+                </Box>
               </Box>
 
-              <Pressable
-                onPress={() => router.push('../profile')}
-                className="h-10 w-10 items-center justify-center rounded-full bg-background-0/20"
-              >
-                <Feather name="settings" size={20} color="#ffffff" />
-              </Pressable>
-            </Box>
-          </Box>
+              <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+                <Box className="flex-row items-start justify-between">
+                  <VStack space="xs" className="flex-1 pr-3">
+                    <Text className="text-sm text-typography-500">Текущий отчётный период</Text>
+                    {activePeriod ? (
+                      <>
+                        <Heading size="md" className="text-typography-900">
+                          {activePeriod.title}
+                        </Heading>
+                        <Text className="text-sm text-typography-500">
+                          С {formatReportingPeriodStartLabel(activePeriod.startDate)}
+                        </Text>
+                      </>
+                    ) : (
+                      <Text className="text-sm text-typography-500">
+                        Период ещё не начат. Внесите доходы и расходы, затем укажите дату зарплаты
+                        — аналитика появится автоматически.
+                      </Text>
+                    )}
+                  </VStack>
 
-          <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
-            <Box className="flex-row items-start justify-between">
-              <VStack space="xs" className="flex-1 pr-3">
-                <Text className="text-sm text-typography-500">Текущий отчётный период</Text>
-                {activePeriod ? (
-                  <>
-                    <Heading size="md" className="text-typography-900">
-                      {activePeriod.title}
-                    </Heading>
+                  <Pressable
+                    onPress={openPeriodSheet}
+                    className="h-10 w-10 items-center justify-center rounded-full bg-background-100"
+                    accessibilityLabel="Настройки отчётного периода"
+                  >
+                    <Feather name="calendar" size={18} color="#111827" />
+                  </Pressable>
+                </Box>
+              </Box>
+
+              {isRefetching ? (
+                <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-5">
+                  <Text className="text-sm text-typography-500">Обновляем данные...</Text>
+                </Box>
+              ) : data?.hasActivePeriod ? (
+                <AnalyticsSection data={data} />
+              ) : (
+                <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
+                  <VStack space="md">
                     <Text className="text-sm text-typography-500">
-                      С {formatReportingPeriodStartLabel(activePeriod.startDate)}
+                      Аналитика считается в рамках активного отчётного периода. Начните период с
+                      даты получения зарплаты — и здесь появятся баланс, дневной лимит и прогресс
+                      по обязательным платежам.
                     </Text>
-                  </>
-                ) : (
-                  <Text className="text-sm text-typography-500">
-                    Период ещё не начат. Внесите доходы и расходы, затем укажите дату зарплаты —
-                    аналитика появится автоматически.
-                  </Text>
-                )}
-              </VStack>
-
-              <Pressable
-                onPress={openPeriodSheet}
-                className="h-10 w-10 items-center justify-center rounded-full bg-background-100"
-                accessibilityLabel="Настройки отчётного периода"
-              >
-                <Feather name="calendar" size={18} color="#111827" />
-              </Pressable>
-            </Box>
-          </Box>
-
-          {isLoading ? (
-            <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-5">
-              <Text className="text-sm text-typography-500">Загружаем аналитику...</Text>
-            </Box>
-          ) : isRefetching ? (
-            <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-5">
-              <Text className="text-sm text-typography-500">Обновляем данные...</Text>
-            </Box>
-          ) : data?.hasActivePeriod ? (
-            <AnalyticsSection data={data} />
-          ) : (
-            <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
-              <VStack space="md">
-                <Text className="text-sm text-typography-500">
-                  Аналитика считается в рамках активного отчётного периода. Начните период с даты
-                  получения зарплаты — и здесь появятся баланс, дневной лимит и прогресс по
-                  обязательным платежам.
-                </Text>
-                <Button size="md" action="primary" onPress={openPeriodSheet}>
-                  <ButtonText>Начать отчётный период</ButtonText>
-                </Button>
-              </VStack>
-            </Box>
+                    <Button size="md" action="primary" onPress={openPeriodSheet}>
+                      <ButtonText>Начать отчётный период</ButtonText>
+                    </Button>
+                  </VStack>
+                </Box>
+              )}
+            </>
           )}
         </VStack>
       </ScrollView>
@@ -436,7 +621,7 @@ export default function HomeScreen() {
           <VStack space="lg">
             <Box className="flex-row items-center justify-between">
               <Heading size="lg" className="text-typography-900">
-                Начать отчётный период
+                {isEditingActivePeriod ? 'Изменить дату отчётного периода' : 'Начать отчётный период'}
               </Heading>
               <Pressable
                 onPress={() => periodSheetRef.current?.dismiss()}
@@ -447,10 +632,9 @@ export default function HomeScreen() {
             </Box>
 
             <Text className="text-sm text-typography-500">
-              Выберите дату, когда пришла зарплата или другой основной доход. Это откроет новый
-              отчётный период и автоматически закроет предыдущий. Все доходы и расходы с этой даты
-              будут отнесены к новому периоду — даже если раньше были привязаны к другому. В одном
-              календарном месяце может быть только один отчётный период.
+              {isEditingActivePeriod
+                ? 'Если дата начала текущего периода была указана неверно, исправьте её здесь. Приложение безопасно сдвинет границу между текущим и предыдущим периодом и перепривяжет транзакции по датам.'
+                : 'Выберите дату, когда пришла зарплата или другой основной доход. Это откроет новый отчётный период и автоматически закроет предыдущий. Все доходы и расходы с этой даты будут отнесены к новому периоду — даже если раньше были привязаны к другому.'}
             </Text>
 
             <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
@@ -509,14 +693,20 @@ export default function HomeScreen() {
               size="lg"
               action="primary"
               onPress={() => {
-                void handleStartReportingPeriod();
+                void handleSaveReportingPeriod();
               }}
-              disabled={startReportingPeriodMutation.isPending}
+              disabled={
+                startReportingPeriodMutation.isPending ||
+                updateActiveReportingPeriodStartDateMutation.isPending
+              }
             >
               <ButtonText>
-                {startReportingPeriodMutation.isPending
+                {startReportingPeriodMutation.isPending ||
+                updateActiveReportingPeriodStartDateMutation.isPending
                   ? 'Сохраняем...'
-                  : 'Начать отчётный период'}
+                  : isEditingActivePeriod
+                    ? 'Сохранить дату периода'
+                    : 'Начать отчётный период'}
               </ButtonText>
             </Button>
           </VStack>

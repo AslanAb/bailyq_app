@@ -5,12 +5,12 @@ import {
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { router } from 'expo-router';
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as yup from 'yup';
 
@@ -44,6 +44,7 @@ import {
 } from '@/src/features/expenses/expenses.queries';
 import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
 import { useActiveReportingPeriodQuery } from '@/src/features/reporting-period/reporting-period.queries';
+import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { useCreateExpenseTransactionMutation } from '@/src/features/transactions/transactions.mutations';
 import { Obligation, ObligationType } from '@/src/features/expenses/expenses.types';
 import { formatCurrency } from '@/src/lib/formatters';
@@ -135,9 +136,45 @@ function ObligationTypeOption({
   );
 }
 
+function PeriodStartSkeleton() {
+  return <Box className="h-4 w-36 rounded-full bg-background-100" />;
+}
+
+function ObligationCardSkeleton() {
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+      <Box className="flex-row items-center">
+        <Box className="mr-3 h-12 w-12 rounded-2xl bg-background-100" />
+        <VStack space="xs" className="flex-1">
+          <Box className="h-5 w-36 rounded-full bg-background-100" />
+          <Box className="h-4 w-24 rounded-full bg-background-100" />
+          <Box className="h-4 w-32 rounded-full bg-background-100" />
+        </VStack>
+        <Box className="ml-2 flex-row items-center">
+          <Box className="mr-2 h-10 w-10 rounded-full bg-background-100" />
+          <Box className="h-10 w-10 rounded-full bg-background-100" />
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
+function ExpenseCardSkeleton() {
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+      <VStack space="xs">
+        <Box className="h-5 w-32 rounded-full bg-background-100" />
+        <Box className="h-7 w-24 rounded-full bg-background-100" />
+        <Box className="h-4 w-36 rounded-full bg-background-100" />
+        <Box className="h-4 w-28 rounded-full bg-background-100" />
+      </VStack>
+    </Box>
+  );
+}
+
 export default function ExpensesScreen() {
-  const { data, error, isLoading, isRefetching } = useExpensesOverviewQuery();
-  const { data: activePeriod } = useActiveReportingPeriodQuery();
+  const { data, error, isLoading, refetch } = useExpensesOverviewQuery();
+  const { data: activePeriod, refetch: refetchActivePeriod } = useActiveReportingPeriodQuery();
   const createExpenseTransactionMutation = useCreateExpenseTransactionMutation();
   const archiveObligationMutation = useArchiveObligationMutation();
   const createObligationMutation = useCreateObligationMutation();
@@ -145,25 +182,21 @@ export default function ExpensesScreen() {
   const saveObligationPeriodPlansMutation = useSaveObligationPeriodPlansMutation();
   const obligationSheetRef = useRef<BottomSheetModal>(null);
   const amountsSheetRef = useRef<BottomSheetModal>(null);
-  const paySheetRef = useRef<BottomSheetModal>(null);
   const typeSheetRef = useRef<BottomSheetModal>(null);
   const obligationSheetSnapPoints = useMemo(() => ['78%'], []);
   const amountsSheetSnapPoints = useMemo(() => ['92%'], []);
-  const paySheetSnapPoints = useMemo(() => ['72%'], []);
   const typeSheetSnapPoints = useMemo(() => ['65%'], []);
   const editingObligationRef = useRef<Obligation | null>(null);
   const planningObligationRef = useRef<Obligation | null>(null);
-  const payingObligationRef = useRef<Obligation | null>(null);
   const [planningObligationId, setPlanningObligationId] = useState<string | null>(null);
   const [periodAmountDrafts, setPeriodAmountDrafts] = useState<Record<string, string>>({});
-  const [paymentAmountDraft, setPaymentAmountDraft] = useState('');
-  const [paymentCommentDraft, setPaymentCommentDraft] = useState('');
-  const [paymentDate, setPaymentDate] = useState(new Date());
-  const [isPaymentDatePickerVisible, setIsPaymentDatePickerVisible] = useState(false);
   const [showAllObligations, setShowAllObligations] = useState(false);
   const [currentExpensesPage, setCurrentExpensesPage] = useState(0);
   const { data: periodPlans, isLoading: isPeriodPlansLoading } =
     useObligationPeriodPlansQuery(planningObligationId);
+  const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
+    await Promise.all([refetch(), refetchActivePeriod()]);
+  });
   const {
     control,
     formState: { errors },
@@ -324,69 +357,6 @@ export default function ExpensesScreen() {
     [resetAmountsForm]
   );
 
-  const openPaySheet = useCallback((obligation: Obligation) => {
-    payingObligationRef.current = obligation;
-    setPaymentAmountDraft(formatAmountInputValue(obligation.currentPeriodAmount));
-    setPaymentCommentDraft('');
-    setPaymentDate(new Date());
-    setIsPaymentDatePickerVisible(false);
-    paySheetRef.current?.present();
-  }, []);
-
-  const handlePaymentDateChange = useCallback((event: DateTimePickerEvent, date?: Date) => {
-    if (Platform.OS === 'android') {
-      setIsPaymentDatePickerVisible(false);
-    }
-
-    if (event.type === 'dismissed' || !date) {
-      return;
-    }
-
-    setPaymentDate(date);
-  }, []);
-
-  const handlePayObligation = useCallback(async () => {
-    const obligation = payingObligationRef.current;
-
-    if (!obligation) {
-      return;
-    }
-
-    if (!activePeriod) {
-      showErrorToast({
-        text1: 'Ошибка',
-        text2: 'Для оплаты обязательного платежа нужен активный отчётный период.',
-      });
-      return;
-    }
-
-    const amount = parseAmountInput(paymentAmountDraft);
-
-    if (amount === null || amount <= 0) {
-      showErrorToast({ text1: 'Ошибка', text2: 'Введите сумму оплаты.' });
-      return;
-    }
-
-    await createExpenseTransactionMutation.mutateAsync({
-      amount,
-      obligationId: obligation.id,
-      comment: paymentCommentDraft.trim() || null,
-      transactionDate: toIsoDate(paymentDate),
-    });
-
-    paySheetRef.current?.dismiss();
-    showSuccessToast({
-      text1: 'Готово',
-      text2: 'Оплата обязательного платежа сохранена.',
-    });
-  }, [
-    activePeriod,
-    createExpenseTransactionMutation,
-    paymentAmountDraft,
-    paymentCommentDraft,
-    paymentDate,
-  ]);
-
   const openTypeSheet = useCallback(() => {
     if (!data?.obligationTypes.length) {
       showErrorToast({
@@ -499,6 +469,17 @@ export default function ExpensesScreen() {
             paddingTop: 24,
             paddingBottom: 32,
           }}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={() => {
+                void onRefresh();
+              }}
+              tintColor="#2563eb"
+              colors={['#2563eb']}
+              progressViewOffset={12}
+            />
+          }
           showsVerticalScrollIndicator={false}
         >
           <VStack space="lg">
@@ -514,16 +495,14 @@ export default function ExpensesScreen() {
                   <Feather name="settings" size={18} color="#111827" />
                 </Pressable>
               </Box>
-              <Text className="text-sm text-typography-500">
-                {isLoading
-                  ? 'Загружаем расходы...'
-                  : isRefetching
-                    ? 'Обновляем расходы в фоне...'
-                    : activePeriod
-                      ? `Расходные операции текущего ОП «${activePeriod.title}». Новый расход — на странице «Транзакции».`
-                      : 'Начните отчётный период — здесь появятся расходы текущего ОП.'}
-              </Text>
-              {activePeriod ? (
+              {isLoading ? (
+                <PeriodStartSkeleton />
+              ) : !activePeriod ? (
+                <Text className="text-sm text-typography-500">
+                  Начните отчётный период, чтобы записывать расходы.
+                </Text>
+              ) : null}
+              {activePeriod && !isLoading ? (
                 <Text className="text-sm text-typography-500">
                   С {formatReportingPeriodStartLabel(activePeriod.startDate)}
                 </Text>
@@ -545,13 +524,19 @@ export default function ExpensesScreen() {
                 </Button>
               </Box>
 
-              {!data?.obligationTypes.length ? (
+              {!isLoading && !data?.obligationTypes.length ? (
                 <Text className="text-sm text-warning-700">
                   Нет доступных видов обязательных платежей. Добавьте их в настройках расходов.
                 </Text>
               ) : null}
 
-              {obligations.length ? (
+              {isLoading ? (
+                <>
+                  <ObligationCardSkeleton />
+                  <ObligationCardSkeleton />
+                  <ObligationCardSkeleton />
+                </>
+              ) : obligations.length ? (
                 <>
                   {visibleObligations.map((item) => {
                     const obligationType = item.obligationType;
@@ -591,13 +576,6 @@ export default function ExpensesScreen() {
                             ) : null}
                           </VStack>
                           <Box className="ml-2 flex-row items-center">
-                            <Pressable
-                              onPress={() => openPaySheet(item)}
-                              className="mr-2 h-10 w-10 items-center justify-center rounded-full bg-primary-500"
-                              accessibilityLabel="Оплатить обязательный платёж"
-                            >
-                              <Feather name="credit-card" size={18} color="#ffffff" />
-                            </Pressable>
                             <Pressable
                               onPress={() => openAmountsSheet(item)}
                               className="mr-2 h-10 w-10 items-center justify-center rounded-full bg-background-100"
@@ -657,7 +635,13 @@ export default function ExpensesScreen() {
                 Расходные операции
               </Heading>
 
-              {expenses.length ? (
+              {isLoading ? (
+                <>
+                  <ExpenseCardSkeleton />
+                  <ExpenseCardSkeleton />
+                  <ExpenseCardSkeleton />
+                </>
+              ) : expenses.length ? (
                 <>
                   {visibleExpenses.map((item) => (
                     <Box
@@ -720,7 +704,7 @@ export default function ExpensesScreen() {
                   <Text className="text-sm text-typography-500">
                     {activePeriod
                       ? 'Расходных операций в текущем отчётном периоде пока нет. Добавьте расход на странице «Транзакции».'
-                      : 'Отчётный период не начат. После его старта здесь будут расходы только текущего ОП.'}
+                    : 'Отчётный период не начат. Начните его, чтобы записывать расходы.'}
                   </Text>
                 </Box>
               )}
@@ -991,130 +975,6 @@ export default function ExpensesScreen() {
         </BottomSheetScrollView>
       </BottomSheetModal>
 
-      <BottomSheetModal
-        ref={paySheetRef}
-        snapPoints={paySheetSnapPoints}
-        backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
-      >
-        <BottomSheetScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{
-            paddingHorizontal: 24,
-            paddingTop: 8,
-            paddingBottom: 32,
-          }}
-        >
-          <VStack space="lg">
-            <Box className="flex-row items-center justify-between">
-              <Heading size="lg" className="text-typography-900">
-                Оплата нагрузки
-              </Heading>
-              <Pressable
-                onPress={() => paySheetRef.current?.dismiss()}
-                className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
-              >
-                <Feather name="x" size={18} color="#111827" />
-              </Pressable>
-            </Box>
-
-            {payingObligationRef.current ? (
-              <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
-                <Text className="text-base text-typography-900">
-                  {payingObligationRef.current.name}
-                </Text>
-                <Text className="text-sm text-typography-500">
-                  {payingObligationRef.current.obligationType?.name || 'Обязательный платёж'}
-                </Text>
-              </Box>
-            ) : null}
-
-            <Text className="text-sm text-typography-500">
-              {activePeriod
-                ? `Оплата попадёт в отчётный период «${activePeriod.title}».`
-                : 'Сначала начните отчётный период на главной странице.'}
-            </Text>
-
-            <VStack space="xs">
-              <Text className="text-sm text-typography-500">Сумма оплаты</Text>
-              <Input>
-                <InputField
-                  value={paymentAmountDraft}
-                  onChangeText={(value) => setPaymentAmountDraft(sanitizeAmountInput(value))}
-                  keyboardType="numeric"
-                  placeholder="0"
-                />
-              </Input>
-            </VStack>
-
-            <VStack space="xs">
-              <Text className="text-sm text-typography-500">Комментарий</Text>
-              <Input>
-                <InputField
-                  value={paymentCommentDraft}
-                  onChangeText={setPaymentCommentDraft}
-                  placeholder="Необязательно"
-                />
-              </Input>
-            </VStack>
-
-            <VStack space="xs">
-              <Text className="text-sm text-typography-500">Дата оплаты</Text>
-              {Platform.OS === 'ios' ? (
-                <Box className="rounded-2xl border border-outline-200 bg-background-0 px-2 py-2">
-                  <DateTimePicker
-                    value={paymentDate}
-                    mode="date"
-                    display="spinner"
-                    maximumDate={new Date()}
-                    onChange={handlePaymentDateChange}
-                    locale="ru-RU"
-                  />
-                </Box>
-              ) : (
-                <>
-                  <Pressable
-                    onPress={() => setIsPaymentDatePickerVisible(true)}
-                    className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4"
-                  >
-                    <Box className="flex-row items-center justify-between">
-                      <Text className="text-base text-typography-900">
-                        {formatReportingPeriodStartLabel(toIsoDate(paymentDate))}
-                      </Text>
-                      <Feather name="calendar" size={18} color="#2563eb" />
-                    </Box>
-                  </Pressable>
-
-                  {isPaymentDatePickerVisible ? (
-                    <DateTimePicker
-                      value={paymentDate}
-                      mode="date"
-                      display="default"
-                      maximumDate={new Date()}
-                      onChange={handlePaymentDateChange}
-                    />
-                  ) : null}
-                </>
-              )}
-            </VStack>
-
-            <Button
-              size="lg"
-              action="primary"
-              onPress={() => {
-                void handlePayObligation();
-              }}
-              disabled={createExpenseTransactionMutation.isPending || !activePeriod}
-            >
-              <ButtonText>
-                {createExpenseTransactionMutation.isPending ? 'Сохраняем...' : 'Сохранить оплату'}
-              </ButtonText>
-            </Button>
-          </VStack>
-        </BottomSheetScrollView>
-      </BottomSheetModal>
     </SafeAreaView>
   );
 }

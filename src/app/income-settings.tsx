@@ -11,7 +11,7 @@ import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ColorPicker, {
   HueSlider,
@@ -44,6 +44,7 @@ import {
 } from '@/src/features/income/income.mutations';
 import { useIncomeSettingsQuery } from '@/src/features/income/income.queries';
 import { IncomeCategory } from '@/src/features/income/income.types';
+import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 
 const ICON_GRID_COLUMNS = 3;
@@ -109,8 +110,22 @@ function AddCategoryCard({ onPress }: { onPress: () => void }) {
   );
 }
 
+function IncomeCategoryCardSkeleton() {
+  return (
+    <Box className="mr-4 mb-4 items-center" style={{ width: 92 }}>
+      <Box className="items-center">
+        <Box className="mb-2 h-16 w-16 items-center justify-center rounded-2xl border border-outline-200 bg-background-100">
+          <Box className="h-6 w-6 rounded-md bg-background-200" />
+        </Box>
+        <Box className="h-4 w-16 rounded-full bg-background-100" />
+        <Box className="mt-1 h-4 w-20 rounded-full bg-background-100" />
+      </Box>
+    </Box>
+  );
+}
+
 export default function IncomeSettingsScreen() {
-  const { data, error, isLoading, isRefetching } = useIncomeSettingsQuery();
+  const { data, error, isLoading, isRefetching, refetch } = useIncomeSettingsQuery();
   const archiveIncomeCategoryMutation = useArchiveIncomeCategoryMutation();
   const createIncomeCategoryMutation = useCreateIncomeCategoryMutation();
   const updateIncomeCategoryMutation = useUpdateIncomeCategoryMutation();
@@ -153,6 +168,9 @@ export default function IncomeSettingsScreen() {
   const selectedTitle = watch('title');
   const selectedIcon = watch('icon');
   const selectedColor = watch('color');
+  const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
+    await refetch();
+  });
   const iconSheetListHeader = useMemo(
     () => (
       <VStack space="md" style={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16 }}>
@@ -388,6 +406,17 @@ export default function IncomeSettingsScreen() {
           }}
           keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={() => {
+                void onRefresh();
+              }}
+              tintColor="#2563eb"
+              colors={['#2563eb']}
+              progressViewOffset={12}
+            />
+          }
           showsVerticalScrollIndicator={false}
         >
           <VStack space="lg">
@@ -409,24 +438,35 @@ export default function IncomeSettingsScreen() {
                   <Heading size="md" className="text-typography-900">
                     Все виды доходов
                   </Heading>
-                  <Text className="text-xs text-typography-500">
-                    {isLoading
-                      ? 'Загружаем виды доходов...'
-                      : isRefetching
-                        ? 'Обновляем данные...'
-                        : `${categories.length} видов доходов доступно.`}
-                  </Text>
+                  {isLoading ? (
+                    <Box className="h-4 w-40 rounded-full bg-background-100" />
+                  ) : (
+                    <Text className="text-xs text-typography-500">
+                      {isRefetching ? 'Обновляем данные...' : `${categories.length} видов доходов доступно.`}
+                    </Text>
+                  )}
                 </VStack>
 
                 <Box className="flex-row flex-wrap">
-                  {categories.map((category) => (
-                    <IncomeCategoryCard
-                      key={category.id}
-                      category={category}
-                      onPress={() => openEditSheet(category)}
-                    />
-                  ))}
-                  <AddCategoryCard onPress={openCreateSheet} />
+                  {isLoading ? (
+                    <>
+                      <IncomeCategoryCardSkeleton />
+                      <IncomeCategoryCardSkeleton />
+                      <IncomeCategoryCardSkeleton />
+                      <IncomeCategoryCardSkeleton />
+                    </>
+                  ) : (
+                    <>
+                      {categories.map((category) => (
+                        <IncomeCategoryCard
+                          key={category.id}
+                          category={category}
+                          onPress={() => openEditSheet(category)}
+                        />
+                      ))}
+                      <AddCategoryCard onPress={openCreateSheet} />
+                    </>
+                  )}
                 </Box>
               </VStack>
             </Box>

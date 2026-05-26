@@ -7,6 +7,7 @@ import { profileQueryKeys } from '@/src/features/profile/profile.queries';
 import {
   removeAvatar,
   updateNickname,
+  updateSalaryDayOfMonth,
   uploadAvatar,
 } from '@/src/features/profile/profile.repository';
 import { ProfileSettings } from '@/src/features/profile/profile.types';
@@ -109,6 +110,31 @@ export function useUpdateNicknameMutation() {
           ...current,
           nickname,
           avatarLetter: nickname.trim().charAt(0).toUpperCase() || 'A',
+        };
+      });
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: profileQueryKeys.settings }),
+        queryClient.invalidateQueries({ queryKey: homeQueryKeys.dashboard }),
+      ]);
+    },
+  });
+}
+
+export function useUpdateSalaryDayOfMonthMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updateSalaryDayOfMonth,
+    onSuccess: async (salaryDayOfMonth) => {
+      queryClient.setQueryData<ProfileSettings | undefined>(profileQueryKeys.settings, (current) => {
+        if (!current) {
+          return current;
+        }
+
+        return {
+          ...current,
+          salaryDayOfMonth,
         };
       });
 

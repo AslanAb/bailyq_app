@@ -6,9 +6,27 @@ import { AppVersionPolicy, SupportedPlatform } from './app-updates.types';
 
 const APP_VERSION_POLICY_COLUMNS =
   'platform, minimum_supported_version, latest_version, force_update, title, message, store_url';
+const MISSING_TABLE_ERROR_CODE = 'PGRST205';
+
+let isAppVersionPolicyTableUnavailable = false;
+
+function isMissingAppVersionPolicyTableError(error: { code?: string; message?: string } | null) {
+  if (!error) {
+    return false;
+  }
+
+  return (
+    error.code === MISSING_TABLE_ERROR_CODE &&
+    error.message?.includes("'public.app_version_policies'") === true
+  );
+}
 
 export async function fetchCurrentPlatformVersionPolicy(): Promise<AppVersionPolicy | null> {
   if (Platform.OS !== 'android' && Platform.OS !== 'ios') {
+    return null;
+  }
+
+  if (isAppVersionPolicyTableUnavailable) {
     return null;
   }
 
@@ -21,6 +39,11 @@ export async function fetchCurrentPlatformVersionPolicy(): Promise<AppVersionPol
     .maybeSingle();
 
   if (error) {
+    if (isMissingAppVersionPolicyTableError(error)) {
+      isAppVersionPolicyTableUnavailable = true;
+      return null;
+    }
+
     console.warn('Failed to fetch app version policy', error);
     return null;
   }

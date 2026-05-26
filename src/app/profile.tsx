@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as yup from 'yup';
 
@@ -17,9 +17,12 @@ import { FormInputField } from '@/src/components/form-input-field';
 import {
   useRemoveProfileAvatarMutation,
   useUpdateNicknameMutation,
+  useUpdateSalaryDayOfMonthMutation,
   useUploadProfileAvatarMutation,
 } from '@/src/features/profile/profile.mutations';
 import { useProfileSettingsQuery } from '@/src/features/profile/profile.queries';
+import { DEFAULT_SALARY_DAY_OF_MONTH } from '@/src/features/profile/profile.constants';
+import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { sanitizePasswordInput } from '@/src/lib/form-validation';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
@@ -44,19 +47,42 @@ const passwordChangeSchema = yup
   })
   .required();
 
+const salaryDaySchema = yup
+  .object({
+    salaryDayOfMonth: yup
+      .string()
+      .trim()
+      .required('Введите день зарплаты.')
+      .test('salary-day-range', 'Введите число от 1 до 31.', (value) => {
+        const parsed = Number.parseInt(value ?? '', 10);
+        return Number.isInteger(parsed) && parsed >= 1 && parsed <= 31;
+      }),
+  })
+  .required();
+
 type NicknameFormValues = yup.InferType<typeof nicknameSchema>;
 type PasswordChangeFormValues = yup.InferType<typeof passwordChangeSchema>;
+type SalaryDayFormValues = yup.InferType<typeof salaryDaySchema>;
+
+function sanitizeSalaryDayInput(value: string) {
+  return value.replace(/\D/g, '').slice(0, 2);
+}
 
 export default function ProfileScreen() {
   const [avatarRefreshToken, setAvatarRefreshToken] = useState(0);
   const [isEditingNickname, setIsEditingNickname] = useState(false);
+  const [isEditingSalaryDay, setIsEditingSalaryDay] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [signOutLoading, setSignOutLoading] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
-  const { data, error, isLoading } = useProfileSettingsQuery();
+  const { data, error, isLoading, refetch } = useProfileSettingsQuery();
+  const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
+    await refetch();
+  });
   const uploadAvatarMutation = useUploadProfileAvatarMutation();
   const removeAvatarMutation = useRemoveProfileAvatarMutation();
   const updateNicknameMutation = useUpdateNicknameMutation();
+  const updateSalaryDayOfMonthMutation = useUpdateSalaryDayOfMonthMutation();
   const {
     control: nicknameControl,
     handleSubmit: handleNicknameSubmit,
@@ -79,8 +105,20 @@ export default function ProfileScreen() {
     },
     resolver: yupResolver(passwordChangeSchema),
   });
+  const {
+    control: salaryDayControl,
+    handleSubmit: handleSalaryDaySubmit,
+    reset: resetSalaryDayForm,
+    watch: watchSalaryDay,
+  } = useForm<SalaryDayFormValues>({
+    defaultValues: {
+      salaryDayOfMonth: String(DEFAULT_SALARY_DAY_OF_MONTH),
+    },
+    resolver: yupResolver(salaryDaySchema),
+  });
   const newPasswordValue = watchPassword('newPassword');
   const passwordRepeatValue = watchPassword('passwordRepeat');
+  const salaryDayValue = watchSalaryDay('salaryDayOfMonth');
 
   const avatarUrl = useMemo(() => {
     if (!data?.avatarPath) {
@@ -97,7 +135,14 @@ export default function ProfileScreen() {
     });
   }, [data?.nickname, resetNicknameForm]);
 
+  useEffect(() => {
+    resetSalaryDayForm({
+      salaryDayOfMonth: String(data?.salaryDayOfMonth ?? DEFAULT_SALARY_DAY_OF_MONTH),
+    });
+  }, [data?.salaryDayOfMonth, resetSalaryDayForm]);
+
   const displayedNickname = data?.nickname?.trim() || 'Пользователь';
+  const displayedSalaryDayOfMonth = data?.salaryDayOfMonth ?? DEFAULT_SALARY_DAY_OF_MONTH;
 
   useEffect(() => {
     if (error) {
@@ -110,7 +155,10 @@ export default function ProfileScreen() {
 
   useEffect(() => {
     const mutationError =
-      uploadAvatarMutation.error || removeAvatarMutation.error || updateNicknameMutation.error;
+      uploadAvatarMutation.error ||
+      removeAvatarMutation.error ||
+      updateNicknameMutation.error ||
+      updateSalaryDayOfMonthMutation.error;
 
     if (mutationError) {
       showErrorToast({
@@ -118,7 +166,12 @@ export default function ProfileScreen() {
         text2: mutationError.message,
       });
     }
-  }, [removeAvatarMutation.error, updateNicknameMutation.error, uploadAvatarMutation.error]);
+  }, [
+    removeAvatarMutation.error,
+    updateNicknameMutation.error,
+    updateSalaryDayOfMonthMutation.error,
+    uploadAvatarMutation.error,
+  ]);
 
   useEffect(() => {
     if (uploadAvatarMutation.isSuccess || removeAvatarMutation.isSuccess) {
@@ -135,6 +188,18 @@ export default function ProfileScreen() {
     showSuccessToast({
       text1: 'Готово',
       text2: 'Никнейм обновлен.',
+    });
+  });
+
+  const handleSaveSalaryDay = handleSalaryDaySubmit(async ({ salaryDayOfMonth }) => {
+    const parsedSalaryDayOfMonth = Number.parseInt(salaryDayOfMonth, 10);
+
+    await updateSalaryDayOfMonthMutation.mutateAsync(parsedSalaryDayOfMonth);
+    resetSalaryDayForm({ salaryDayOfMonth: String(parsedSalaryDayOfMonth) });
+    setIsEditingSalaryDay(false);
+    showSuccessToast({
+      text1: 'Готово',
+      text2: 'Плановая дата зарплаты обновлена.',
     });
   });
 
@@ -223,6 +288,17 @@ export default function ProfileScreen() {
           }}
           keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={() => {
+                void onRefresh();
+              }}
+              tintColor="#2563eb"
+              colors={['#2563eb']}
+              progressViewOffset={12}
+            />
+          }
           showsVerticalScrollIndicator={false}
         >
           <VStack space="lg">
@@ -325,6 +401,65 @@ export default function ProfileScreen() {
                     disabled={isLoading || updateNicknameMutation.isPending}
                   >
                     <ButtonText>Изменить никнейм</ButtonText>
+                  </Button>
+                )}
+              </VStack>
+            </Box>
+
+            <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-5">
+              <VStack space="md">
+                <Text className="text-sm text-typography-500">Плановая дата зарплаты</Text>
+                <Text className="text-lg font-semibold text-typography-900">
+                  {displayedSalaryDayOfMonth} число месяца
+                </Text>
+                <Text className="text-sm text-typography-500">
+                  Используется для расчета блока «Можно сегодня» на главной странице.
+                </Text>
+
+                {isEditingSalaryDay ? (
+                  <VStack space="md">
+                    <FormInputField
+                      control={salaryDayControl}
+                      name="salaryDayOfMonth"
+                      label="День месяца"
+                      transformValue={sanitizeSalaryDayInput}
+                      inputProps={{
+                        placeholder: 'Например, 10',
+                        keyboardType: 'number-pad',
+                      }}
+                    />
+
+                    <Button
+                      size="md"
+                      action="primary"
+                      onPress={handleSaveSalaryDay}
+                      disabled={
+                        isLoading ||
+                        updateSalaryDayOfMonthMutation.isPending ||
+                        !salaryDayValue?.trim()
+                      }
+                    >
+                      <ButtonText>
+                        {updateSalaryDayOfMonthMutation.isPending
+                          ? 'Сохраняем...'
+                          : 'Сохранить день зарплаты'}
+                      </ButtonText>
+                    </Button>
+                  </VStack>
+                ) : (
+                  <Button
+                    size="md"
+                    variant="outline"
+                    action="primary"
+                    onPress={() => {
+                      resetSalaryDayForm({
+                        salaryDayOfMonth: String(displayedSalaryDayOfMonth),
+                      });
+                      setIsEditingSalaryDay(true);
+                    }}
+                    disabled={isLoading || updateSalaryDayOfMonthMutation.isPending}
+                  >
+                    <ButtonText>Изменить день зарплаты</ButtonText>
                   </Button>
                 )}
               </VStack>

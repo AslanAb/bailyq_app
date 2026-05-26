@@ -11,7 +11,7 @@ import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ColorPicker, {
   HueSlider,
@@ -52,6 +52,7 @@ import {
   useObligationTypeSettingsQuery,
 } from '@/src/features/expenses/expenses.queries';
 import { ExpenseCategory, ObligationType } from '@/src/features/expenses/expenses.types';
+import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 
 const ICON_GRID_COLUMNS = 3;
@@ -163,6 +164,20 @@ function AddCategoryCard({ onPress }: { onPress: () => void }) {
   );
 }
 
+function ExpenseCategoryCardSkeleton() {
+  return (
+    <Box className="mr-4 mb-4 items-center" style={{ width: 92 }}>
+      <Box className="items-center">
+        <Box className="mb-2 h-16 w-16 items-center justify-center rounded-2xl border border-outline-200 bg-background-100">
+          <Box className="h-6 w-6 rounded-md bg-background-200" />
+        </Box>
+        <Box className="h-4 w-16 rounded-full bg-background-100" />
+        <Box className="mt-1 h-4 w-20 rounded-full bg-background-100" />
+      </Box>
+    </Box>
+  );
+}
+
 function AddObligationTypeCard({ onPress }: { onPress: () => void }) {
   return (
     <Pressable onPress={onPress} className="mr-4 mb-4 items-center">
@@ -178,19 +193,38 @@ function AddObligationTypeCard({ onPress }: { onPress: () => void }) {
   );
 }
 
+function ObligationTypeCardSkeleton() {
+  return (
+    <Box className="mr-4 mb-4 items-center" style={{ width: 104 }}>
+      <Box className="items-center">
+        <Box className="mb-2 h-16 w-16 items-center justify-center rounded-2xl border border-outline-200 bg-background-100">
+          <Box className="h-6 w-6 rounded-md bg-background-200" />
+        </Box>
+        <Box className="h-4 w-16 rounded-full bg-background-100" />
+        <Box className="mt-1 h-4 w-24 rounded-full bg-background-100" />
+      </Box>
+    </Box>
+  );
+}
+
 export default function ExpensesSettingsScreen() {
   const {
     data: categoryData,
     error: categoryError,
     isLoading: isCategoriesLoading,
     isRefetching: isCategoriesRefetching,
+    refetch: refetchCategories,
   } = useExpenseSettingsQuery();
   const {
     data: obligationTypeData,
     error: obligationTypeError,
     isLoading: isObligationTypesLoading,
     isRefetching: isObligationTypesRefetching,
+    refetch: refetchObligationTypes,
   } = useObligationTypeSettingsQuery();
+  const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
+    await Promise.all([refetchCategories(), refetchObligationTypes()]);
+  });
   const archiveExpenseCategoryMutation = useArchiveExpenseCategoryMutation();
   const archiveObligationTypeMutation = useArchiveObligationTypeMutation();
   const createExpenseCategoryMutation = useCreateExpenseCategoryMutation();
@@ -604,7 +638,7 @@ export default function ExpensesSettingsScreen() {
         text2: editingCategory ? 'Вид расхода обновлен.' : 'Новый вид расхода добавлен.',
       });
     },
-    () => {}
+    () => { }
   );
 
   const handleSubmitObligationType = handleObligationTypeSubmit(
@@ -632,7 +666,7 @@ export default function ExpensesSettingsScreen() {
           : 'Новый вид обязательного платежа добавлен.',
       });
     },
-    () => {}
+    () => { }
   );
 
   const isCategorySubmitting =
@@ -718,6 +752,17 @@ export default function ExpensesSettingsScreen() {
           }}
           keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={() => {
+                void onRefresh();
+              }}
+              tintColor="#2563eb"
+              colors={['#2563eb']}
+              progressViewOffset={12}
+            />
+          }
           showsVerticalScrollIndicator={false}
         >
           <VStack space="lg">
@@ -739,28 +784,37 @@ export default function ExpensesSettingsScreen() {
                   <Heading size="md" className="text-typography-900">
                     Все виды расходов
                   </Heading>
-                  <Text className="text-sm text-typography-500">
-                    Нажмите на существующий вид расхода, чтобы отредактировать его, или добавьте
-                    новый.
-                  </Text>
-                  <Text className="text-xs text-typography-500">
-                    {isCategoriesLoading
-                      ? 'Загружаем виды расходов...'
-                      : isCategoriesRefetching
+                  {isCategoriesLoading ? (
+                    <Box className="h-4 w-40 rounded-full bg-background-100" />
+                  ) : (
+                    <Text className="text-xs text-typography-500">
+                      {isCategoriesRefetching
                         ? 'Обновляем данные...'
                         : `${categories.length} видов расходов доступно.`}
-                  </Text>
+                    </Text>
+                  )}
                 </VStack>
 
                 <Box className="flex-row flex-wrap">
-                  {categories.map((category) => (
-                    <ExpenseCategoryCard
-                      key={category.id}
-                      category={category}
-                      onPress={() => openEditCategorySheet(category)}
-                    />
-                  ))}
-                  <AddCategoryCard onPress={openCreateCategorySheet} />
+                  {isCategoriesLoading ? (
+                    <>
+                      <ExpenseCategoryCardSkeleton />
+                      <ExpenseCategoryCardSkeleton />
+                      <ExpenseCategoryCardSkeleton />
+                      <ExpenseCategoryCardSkeleton />
+                    </>
+                  ) : (
+                    <>
+                      {categories.map((category) => (
+                        <ExpenseCategoryCard
+                          key={category.id}
+                          category={category}
+                          onPress={() => openEditCategorySheet(category)}
+                        />
+                      ))}
+                      <AddCategoryCard onPress={openCreateCategorySheet} />
+                    </>
+                  )}
                 </Box>
               </VStack>
             </Box>
@@ -771,27 +825,37 @@ export default function ExpensesSettingsScreen() {
                   <Heading size="md" className="text-typography-900">
                     Все виды обязательных платежей
                   </Heading>
-                  <Text className="text-sm text-typography-500">
-                    Эти типы используются при создании новых нагрузок на экране расходов.
-                  </Text>
-                  <Text className="text-xs text-typography-500">
-                    {isObligationTypesLoading
-                      ? 'Загружаем виды обязательных платежей...'
-                      : isObligationTypesRefetching
+                  {isObligationTypesLoading ? (
+                    <Box className="h-4 w-52 rounded-full bg-background-100" />
+                  ) : (
+                    <Text className="text-xs text-typography-500">
+                      {isObligationTypesRefetching
                         ? 'Обновляем данные...'
                         : `${obligationTypes.length} типов доступно.`}
-                  </Text>
+                    </Text>
+                  )}
                 </VStack>
 
                 <Box className="flex-row flex-wrap">
-                  {obligationTypes.map((type) => (
-                    <ObligationTypeCard
-                      key={type.id}
-                      type={type}
-                      onPress={() => openEditObligationTypeSheet(type)}
-                    />
-                  ))}
-                  <AddObligationTypeCard onPress={openCreateObligationTypeSheet} />
+                  {isObligationTypesLoading ? (
+                    <>
+                      <ObligationTypeCardSkeleton />
+                      <ObligationTypeCardSkeleton />
+                      <ObligationTypeCardSkeleton />
+                      <ObligationTypeCardSkeleton />
+                    </>
+                  ) : (
+                    <>
+                      {obligationTypes.map((type) => (
+                        <ObligationTypeCard
+                          key={type.id}
+                          type={type}
+                          onPress={() => openEditObligationTypeSheet(type)}
+                        />
+                      ))}
+                      <AddObligationTypeCard onPress={openCreateObligationTypeSheet} />
+                    </>
+                  )}
                 </Box>
               </VStack>
             </Box>

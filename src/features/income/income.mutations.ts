@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { homeQueryKeys } from '@/src/features/home/home.queries';
 import { incomeQueryKeys } from '@/src/features/income/income.queries';
+import { reportingPeriodQueryKeys } from '@/src/features/reporting-period/reporting-period.queries';
 import {
   archiveIncomeCategory,
   createIncomeCategory,
@@ -19,6 +20,8 @@ async function invalidateIncomeQueries(queryClient: ReturnType<typeof useQueryCl
     queryClient.invalidateQueries({ queryKey: incomeQueryKeys.overview }),
     queryClient.invalidateQueries({ queryKey: incomeQueryKeys.settings }),
     queryClient.invalidateQueries({ queryKey: transactionsQueryKeys.overview }),
+    queryClient.invalidateQueries({ queryKey: homeQueryKeys.dashboard }),
+    queryClient.invalidateQueries({ queryKey: reportingPeriodQueryKeys.active }),
   ]);
 }
 
@@ -29,7 +32,6 @@ export function useCreateIncomeTransactionMutation() {
     mutationFn: (input: CreateIncomeTransactionInput) => createIncomeTransaction(input),
     onSuccess: async () => {
       await invalidateIncomeQueries(queryClient);
-      await queryClient.invalidateQueries({ queryKey: homeQueryKeys.dashboard });
     },
   });
 }

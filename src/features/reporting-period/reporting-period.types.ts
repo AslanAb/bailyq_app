@@ -9,3 +9,7 @@ export type ReportingPeriod = {
 export type StartReportingPeriodInput = {
   startDate: string;
 };
+
+export type UpdateActiveReportingPeriodStartDateInput = {
+  startDate: string;
+};

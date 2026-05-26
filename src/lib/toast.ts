@@ -1,5 +1,7 @@
 import Toast from 'react-native-toast-message';
 
+import { getUserFacingErrorMessage } from '@/src/lib/user-facing-errors';
+
 type ToastOptions = {
   text1: string;
   text2?: string;
@@ -19,7 +21,7 @@ export function showErrorToast({ text1, text2 }: ToastOptions) {
   Toast.show({
     type: 'error',
     text1,
-    text2,
+    text2: getUserFacingErrorMessage(text2),
     position: 'top',
     visibilityTime: 3000,
   });

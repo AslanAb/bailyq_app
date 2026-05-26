@@ -4,10 +4,26 @@ import { expensesQueryKeys } from '@/src/features/expenses/expenses.queries';
 import { HomeDashboard } from '@/src/features/home/home.types';
 import { homeQueryKeys } from '@/src/features/home/home.queries';
 import { incomeQueryKeys } from '@/src/features/income/income.queries';
-import { startReportingPeriod } from '@/src/features/reporting-period/reporting-period.repository';
+import {
+  startReportingPeriod,
+  updateActiveReportingPeriodStartDate,
+} from '@/src/features/reporting-period/reporting-period.repository';
 import { reportingPeriodQueryKeys } from '@/src/features/reporting-period/reporting-period.queries';
-import { StartReportingPeriodInput } from '@/src/features/reporting-period/reporting-period.types';
+import {
+  StartReportingPeriodInput,
+  UpdateActiveReportingPeriodStartDateInput,
+} from '@/src/features/reporting-period/reporting-period.types';
 import { transactionsQueryKeys } from '@/src/features/transactions/transactions.queries';
+
+async function invalidateReportingPeriodDependentQueries(queryClient: ReturnType<typeof useQueryClient>) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: reportingPeriodQueryKeys.active }),
+    queryClient.invalidateQueries({ queryKey: homeQueryKeys.dashboard }),
+    queryClient.invalidateQueries({ queryKey: expensesQueryKeys.overview }),
+    queryClient.invalidateQueries({ queryKey: incomeQueryKeys.overview }),
+    queryClient.invalidateQueries({ queryKey: transactionsQueryKeys.overview }),
+  ]);
+}
 
 export function useStartReportingPeriodMutation() {
   const queryClient = useQueryClient();
@@ -28,13 +44,32 @@ export function useStartReportingPeriodMutation() {
 
       queryClient.setQueryData(reportingPeriodQueryKeys.active, newPeriod);
 
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: reportingPeriodQueryKeys.active }),
-        queryClient.invalidateQueries({ queryKey: homeQueryKeys.dashboard }),
-        queryClient.invalidateQueries({ queryKey: expensesQueryKeys.overview }),
-        queryClient.invalidateQueries({ queryKey: incomeQueryKeys.overview }),
-        queryClient.invalidateQueries({ queryKey: transactionsQueryKeys.overview }),
-      ]);
+      await invalidateReportingPeriodDependentQueries(queryClient);
+    },
+  });
+}
+
+export function useUpdateActiveReportingPeriodStartDateMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: UpdateActiveReportingPeriodStartDateInput) =>
+      updateActiveReportingPeriodStartDate(input),
+    onSuccess: async (updatedPeriod) => {
+      queryClient.setQueryData<HomeDashboard>(homeQueryKeys.dashboard, (current) => {
+        if (!current) {
+          return current;
+        }
+
+        return {
+          ...current,
+          activeReportingPeriod: updatedPeriod,
+        };
+      });
+
+      queryClient.setQueryData(reportingPeriodQueryKeys.active, updatedPeriod);
+
+      await invalidateReportingPeriodDependentQueries(queryClient);
     },
   });
 }

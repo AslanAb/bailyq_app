@@ -9,6 +9,7 @@ import {
   SaveObligationPeriodPlansInput,
 } from '@/src/features/expenses/expenses.types';
 import { getScopedExpenseTransactions } from '@/src/features/transactions/transactions.repository';
+import { formatCurrency } from '@/src/lib/formatters';
 import { supabase } from '@/src/lib/supabase';
 
 type CategoryRow = {
@@ -22,6 +23,12 @@ type CategoryRow = {
   slug: string | null;
   sort_order: number | null;
   user_id: string;
+};
+
+type CategoryIdentityRow = {
+  id: string;
+  is_active: boolean | null;
+  name: string | null;
 };
 
 type ObligationTypeRow = {
@@ -50,6 +57,20 @@ type ObligationRow = {
   user_id: string;
 };
 
+type ObligationTypeIdentityRow = {
+  id: string;
+  is_active: boolean | null;
+  name: string | null;
+};
+
+type ObligationIdentityRow = {
+  comment: string | null;
+  id: string;
+  is_active: boolean | null;
+  name: string | null;
+  obligation_type_id: string;
+};
+
 type ReportingPeriodRow = {
   end_date: string | null;
   id: string;
@@ -62,6 +83,16 @@ type ObligationPeriodAmountRow = {
   amount: number | string | null;
   obligation_id: string;
   period_id: string;
+};
+
+type PeriodPaymentAmountRow = {
+  amount: number | string | null;
+  period_id: string;
+};
+
+type ReportingPeriodTitleRow = {
+  id: string;
+  title: string;
 };
 
 type TransactionRow = {
@@ -349,6 +380,18 @@ export async function createExpenseCategory(input: CreateExpenseCategoryInput) {
   const trimmedTitle = input.title.trim();
   const trimmedIcon = input.icon.trim().toLowerCase();
   const trimmedColor = input.color.trim();
+  const normalizedTitle = trimmedTitle.toLowerCase();
+
+  const { data: existingCategories, error: existingCategoriesError } = await supabase
+    .from('categories')
+    .select('id, name, is_active')
+    .eq('user_id', user.id)
+    .eq('type', 'expense')
+    .returns<CategoryIdentityRow[]>();
+
+  if (existingCategoriesError && !isNoDataError(existingCategoriesError.message)) {
+    throw existingCategoriesError;
+  }
 
   const { data: lastCategory, error: lastCategoryError } = await supabase
     .from('categories')
@@ -364,18 +407,49 @@ export async function createExpenseCategory(input: CreateExpenseCategoryInput) {
   }
 
   const nextSortOrder = (lastCategory?.sort_order ?? 0) + 10;
-  const { error } = await supabase.from('categories').insert({
-    user_id: user.id,
-    type: 'expense',
-    name: trimmedTitle,
-    slug: null,
-    parent_id: null,
-    level: 1,
-    icon: trimmedIcon,
-    color: trimmedColor,
-    sort_order: nextSortOrder,
-    is_active: true,
-  });
+  const matchingCategory = (existingCategories ?? []).find(
+    (item) => item.name?.trim().toLowerCase() === normalizedTitle
+  );
+
+  if (matchingCategory?.is_active) {
+    throw new Error('Вид расхода с таким названием уже существует.');
+  }
+
+  let error: { message: string } | null = null;
+
+  if (matchingCategory) {
+    const updateResponse = await supabase
+      .from('categories')
+      .update({
+        color: trimmedColor,
+        icon: trimmedIcon,
+        is_active: true,
+        name: trimmedTitle,
+        parent_id: null,
+        sort_order: nextSortOrder,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', matchingCategory.id)
+      .eq('user_id', user.id)
+      .eq('type', 'expense');
+
+    error = updateResponse.error;
+  } else {
+    const insertResponse = await supabase.from('categories').insert({
+      user_id: user.id,
+      type: 'expense',
+      name: trimmedTitle,
+      slug: null,
+      parent_id: null,
+      level: 1,
+      icon: trimmedIcon,
+      color: trimmedColor,
+      sort_order: nextSortOrder,
+      is_active: true,
+    });
+
+    error = insertResponse.error;
+  }
 
   if (error) {
     throw error;
@@ -427,6 +501,17 @@ export async function createObligationType(input: CreateObligationTypeInput) {
   const trimmedName = input.name.trim();
   const trimmedIcon = input.icon.trim().toLowerCase();
   const trimmedColor = input.color.trim();
+  const normalizedName = trimmedName.toLowerCase();
+
+  const { data: existingTypes, error: existingTypesError } = await supabase
+    .from('obligation_types')
+    .select('id, name, is_active')
+    .eq('user_id', user.id)
+    .returns<ObligationTypeIdentityRow[]>();
+
+  if (existingTypesError && !isNoDataError(existingTypesError.message)) {
+    throw existingTypesError;
+  }
 
   const { data: lastType, error: lastTypeError } = await supabase
     .from('obligation_types')
@@ -441,16 +526,45 @@ export async function createObligationType(input: CreateObligationTypeInput) {
   }
 
   const nextSortOrder = (lastType?.sort_order ?? 0) + 10;
-  const { error } = await supabase.from('obligation_types').insert({
-    user_id: user.id,
-    name: trimmedName,
-    system_key: null,
-    icon: trimmedIcon,
-    color: trimmedColor,
-    sort_order: nextSortOrder,
-    is_active: true,
-    is_system: false,
-  });
+  const matchingType = (existingTypes ?? []).find(
+    (item) => item.name?.trim().toLowerCase() === normalizedName
+  );
+
+  if (matchingType?.is_active) {
+    throw new Error('Вид обязательного платежа с таким названием уже существует.');
+  }
+
+  let error: { message: string } | null = null;
+
+  if (matchingType) {
+    const updateResponse = await supabase
+      .from('obligation_types')
+      .update({
+        color: trimmedColor,
+        icon: trimmedIcon,
+        is_active: true,
+        name: trimmedName,
+        sort_order: nextSortOrder,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', matchingType.id)
+      .eq('user_id', user.id);
+
+    error = updateResponse.error;
+  } else {
+    const insertResponse = await supabase.from('obligation_types').insert({
+      user_id: user.id,
+      name: trimmedName,
+      system_key: null,
+      icon: trimmedIcon,
+      color: trimmedColor,
+      sort_order: nextSortOrder,
+      is_active: true,
+      is_system: false,
+    });
+
+    error = insertResponse.error;
+  }
 
   if (error) {
     throw error;
@@ -499,18 +613,53 @@ export async function createObligation(input: CreateObligationInput) {
   const user = await getCurrentUser();
   const trimmedName = input.name.trim();
   const trimmedComment = input.comment?.trim() || null;
+  const normalizedName = trimmedName.toLowerCase();
 
-  const { data, error } = await supabase
+  const { data: existingObligations, error: existingObligationsError } = await supabase
     .from('obligations')
-    .insert({
-      user_id: user.id,
-      obligation_type_id: input.obligationTypeId,
-      name: trimmedName,
-      comment: trimmedComment,
-      is_active: true,
-    })
-    .select('id')
-    .single<{ id: string }>();
+    .select('id, name, is_active, comment, obligation_type_id')
+    .eq('user_id', user.id)
+    .returns<ObligationIdentityRow[]>();
+
+  if (existingObligationsError && !isNoDataError(existingObligationsError.message)) {
+    throw existingObligationsError;
+  }
+
+  const matchingObligation = (existingObligations ?? []).find(
+    (item) => item.name?.trim().toLowerCase() === normalizedName
+  );
+
+  if (matchingObligation?.is_active) {
+    throw new Error('Обязательный платеж с таким названием уже существует.');
+  }
+
+  const response = matchingObligation
+    ? await supabase
+        .from('obligations')
+        .update({
+          comment: trimmedComment,
+          is_active: true,
+          name: trimmedName,
+          obligation_type_id: input.obligationTypeId,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', matchingObligation.id)
+        .eq('user_id', user.id)
+        .select('id')
+        .single<{ id: string }>()
+    : await supabase
+        .from('obligations')
+        .insert({
+          user_id: user.id,
+          obligation_type_id: input.obligationTypeId,
+          name: trimmedName,
+          comment: trimmedComment,
+          is_active: true,
+        })
+        .select('id')
+        .single<{ id: string }>();
+
+  const { data, error } = response;
 
   if (error) {
     throw error;
@@ -607,6 +756,61 @@ export async function getObligationPeriodPlans(obligationId: string): Promise<Ob
 
 export async function saveObligationPeriodPlans(input: SaveObligationPeriodPlansInput) {
   const user = await getCurrentUser();
+  const periodIds = input.entries.map((entry) => entry.periodId);
+
+  if (periodIds.length === 0) {
+    return;
+  }
+
+  const [paymentsResponse, periodsResponse] = await Promise.all([
+    supabase
+      .from('transactions')
+      .select('period_id, amount')
+      .eq('user_id', user.id)
+      .eq('obligation_id', input.obligationId)
+      .eq('type', 'expense')
+      .in('period_id', periodIds)
+      .returns<PeriodPaymentAmountRow[]>(),
+    supabase
+      .from('reporting_periods')
+      .select('id, title')
+      .eq('user_id', user.id)
+      .in('id', periodIds)
+      .returns<ReportingPeriodTitleRow[]>(),
+  ]);
+
+  if (paymentsResponse.error && !isNoDataError(paymentsResponse.error.message)) {
+    throw paymentsResponse.error;
+  }
+
+  if (periodsResponse.error && !isNoDataError(periodsResponse.error.message)) {
+    throw periodsResponse.error;
+  }
+
+  const paidAmountsByPeriodId = new Map<string, number>();
+
+  for (const payment of paymentsResponse.data ?? []) {
+    paidAmountsByPeriodId.set(
+      payment.period_id,
+      (paidAmountsByPeriodId.get(payment.period_id) ?? 0) + toNumber(payment.amount)
+    );
+  }
+
+  const periodTitlesById = new Map((periodsResponse.data ?? []).map((period) => [period.id, period.title]));
+
+  for (const entry of input.entries) {
+    const paidAmount = paidAmountsByPeriodId.get(entry.periodId) ?? 0;
+    const nextAmount = entry.amount ?? 0;
+
+    if (nextAmount < paidAmount) {
+      const periodTitle = periodTitlesById.get(entry.periodId) ?? 'выбранного периода';
+      throw new Error(
+        `Нельзя сохранить сумму по периоду «${periodTitle}» меньше уже оплаченного. Уже оплачено: ${formatCurrency(
+          paidAmount
+        )}.`
+      );
+    }
+  }
 
   for (const entry of input.entries) {
     if (entry.amount === null || entry.amount <= 0) {

@@ -3,14 +3,17 @@ import {
   HomeObligationStatus,
   ObligationStatus,
 } from '@/src/features/home/home.types';
+import { normalizeSalaryDayOfMonth } from '@/src/features/profile/profile.constants';
 import { ReportingPeriod } from '@/src/features/reporting-period/reporting-period.types';
 import { supabase } from '@/src/lib/supabase';
-
-const SALARY_DAY_OF_MONTH = 10;
 
 type ProfileRow = {
   avatar_path: string | null;
   nickname: string | null;
+};
+
+type FinancialSettingsRow = {
+  salary_day_of_month: number | null;
 };
 
 type ReportingPeriodRow = {
@@ -32,6 +35,7 @@ type ActivePeriodDashboardRow = {
   period_id: string | null;
   period_start_date: string | null;
   period_title: string | null;
+  today_ordinary_expenses_total: number | string | null;
 };
 
 type ObligationStatusRow = {
@@ -95,11 +99,45 @@ function mapObligationStatus(row: ObligationStatusRow): HomeObligationStatus {
   };
 }
 
-function getDaysUntilNextMonthSalary(fromDate = new Date()) {
+function getLastDayOfMonth(year: number, monthIndex: number) {
+  return new Date(year, monthIndex + 1, 0).getDate();
+}
+
+function getNextSalaryDate(salaryDayOfMonth: number, fromDate = new Date()) {
   const today = new Date(fromDate);
   today.setHours(0, 0, 0, 0);
 
-  const salaryDate = new Date(today.getFullYear(), today.getMonth() + 1, SALARY_DAY_OF_MONTH);
+  const currentMonthSalaryDay = Math.min(
+    salaryDayOfMonth,
+    getLastDayOfMonth(today.getFullYear(), today.getMonth())
+  );
+  let salaryDate = new Date(today.getFullYear(), today.getMonth(), currentMonthSalaryDay);
+
+  if (salaryDate <= today) {
+    const nextMonth = today.getMonth() + 1;
+    const nextSalaryDay = Math.min(
+      salaryDayOfMonth,
+      getLastDayOfMonth(today.getFullYear(), nextMonth)
+    );
+
+    salaryDate = new Date(today.getFullYear(), nextMonth, nextSalaryDay);
+  }
+
+  return salaryDate;
+}
+
+function formatSalaryDateLabel(date: Date) {
+  return new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+  }).format(date);
+}
+
+function getDaysUntilNextSalary(salaryDayOfMonth: number, fromDate = new Date()) {
+  const today = new Date(fromDate);
+  today.setHours(0, 0, 0, 0);
+
+  const salaryDate = getNextSalaryDate(salaryDayOfMonth, today);
   const daysUntilNextSalary = Math.max(
     1,
     Math.round((salaryDate.getTime() - today.getTime()) / 86400000)
@@ -108,7 +146,7 @@ function getDaysUntilNextMonthSalary(fromDate = new Date()) {
   return daysUntilNextSalary;
 }
 
-function getPeriodDayMetrics(startDate: string) {
+function getPeriodDayMetrics(startDate: string, salaryDayOfMonth: number) {
   const start = new Date(`${startDate}T00:00:00`);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -117,15 +155,51 @@ function getPeriodDayMetrics(startDate: string) {
     1,
     Math.floor((today.getTime() - start.getTime()) / 86400000) + 1
   );
-  const daysUntilNextSalary = getDaysUntilNextMonthSalary(today);
+  const daysUntilNextSalary = getDaysUntilNextSalary(salaryDayOfMonth, today);
+  const nextSalaryDateLabel = formatSalaryDateLabel(getNextSalaryDate(salaryDayOfMonth, today));
 
-  return { daysInPeriod, daysUntilNextSalary };
+  return { daysInPeriod, daysUntilNextSalary, nextSalaryDateLabel };
+}
+
+function getSpendableLimits(
+  freeMoney: number,
+  todayOrdinaryExpensesTotal: number,
+  daysUntilNextSalary: number
+) {
+  if (daysUntilNextSalary <= 0) {
+    return {
+      nextDaysSpendable: 0,
+      todaySpendable: 0,
+    };
+  }
+
+  const startOfDayFreeMoney = freeMoney + todayOrdinaryExpensesTotal;
+  const baseTodayLimit = Math.max(0, Math.floor(startOfDayFreeMoney / daysUntilNextSalary));
+  const todaySpendable = Math.max(0, Math.min(freeMoney, baseTodayLimit - todayOrdinaryExpensesTotal));
+
+  if (daysUntilNextSalary === 1) {
+    return {
+      nextDaysSpendable: 0,
+      todaySpendable,
+    };
+  }
+
+  const freeMoneyForNextDays = Math.max(0, freeMoney - todaySpendable);
+  const nextDaysSpendable = Math.floor(freeMoneyForNextDays / (daysUntilNextSalary - 1));
+
+  return {
+    nextDaysSpendable,
+    todaySpendable,
+  };
 }
 
 function buildEmptyDashboard(
   profile: ProfileRow | null,
+  financialSettings: FinancialSettingsRow | null,
   activeReportingPeriod: ReportingPeriod | null
 ): HomeDashboard {
+  const salaryDayOfMonth = normalizeSalaryDayOfMonth(financialSettings?.salary_day_of_month);
+
   return {
     activeReportingPeriod,
     avatarLetter: getAvatarLetter(profile?.nickname ?? null),
@@ -137,11 +211,14 @@ function buildEmptyDashboard(
     hasActivePeriod: !!activeReportingPeriod,
     incomeTotal: 0,
     nickname: profile?.nickname?.trim() || 'Пользователь',
+    nextDaysSpendable: 0,
+    nextSalaryDateLabel: null,
     obligations: [],
     obligationsPaidTotal: 0,
     obligationsPlannedTotal: 0,
     obligationsRemainingTotal: 0,
     ordinaryExpensesTotal: 0,
+    salaryDayOfMonth,
     todaySpendable: 0,
   };
 }
@@ -160,13 +237,24 @@ export async function getHomeDashboard(): Promise<HomeDashboard> {
     throw new Error('Пользователь не авторизован.');
   }
 
-  const [profileResponse, periodResponse, dashboardResponse, obligationsResponse] =
+  const [
+    profileResponse,
+    financialSettingsResponse,
+    periodResponse,
+    dashboardResponse,
+    obligationsResponse,
+  ] =
     await Promise.all([
       supabase
         .from('profiles')
         .select('nickname, avatar_path')
         .eq('user_id', user.id)
         .maybeSingle<ProfileRow>(),
+      supabase
+        .from('financial_settings')
+        .select('salary_day_of_month')
+        .eq('user_id', user.id)
+        .maybeSingle<FinancialSettingsRow>(),
       supabase.rpc('get_active_reporting_period').maybeSingle<ReportingPeriodRow>(),
       supabase.rpc('get_active_period_dashboard').maybeSingle<ActivePeriodDashboardRow>(),
       supabase.rpc('get_active_period_obligation_status'),
@@ -180,6 +268,10 @@ export async function getHomeDashboard(): Promise<HomeDashboard> {
     throw periodResponse.error;
   }
 
+  if (financialSettingsResponse.error) {
+    throw financialSettingsResponse.error;
+  }
+
   if (dashboardResponse.error) {
     throw dashboardResponse.error;
   }
@@ -191,16 +283,29 @@ export async function getHomeDashboard(): Promise<HomeDashboard> {
   const activeReportingPeriod = periodResponse.data ? mapReportingPeriod(periodResponse.data) : null;
 
   if (!activeReportingPeriod || !dashboardResponse.data) {
-    return buildEmptyDashboard(profileResponse.data, activeReportingPeriod);
+    return buildEmptyDashboard(
+      profileResponse.data,
+      financialSettingsResponse.data,
+      activeReportingPeriod
+    );
   }
 
   const dashboard = dashboardResponse.data;
   const currentBalance = toNumber(dashboard.current_balance);
   const freeMoney = toNumber(dashboard.free_money);
-  const { daysInPeriod, daysUntilNextSalary } = getPeriodDayMetrics(
-    activeReportingPeriod.startDate
+  const todayOrdinaryExpensesTotal = toNumber(dashboard.today_ordinary_expenses_total);
+  const salaryDayOfMonth = normalizeSalaryDayOfMonth(
+    financialSettingsResponse.data?.salary_day_of_month
   );
-  const todaySpendable = freeMoney > 0 ? Math.floor(freeMoney / daysUntilNextSalary) : 0;
+  const { daysInPeriod, daysUntilNextSalary, nextSalaryDateLabel } = getPeriodDayMetrics(
+    activeReportingPeriod.startDate,
+    salaryDayOfMonth
+  );
+  const { nextDaysSpendable, todaySpendable } = getSpendableLimits(
+    freeMoney,
+    todayOrdinaryExpensesTotal,
+    daysUntilNextSalary
+  );
 
   return {
     activeReportingPeriod,
@@ -213,6 +318,8 @@ export async function getHomeDashboard(): Promise<HomeDashboard> {
     hasActivePeriod: true,
     incomeTotal: toNumber(dashboard.income_total),
     nickname: profileResponse.data?.nickname?.trim() || 'Пользователь',
+    nextDaysSpendable,
+    nextSalaryDateLabel,
     obligations: ((obligationsResponse.data ?? []) as ObligationStatusRow[]).map(
       mapObligationStatus
     ),
@@ -220,6 +327,7 @@ export async function getHomeDashboard(): Promise<HomeDashboard> {
     obligationsPlannedTotal: toNumber(dashboard.obligations_planned_total),
     obligationsRemainingTotal: toNumber(dashboard.obligations_remaining_total),
     ordinaryExpensesTotal: toNumber(dashboard.ordinary_expenses_total),
+    salaryDayOfMonth,
     todaySpendable,
   };
 }

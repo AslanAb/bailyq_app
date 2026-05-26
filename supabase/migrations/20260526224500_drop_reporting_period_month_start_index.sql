@@ -1,0 +1,1 @@
+drop index if exists public.reporting_periods_one_start_per_calendar_month;

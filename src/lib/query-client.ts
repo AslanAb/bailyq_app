@@ -22,6 +22,12 @@ export const queryPersister = createAsyncStoragePersister({
   key: 'app_bailyq_query_cache',
 });
 
+export async function resetAppQueryCache() {
+  await queryClient.cancelQueries();
+  queryClient.clear();
+  await queryPersister.removeClient();
+}
+
 onlineManager.setEventListener((setOnline) => {
   return NetInfo.addEventListener((state) => {
     setOnline(Boolean(state.isConnected));

@@ -1,6 +1,7 @@
 import {
   ReportingPeriod,
   StartReportingPeriodInput,
+  UpdateActiveReportingPeriodStartDateInput,
 } from '@/src/features/reporting-period/reporting-period.types';
 import { supabase } from '@/src/lib/supabase';
 
@@ -62,6 +63,22 @@ export async function getActiveReportingPeriod(): Promise<ReportingPeriod | null
 export async function startReportingPeriod(input: StartReportingPeriodInput) {
   const { data, error } = await supabase
     .rpc('start_reporting_period', {
+      p_start_date: input.startDate,
+    })
+    .single<ReportingPeriodRow>();
+
+  if (error) {
+    throw error;
+  }
+
+  return mapReportingPeriod(data);
+}
+
+export async function updateActiveReportingPeriodStartDate(
+  input: UpdateActiveReportingPeriodStartDateInput
+) {
+  const { data, error } = await supabase
+    .rpc('update_active_reporting_period_start_date', {
       p_start_date: input.startDate,
     })
     .single<ReportingPeriodRow>();
