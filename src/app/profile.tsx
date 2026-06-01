@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,6 +23,7 @@ import {
 import { useProfileSettingsQuery } from '@/src/features/profile/profile.queries';
 import { DEFAULT_SALARY_DAY_OF_MONTH } from '@/src/features/profile/profile.constants';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
+import { getAvatarPublicUrl } from '@/src/lib/avatar-url';
 import { sanitizePasswordInput } from '@/src/lib/form-validation';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
@@ -69,16 +70,21 @@ function sanitizeSalaryDayInput(value: string) {
 }
 
 export default function ProfileScreen() {
-  const [avatarRefreshToken, setAvatarRefreshToken] = useState(0);
   const [isEditingNickname, setIsEditingNickname] = useState(false);
   const [isEditingSalaryDay, setIsEditingSalaryDay] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [signOutLoading, setSignOutLoading] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
-  const { data, error, isLoading, refetch } = useProfileSettingsQuery();
+  const { data, error, isLoading, refetch, dataUpdatedAt } = useProfileSettingsQuery();
   const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
     await refetch();
   });
+
+  useFocusEffect(
+    useCallback(() => {
+      void refetch();
+    }, [refetch])
+  );
   const uploadAvatarMutation = useUploadProfileAvatarMutation();
   const removeAvatarMutation = useRemoveProfileAvatarMutation();
   const updateNicknameMutation = useUpdateNicknameMutation();
@@ -120,14 +126,10 @@ export default function ProfileScreen() {
   const passwordRepeatValue = watchPassword('passwordRepeat');
   const salaryDayValue = watchSalaryDay('salaryDayOfMonth');
 
-  const avatarUrl = useMemo(() => {
-    if (!data?.avatarPath) {
-      return null;
-    }
-
-    const publicUrl = supabase.storage.from('avatars').getPublicUrl(data.avatarPath).data.publicUrl;
-    return avatarRefreshToken ? `${publicUrl}?t=${avatarRefreshToken}` : publicUrl;
-  }, [avatarRefreshToken, data?.avatarPath]);
+  const avatarUrl = useMemo(
+    () => getAvatarPublicUrl(data?.avatarPath, dataUpdatedAt),
+    [data?.avatarPath, dataUpdatedAt]
+  );
 
   useEffect(() => {
     resetNicknameForm({
@@ -172,12 +174,6 @@ export default function ProfileScreen() {
     updateSalaryDayOfMonthMutation.error,
     uploadAvatarMutation.error,
   ]);
-
-  useEffect(() => {
-    if (uploadAvatarMutation.isSuccess || removeAvatarMutation.isSuccess) {
-      setAvatarRefreshToken(Date.now());
-    }
-  }, [removeAvatarMutation.isSuccess, uploadAvatarMutation.isSuccess]);
 
   const handleSaveNickname = handleNicknameSubmit(async ({ nickname }) => {
     const trimmedNickname = nickname.trim();

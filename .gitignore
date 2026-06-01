@@ -45,3 +45,7 @@ app-example
 
 credentials.json
 credentials/
+
+.vercel
+
+keystore.txt

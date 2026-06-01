@@ -33,7 +33,7 @@ import {
 } from '@/src/features/reporting-period/reporting-period.mutations';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { formatCurrency } from '@/src/lib/formatters';
-import { supabase } from '@/src/lib/supabase';
+import { getAvatarPublicUrl } from '@/src/lib/avatar-url';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 
 function toIsoDate(date: Date) {
@@ -57,6 +57,8 @@ const OBLIGATION_STATUS_COLORS: Record<ObligationStatus, { background: string; t
   paid: { background: '#dcfce7', text: '#166534' },
   overpaid: { background: '#fee2e2', text: '#b91c1c' },
 };
+
+type PeriodSheetMode = 'edit' | 'start';
 
 function MetricCard({
   accent,
@@ -288,9 +290,15 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
 
       <Box className="flex-row gap-3">
         <MetricCard
-          title="Баланс периода"
+          title="Баланс сейчас"
           value={formatCurrency(data.currentBalance)}
-          subtitle={data.daysInPeriod ? `${data.daysInPeriod} дн. в периоде` : undefined}
+          subtitle={
+            data.openingBalance
+              ? `Остаток ранее: ${formatCurrency(data.openingBalance)}`
+              : data.daysInPeriod
+                ? `${data.daysInPeriod} дн. в периоде`
+                : undefined
+          }
         />
         <MetricCard
           title="Свободные деньги"
@@ -373,6 +381,7 @@ export default function HomeScreen() {
   const periodSheetSnapPoints = useMemo(() => ['72%'], []);
   const [selectedStartDate, setSelectedStartDate] = useState(new Date());
   const [isAndroidDatePickerVisible, setIsAndroidDatePickerVisible] = useState(false);
+  const [periodSheetMode, setPeriodSheetMode] = useState<PeriodSheetMode>('start');
   const selectedPeriodTitle = useMemo(
     () => formatReportingPeriodTitleFromDate(selectedStartDate),
     [selectedStartDate]
@@ -381,14 +390,10 @@ export default function HomeScreen() {
     await refetch();
   });
 
-  const avatarUrl = useMemo(() => {
-    if (!data?.avatarPath) {
-      return null;
-    }
-
-    const publicUrl = supabase.storage.from('avatars').getPublicUrl(data.avatarPath).data.publicUrl;
-    return `${publicUrl}?t=${dataUpdatedAt}`;
-  }, [data?.avatarPath, dataUpdatedAt]);
+  const avatarUrl = useMemo(
+    () => getAvatarPublicUrl(data?.avatarPath, dataUpdatedAt),
+    [data?.avatarPath, dataUpdatedAt]
+  );
 
   useEffect(() => {
     if (error) {
@@ -421,10 +426,12 @@ export default function HomeScreen() {
   );
 
   const activePeriod = data?.activeReportingPeriod;
-  const isEditingActivePeriod = !!activePeriod;
+  const isEditingActivePeriod = periodSheetMode === 'edit' && !!activePeriod;
 
-  const openPeriodSheet = useCallback(() => {
-    if (activePeriod?.startDate) {
+  const openPeriodSheet = useCallback((mode: PeriodSheetMode) => {
+    setPeriodSheetMode(mode);
+
+    if (mode === 'edit' && activePeriod?.startDate) {
       setSelectedStartDate(new Date(`${activePeriod.startDate}T00:00:00`));
     } else {
       setSelectedStartDate(new Date());
@@ -432,6 +439,20 @@ export default function HomeScreen() {
     setIsAndroidDatePickerVisible(false);
     periodSheetRef.current?.present();
   }, [activePeriod?.startDate]);
+
+  const openActivePeriodEditor = useCallback(() => {
+    openPeriodSheet(activePeriod ? 'edit' : 'start');
+  }, [activePeriod, openPeriodSheet]);
+
+  const openNewPeriodSheet = useCallback(() => {
+    openPeriodSheet('start');
+  }, [openPeriodSheet]);
+
+  const switchToNewPeriodMode = useCallback(() => {
+    setPeriodSheetMode('start');
+    setSelectedStartDate(new Date());
+    setIsAndroidDatePickerVisible(false);
+  }, []);
 
   const handleDateChange = useCallback((event: DateTimePickerEvent, date?: Date) => {
     if (Platform.OS === 'android') {
@@ -452,7 +473,7 @@ export default function HomeScreen() {
   const handleSaveReportingPeriod = useCallback(async () => {
     const startDate = toIsoDate(selectedStartDate);
 
-    if (activePeriod) {
+    if (isEditingActivePeriod) {
       await updateActiveReportingPeriodStartDateMutation.mutateAsync({
         startDate,
       });
@@ -474,7 +495,7 @@ export default function HomeScreen() {
       text2: 'Новый отчётный период начат.',
     });
   }, [
-    activePeriod,
+    isEditingActivePeriod,
     selectedStartDate,
     startReportingPeriodMutation,
     updateActiveReportingPeriodStartDateMutation,
@@ -568,7 +589,7 @@ export default function HomeScreen() {
                   </VStack>
 
                   <Pressable
-                    onPress={openPeriodSheet}
+                    onPress={openActivePeriodEditor}
                     className="h-10 w-10 items-center justify-center rounded-full bg-background-100"
                     accessibilityLabel="Настройки отчётного периода"
                   >
@@ -591,7 +612,7 @@ export default function HomeScreen() {
                       даты получения зарплаты — и здесь появятся баланс, дневной лимит и прогресс
                       по обязательным платежам.
                     </Text>
-                    <Button size="md" action="primary" onPress={openPeriodSheet}>
+                    <Button size="md" action="primary" onPress={openNewPeriodSheet}>
                       <ButtonText>Начать отчётный период</ButtonText>
                     </Button>
                   </VStack>
@@ -709,6 +730,12 @@ export default function HomeScreen() {
                     : 'Начать отчётный период'}
               </ButtonText>
             </Button>
+
+            {isEditingActivePeriod ? (
+              <Button size="lg" variant="outline" action="primary" onPress={switchToNewPeriodMode}>
+                <ButtonText>Начать новый отчётный период</ButtonText>
+              </Button>
+            ) : null}
           </VStack>
         </BottomSheetScrollView>
       </BottomSheetModal>

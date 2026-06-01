@@ -28,6 +28,7 @@ type ActivePeriodDashboardRow = {
   current_balance: number | string | null;
   free_money: number | string | null;
   income_total: number | string | null;
+  opening_balance: number | string | null;
   obligations_paid_total: number | string | null;
   obligations_planned_total: number | string | null;
   obligations_remaining_total: number | string | null;
@@ -103,27 +104,73 @@ function getLastDayOfMonth(year: number, monthIndex: number) {
   return new Date(year, monthIndex + 1, 0).getDate();
 }
 
-function getNextSalaryDate(salaryDayOfMonth: number, fromDate = new Date()) {
+function getSalaryDateInMonth(year: number, monthIndex: number, salaryDayOfMonth: number) {
+  const day = Math.min(salaryDayOfMonth, getLastDayOfMonth(year, monthIndex));
+
+  return new Date(year, monthIndex, day);
+}
+
+function getFirstSalaryDateAfter(date: Date, salaryDayOfMonth: number) {
+  let year = date.getFullYear();
+  let monthIndex = date.getMonth();
+  let candidate = getSalaryDateInMonth(year, monthIndex, salaryDayOfMonth);
+
+  if (candidate <= date) {
+    monthIndex += 1;
+
+    if (monthIndex > 11) {
+      monthIndex = 0;
+      year += 1;
+    }
+
+    candidate = getSalaryDateInMonth(year, monthIndex, salaryDayOfMonth);
+  }
+
+  return candidate;
+}
+
+function getNextSalaryDate(
+  salaryDayOfMonth: number,
+  fromDate = new Date(),
+  periodStartDate?: string
+) {
   const today = new Date(fromDate);
   today.setHours(0, 0, 0, 0);
 
-  const currentMonthSalaryDay = Math.min(
-    salaryDayOfMonth,
-    getLastDayOfMonth(today.getFullYear(), today.getMonth())
-  );
-  let salaryDate = new Date(today.getFullYear(), today.getMonth(), currentMonthSalaryDay);
+  let candidate: Date;
 
-  if (salaryDate <= today) {
-    const nextMonth = today.getMonth() + 1;
-    const nextSalaryDay = Math.min(
-      salaryDayOfMonth,
-      getLastDayOfMonth(today.getFullYear(), nextMonth)
+  if (periodStartDate) {
+    const periodStart = new Date(`${periodStartDate}T00:00:00`);
+    periodStart.setHours(0, 0, 0, 0);
+
+    const periodMonthSalary = getSalaryDateInMonth(
+      periodStart.getFullYear(),
+      periodStart.getMonth(),
+      salaryDayOfMonth
     );
 
-    salaryDate = new Date(today.getFullYear(), nextMonth, nextSalaryDay);
+    if (periodStart <= periodMonthSalary) {
+      candidate = getSalaryDateInMonth(
+        periodStart.getFullYear(),
+        periodStart.getMonth() + 1,
+        salaryDayOfMonth
+      );
+    } else {
+      candidate = getFirstSalaryDateAfter(periodStart, salaryDayOfMonth);
+    }
+  } else {
+    candidate = getFirstSalaryDateAfter(today, salaryDayOfMonth);
   }
 
-  return salaryDate;
+  while (candidate <= today) {
+    candidate = getSalaryDateInMonth(
+      candidate.getFullYear(),
+      candidate.getMonth() + 1,
+      salaryDayOfMonth
+    );
+  }
+
+  return candidate;
 }
 
 function formatSalaryDateLabel(date: Date) {
@@ -133,11 +180,15 @@ function formatSalaryDateLabel(date: Date) {
   }).format(date);
 }
 
-function getDaysUntilNextSalary(salaryDayOfMonth: number, fromDate = new Date()) {
+function getDaysUntilNextSalary(
+  salaryDayOfMonth: number,
+  fromDate = new Date(),
+  periodStartDate?: string
+) {
   const today = new Date(fromDate);
   today.setHours(0, 0, 0, 0);
 
-  const salaryDate = getNextSalaryDate(salaryDayOfMonth, today);
+  const salaryDate = getNextSalaryDate(salaryDayOfMonth, today, periodStartDate);
   const daysUntilNextSalary = Math.max(
     1,
     Math.round((salaryDate.getTime() - today.getTime()) / 86400000)
@@ -155,8 +206,10 @@ function getPeriodDayMetrics(startDate: string, salaryDayOfMonth: number) {
     1,
     Math.floor((today.getTime() - start.getTime()) / 86400000) + 1
   );
-  const daysUntilNextSalary = getDaysUntilNextSalary(salaryDayOfMonth, today);
-  const nextSalaryDateLabel = formatSalaryDateLabel(getNextSalaryDate(salaryDayOfMonth, today));
+  const daysUntilNextSalary = getDaysUntilNextSalary(salaryDayOfMonth, today, startDate);
+  const nextSalaryDateLabel = formatSalaryDateLabel(
+    getNextSalaryDate(salaryDayOfMonth, today, startDate)
+  );
 
   return { daysInPeriod, daysUntilNextSalary, nextSalaryDateLabel };
 }
@@ -213,6 +266,7 @@ function buildEmptyDashboard(
     nickname: profile?.nickname?.trim() || 'Пользователь',
     nextDaysSpendable: 0,
     nextSalaryDateLabel: null,
+    openingBalance: 0,
     obligations: [],
     obligationsPaidTotal: 0,
     obligationsPlannedTotal: 0,
@@ -293,6 +347,7 @@ export async function getHomeDashboard(): Promise<HomeDashboard> {
   const dashboard = dashboardResponse.data;
   const currentBalance = toNumber(dashboard.current_balance);
   const freeMoney = toNumber(dashboard.free_money);
+  const openingBalance = toNumber(dashboard.opening_balance);
   const todayOrdinaryExpensesTotal = toNumber(dashboard.today_ordinary_expenses_total);
   const salaryDayOfMonth = normalizeSalaryDayOfMonth(
     financialSettingsResponse.data?.salary_day_of_month
@@ -320,6 +375,7 @@ export async function getHomeDashboard(): Promise<HomeDashboard> {
     nickname: profileResponse.data?.nickname?.trim() || 'Пользователь',
     nextDaysSpendable,
     nextSalaryDateLabel,
+    openingBalance,
     obligations: ((obligationsResponse.data ?? []) as ObligationStatusRow[]).map(
       mapObligationStatus
     ),

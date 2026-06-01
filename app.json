@@ -13,7 +13,7 @@
     "scheme": "bailyq",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/ios-icon.png",
       "bundleIdentifier": "com.bailyq.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false

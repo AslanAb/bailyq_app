@@ -1,13 +1,20 @@
 import { Tabs, useRouter } from 'expo-router';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthLoadingScreen } from '@/src/components/auth-loading-screen';
 import { useSession } from '@/src/providers/session-provider';
 import Fontisto from '@expo/vector-icons/Fontisto';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+
+const TAB_BAR_CONTENT_HEIGHT = 52;
+
 export default function TabsLayout() {
   const { isLoading, session } = useSession();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const tabBarBottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 12 : 8);
 
   useEffect(() => {
     if (!isLoading && !session) {
@@ -30,9 +37,15 @@ export default function TabsLayout() {
         tabBarActiveTintColor: '#2563eb',
         tabBarInactiveTintColor: '#6b7280',
         tabBarStyle: {
-          height: 64,
-          paddingTop: 8,
-          paddingBottom: 8,
+          height: TAB_BAR_CONTENT_HEIGHT + tabBarBottomInset,
+          paddingTop: 6,
+          paddingBottom: tabBarBottomInset,
+        },
+        tabBarItemStyle: {
+          paddingTop: 2,
+        },
+        tabBarLabelStyle: {
+          marginBottom: 2,
         },
       }}
     >

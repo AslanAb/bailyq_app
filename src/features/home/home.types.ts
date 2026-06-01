@@ -25,6 +25,7 @@ export type HomeDashboard = {
   nickname: string;
   nextDaysSpendable: number;
   nextSalaryDateLabel: string | null;
+  openingBalance: number;
   obligations: HomeObligationStatus[];
   obligationsPaidTotal: number;
   obligationsPlannedTotal: number;
