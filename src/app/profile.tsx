@@ -14,6 +14,7 @@ import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { FormInputField } from '@/src/components/form-input-field';
+import { AvatarFullscreenModal } from '@/src/components/avatar-fullscreen-modal';
 import {
   useRemoveProfileAvatarMutation,
   useUpdateNicknameMutation,
@@ -75,6 +76,7 @@ export default function ProfileScreen() {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [signOutLoading, setSignOutLoading] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
+  const [isAvatarFullscreenVisible, setIsAvatarFullscreenVisible] = useState(false);
   const { data, error, isLoading, refetch, dataUpdatedAt } = useProfileSettingsQuery();
   const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
     await refetch();
@@ -312,20 +314,28 @@ export default function ProfileScreen() {
 
             <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-5">
               <VStack space="lg" className="items-center">
-                <Box className="h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-primary-100">
-                  {avatarUrl ? (
-                    <Image
-                      source={avatarUrl}
-                      contentFit="cover"
-                      contentPosition="center"
-                      style={{ width: '100%', height: '100%' }}
-                    />
-                  ) : (
-                    <Text className="text-2xl font-bold text-primary-700">
-                      {data?.avatarLetter ?? 'A'}
-                    </Text>
-                  )}
-                </Box>
+                <Pressable
+                  onPress={() => {
+                    setIsAvatarFullscreenVisible(true);
+                  }}
+                  accessibilityLabel="Открыть аватар"
+                  className="h-24 w-24 overflow-hidden rounded-full bg-primary-100"
+                >
+                  <Box className="h-full w-full items-center justify-center">
+                    {avatarUrl ? (
+                      <Image
+                        source={avatarUrl}
+                        contentFit="cover"
+                        contentPosition="center"
+                        style={{ width: '100%', height: '100%' }}
+                      />
+                    ) : (
+                      <Text className="text-2xl font-bold text-primary-700">
+                        {data?.avatarLetter ?? 'A'}
+                      </Text>
+                    )}
+                  </Box>
+                </Pressable>
 
                 <VStack space="sm" className="w-full">
                   <Button
@@ -533,6 +543,15 @@ export default function ProfileScreen() {
           </VStack>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <AvatarFullscreenModal
+        avatarLetter={data?.avatarLetter ?? 'A'}
+        avatarUrl={avatarUrl}
+        isVisible={isAvatarFullscreenVisible}
+        onClose={() => {
+          setIsAvatarFullscreenVisible(false);
+        }}
+      />
     </SafeAreaView>
   );
 }

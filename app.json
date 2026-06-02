@@ -30,7 +30,12 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "static"
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/images/icon.png",
+      "name": "Bailyq",
+      "themeColor": "#208AEF",
+      "backgroundColor": "#208AEF"
     },
     "plugins": [
       "expo-router",

@@ -45,7 +45,9 @@ app-example
 
 credentials.json
 credentials/
+keystore.txt
+*.jks
+
+supabase/.temp/
 
 .vercel
-
-keystore.txt

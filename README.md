@@ -1,56 +1,93 @@
-# Welcome to your Expo app 👋
+# Bailyq
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Мобильное приложение для личных финансов на **Expo (React Native) + Supabase**.
 
-## Get started
+Главный вопрос приложения: **сколько можно потратить сегодня**, не залезая в обязательные платежи и не обнулив баланс к зарплате.
 
-1. Install dependencies
+- **Package:** `com.bailyq.app`
+- **Backend:** Supabase (`mcuvozjlvifdhihqwosh`)
+- **Сборки:** EAS Build + EAS Update
+- **Публикация:** Google Play Closed testing (авто-submit при push в `main`)
 
-   ```bash
-   npm install
-   ```
+## Стек
 
-2. Start the app
+- Expo SDK 55, Expo Router, TypeScript
+- Supabase Auth + Postgres + Storage
+- TanStack Query, React Hook Form, NativeWind / Gluestack UI
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Локальный запуск
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+### Веб-версия в браузере
 
-### Other setup steps
+```bash
+npm run web              # dev-сервер (Chrome / Safari на телефоне по IP)
+npm run build:web        # статическая сборка в dist/
+npm run preview:web      # локальный просмотр dist/
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Деплой на **Vercel** уже настроен через `vercel.json`: push в репозиторий → сборка `dist/` → сайт.
 
-## Learn more
+- Приложение: `https://bailyqapp.vercel.app`
+- Политика: `/privacy-policy`
+- Удаление аккаунта: `/account-deletion`
 
-To learn more about developing your project with Expo, look at the following resources:
+В Supabase Dashboard → Authentication → URL Configuration добавьте:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- **Site URL:** `https://bailyqapp.vercel.app`
+- **Redirect URLs:** `https://bailyqapp.vercel.app/**`
 
-## Join the community
+В Vercel → Project Settings → Environment Variables (для Production и Preview):
 
-Join our community of developers creating universal apps.
+- `EXPO_PUBLIC_SUPABASE_URL`
+- `EXPO_PUBLIC_SUPABASE_ANON_KEY`
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Переменные окружения — в `.env` локально (не коммитится). Supabase URL и anon key подключаются в `src/lib/supabase.ts`.
+
+## Структура
+
+```text
+src/app/              — экраны (Expo Router)
+src/features/         — доменная логика (home, profile, income, expenses, …)
+src/components/       — общие UI-компоненты
+src/lib/              — supabase, форматирование, утилиты
+supabase/migrations/  — SQL-миграции
+.eas/workflows/       — CI: build + submit в Closed testing
+account-deletion/     — страница удаления аккаунта (Vercel)
+privacy-policy/       — политика конфиденциальности (Vercel)
+```
+
+## Экраны (реализовано)
+
+| Экран | Описание |
+| --- | --- |
+| Главная | Лимиты «можно сегодня», баланс, движение за ОП, обязательные платежи |
+| Доходы | Источники и категории доходов |
+| Транзакции | История операций |
+| Расходы | Обычные расходы и обязательные платежи (ОП) |
+| Профиль | Никнейм, аватар, день зарплаты, пароль |
+
+## Документация
+
+- [`MOBILE_RELEASE.md`](./MOBILE_RELEASE.md) — сборки, Google Play, подпись, OTA
+- [`supabase_context_for_cursor.md`](./supabase_context_for_cursor.md) — схема БД и бизнес-логика для AI/разработки
+
+## Полезные команды
+
+```bash
+npm run web                         # веб в dev-режиме
+npm run build:web                   # production static export
+npm run build:android:preview       # APK для ручной установки
+npm run build:android:production    # AAB для Google Play
+npm run release:android             # production build + submit
+npm run update:production -- --message "описание"  # OTA без нового билда
+```
+
+## Публичные страницы
+
+- Политика: https://bailyqapp.vercel.app/privacy-policy/
+- Удаление аккаунта: https://bailyqapp.vercel.app/account-deletion/

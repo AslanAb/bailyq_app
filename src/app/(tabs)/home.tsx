@@ -6,34 +6,36 @@ import {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
 
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { AvatarFullscreenModal } from '@/src/components/avatar-fullscreen-modal';
+import { WebDateInput } from '@/src/components/web-date-input';
+import { useHomeDashboardQuery } from '@/src/features/home/home.queries';
 import {
   HomeDashboard,
   HomeObligationStatus,
   ObligationStatus,
 } from '@/src/features/home/home.types';
-import { useHomeDashboardQuery } from '@/src/features/home/home.queries';
-import {
-  formatReportingPeriodStartLabel,
-  formatReportingPeriodTitleFromDate,
-} from '@/src/features/reporting-period/reporting-period.repository';
 import {
   useStartReportingPeriodMutation,
   useUpdateActiveReportingPeriodStartDateMutation,
 } from '@/src/features/reporting-period/reporting-period.mutations';
+import {
+  formatReportingPeriodStartLabel,
+  formatReportingPeriodTitleFromDate,
+} from '@/src/features/reporting-period/reporting-period.repository';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
-import { formatCurrency } from '@/src/lib/formatters';
 import { getAvatarPublicUrl } from '@/src/lib/avatar-url';
+import { formatCurrency } from '@/src/lib/formatters';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 
 function toIsoDate(date: Date) {
@@ -57,6 +59,8 @@ const OBLIGATION_STATUS_COLORS: Record<ObligationStatus, { background: string; t
   paid: { background: '#dcfce7', text: '#166534' },
   overpaid: { background: '#fee2e2', text: '#b91c1c' },
 };
+
+const OBLIGATION_VISIBLE_COUNT = 3;
 
 type PeriodSheetMode = 'edit' | 'start';
 
@@ -184,12 +188,17 @@ function MetricCardSkeleton() {
 function MainAnalyticsSkeleton() {
   return (
     <Box className="rounded-3xl bg-primary-500 px-5 py-6">
-      <VStack space="sm">
-        <Box className="h-4 w-28 rounded-full bg-background-0/25" />
-        <Box className="h-11 w-28 rounded-full bg-background-0/25" />
-        <Box className="h-4 w-44 rounded-full bg-background-0/25" />
-        <Box className="h-4 w-56 rounded-full bg-background-0/25" />
-      </VStack>
+      <Box className="flex-row justify-between gap-6">
+        <VStack space="sm" className="flex-1">
+          <Box className="h-4 w-28 rounded-full bg-background-0/25" />
+          <Box className="h-9 w-24 rounded-full bg-background-0/25" />
+        </VStack>
+
+        <VStack space="sm" className="flex-1 items-end">
+          <Box className="h-4 w-20 rounded-full bg-background-0/25" />
+          <Box className="h-9 w-24 rounded-full bg-background-0/25" />
+        </VStack>
+      </Box>
     </Box>
   );
 }
@@ -264,33 +273,48 @@ function AnalyticsSectionSkeleton() {
 }
 
 function AnalyticsSection({ data }: { data: HomeDashboard }) {
+  const [areAllObligationsVisible, setAreAllObligationsVisible] = useState(false);
   const unpaidObligations = data.obligations.filter(
     (item) => item.status === 'unpaid' || item.status === 'partial'
   ).length;
+  const totalExpenses = data.ordinaryExpensesTotal + data.obligationsPaidTotal;
+  const salaryDaysSubtitle = data.daysUntilNextSalary
+    ? `${data.daysUntilNextSalary} дн. до ${data.nextSalaryDateLabel ?? `${data.salaryDayOfMonth} числа`}`
+    : undefined;
+  const visibleObligations = areAllObligationsVisible
+    ? data.obligations
+    : data.obligations.slice(0, OBLIGATION_VISIBLE_COUNT);
+  const hiddenObligationsCount = Math.max(0, data.obligations.length - OBLIGATION_VISIBLE_COUNT);
 
   return (
     <VStack space="md">
       <Box className="rounded-3xl bg-primary-500 px-5 py-6">
-        <VStack space="sm">
-          <Text className="text-sm text-primary-100">Можно сегодня</Text>
-          <Heading size="3xl" className="text-typography-0">
-            {formatCurrency(data.todaySpendable)}
-          </Heading>
-          <Text className="text-sm text-primary-100">
-            В следующие дни: {formatCurrency(data.nextDaysSpendable)} в день
-          </Text>
-          <Text className="text-sm text-primary-100">
-            Свободно {formatCurrency(data.freeMoney)} до зарплаты
-            {data.daysUntilNextSalary
-              ? ` · ${data.daysUntilNextSalary} дн. до ${data.nextSalaryDateLabel ?? `${data.salaryDayOfMonth} числа`}`
-              : ''}
-          </Text>
-        </VStack>
+        <Box className="flex-row justify-between gap-6">
+          <VStack space="sm" className="flex-1">
+            <Text className="text-sm text-primary-100">Можно сегодня</Text>
+            <Heading size="2xl" className="text-typography-0">
+              {formatCurrency(data.todaySpendable)}
+            </Heading>
+          </VStack>
+
+          <VStack space="sm" className="flex-1 items-end">
+            <Text className="text-sm text-primary-100">В след. дни</Text>
+            <Heading size="2xl" className="text-typography-0">
+              {formatCurrency(data.nextDaysSpendable)}
+            </Heading>
+          </VStack>
+        </Box>
       </Box>
 
       <Box className="flex-row gap-3">
         <MetricCard
-          title="Баланс сейчас"
+          title="Свободные деньги"
+          value={formatCurrency(data.freeMoney)}
+          subtitle={salaryDaysSubtitle ?? 'После обязательных платежей'}
+          accent="success"
+        />
+        <MetricCard
+          title="Баланс"
           value={formatCurrency(data.currentBalance)}
           subtitle={
             data.openingBalance
@@ -299,12 +323,6 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
                 ? `${data.daysInPeriod} дн. в периоде`
                 : undefined
           }
-        />
-        <MetricCard
-          title="Свободные деньги"
-          value={formatCurrency(data.freeMoney)}
-          subtitle="После обязательных платежей"
-          accent="success"
         />
       </Box>
 
@@ -321,21 +339,22 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
               accent="success"
             />
             <MetricCard
-              title="Обычные расходы"
-              value={`-${formatCurrency(data.ordinaryExpensesTotal)}`}
+              title="Общие расходы"
+              value={`-${formatCurrency(totalExpenses)}`}
               accent="error"
             />
           </Box>
 
           <Box className="flex-row gap-3">
             <MetricCard
-              title="ОП оплачено"
-              value={formatCurrency(data.obligationsPaidTotal)}
+              title="Обычные расходы"
+              value={`-${formatCurrency(data.ordinaryExpensesTotal)}`}
+              accent="error"
             />
             <MetricCard
-              title="ОП осталось"
-              value={formatCurrency(data.obligationsRemainingTotal)}
-              subtitle={`из ${formatCurrency(data.obligationsPlannedTotal)}`}
+              title="ОП"
+              value={formatCurrency(data.obligationsPaidTotal)}
+              subtitle={`Осталось ${formatCurrency(data.obligationsRemainingTotal)} из ${formatCurrency(data.obligationsPlannedTotal)}`}
             />
           </Box>
         </VStack>
@@ -356,9 +375,26 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
             </VStack>
           </Box>
 
-          {data.obligations.map((item) => (
+          {visibleObligations.map((item) => (
             <ObligationAnalyticsRow key={item.id} item={item} />
           ))}
+
+          {hiddenObligationsCount > 0 ? (
+            <Button
+              size="md"
+              variant="outline"
+              action="primary"
+              onPress={() => {
+                setAreAllObligationsVisible((current) => !current);
+              }}
+            >
+              <ButtonText>
+                {areAllObligationsVisible
+                  ? 'Свернуть список'
+                  : `Показать ещё ${hiddenObligationsCount}`}
+              </ButtonText>
+            </Button>
+          ) : null}
         </VStack>
       ) : (
         <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
@@ -382,6 +418,7 @@ export default function HomeScreen() {
   const [selectedStartDate, setSelectedStartDate] = useState(new Date());
   const [isAndroidDatePickerVisible, setIsAndroidDatePickerVisible] = useState(false);
   const [periodSheetMode, setPeriodSheetMode] = useState<PeriodSheetMode>('start');
+  const [isAvatarFullscreenVisible, setIsAvatarFullscreenVisible] = useState(false);
   const selectedPeriodTitle = useMemo(
     () => formatReportingPeriodTitleFromDate(selectedStartDate),
     [selectedStartDate]
@@ -535,20 +572,28 @@ export default function HomeScreen() {
               <Box className="rounded-3xl bg-primary-500 px-5 py-5">
                 <Box className="flex-row items-center justify-between">
                   <Box className="flex-row items-center">
-                    <Box className="mr-4 h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-background-0">
-                      {avatarUrl ? (
-                        <Image
-                          source={avatarUrl}
-                          contentFit="cover"
-                          contentPosition="center"
-                          style={{ width: '100%', height: '100%' }}
-                        />
-                      ) : (
-                        <Text className="text-lg font-bold text-primary-600">
-                          {data?.avatarLetter ?? 'A'}
-                        </Text>
-                      )}
-                    </Box>
+                    <Pressable
+                      onPress={() => {
+                        setIsAvatarFullscreenVisible(true);
+                      }}
+                      accessibilityLabel="Открыть аватар"
+                      className="mr-4 h-14 w-14 overflow-hidden rounded-full bg-background-0"
+                    >
+                      <Box className="h-full w-full items-center justify-center">
+                        {avatarUrl ? (
+                          <Image
+                            source={avatarUrl}
+                            contentFit="cover"
+                            contentPosition="center"
+                            style={{ width: '100%', height: '100%' }}
+                          />
+                        ) : (
+                          <Text className="text-lg font-bold text-primary-600">
+                            {data?.avatarLetter ?? 'A'}
+                          </Text>
+                        )}
+                      </Box>
+                    </Pressable>
 
                     <VStack space="xs">
                       <Text className="text-sm text-typography-100">Добро пожаловать</Text>
@@ -681,6 +726,12 @@ export default function HomeScreen() {
                   locale="ru-RU"
                 />
               </Box>
+            ) : Platform.OS === 'web' ? (
+              <WebDateInput
+                value={selectedStartDate}
+                maximumDate={new Date()}
+                onChange={setSelectedStartDate}
+              />
             ) : (
               <>
                 <Pressable
@@ -723,7 +774,7 @@ export default function HomeScreen() {
             >
               <ButtonText>
                 {startReportingPeriodMutation.isPending ||
-                updateActiveReportingPeriodStartDateMutation.isPending
+                  updateActiveReportingPeriodStartDateMutation.isPending
                   ? 'Сохраняем...'
                   : isEditingActivePeriod
                     ? 'Сохранить дату периода'
@@ -739,6 +790,15 @@ export default function HomeScreen() {
           </VStack>
         </BottomSheetScrollView>
       </BottomSheetModal>
+
+      <AvatarFullscreenModal
+        avatarLetter={data?.avatarLetter ?? 'A'}
+        avatarUrl={avatarUrl}
+        isVisible={isAvatarFullscreenVisible}
+        onClose={() => {
+          setIsAvatarFullscreenVisible(false);
+        }}
+      />
     </SafeAreaView>
   );
 }

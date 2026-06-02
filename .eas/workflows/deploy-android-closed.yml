@@ -1,4 +1,4 @@
-name: Deploy Android Internal
+name: Deploy Android Closed Testing
 
 on:
   push:
@@ -14,7 +14,7 @@ jobs:
       profile: production
 
   submit_android:
-    name: Submit to Google Play internal
+    name: Submit to Google Play closed testing
     needs:
       - build_android
     type: submit

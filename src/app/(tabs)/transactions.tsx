@@ -46,6 +46,7 @@ import {
 } from '@/src/features/transactions/transactions.mutations';
 import { useTransactionsOverviewQuery } from '@/src/features/transactions/transactions.queries';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
+import { WebDateInput } from '@/src/components/web-date-input';
 import { TransactionItem, TransactionType } from '@/src/features/transactions/transactions.types';
 import { formatCurrency } from '@/src/lib/formatters';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
@@ -1037,6 +1038,12 @@ export default function TransactionsScreen() {
                     locale="ru-RU"
                   />
                 </Box>
+              ) : Platform.OS === 'web' ? (
+                <WebDateInput
+                  value={selectedDate}
+                  maximumDate={new Date()}
+                  onChange={setSelectedDate}
+                />
               ) : (
                 <>
                   <Pressable
