@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,6 +9,10 @@ import { Button, ButtonText } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import {
+  TransactionEditSheet,
+  type TransactionEditSheetRef,
+} from '@/src/components/transaction-edit-sheet';
 import { useIncomeOverviewQuery } from '@/src/features/income/income.queries';
 import { useActiveReportingPeriodQuery } from '@/src/features/reporting-period/reporting-period.queries';
 import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
@@ -65,6 +69,7 @@ function PeriodStartSkeleton() {
 export default function IncomeScreen() {
   const { data, error, isLoading, refetch } = useIncomeOverviewQuery();
   const { data: activePeriod, refetch: refetchActivePeriod } = useActiveReportingPeriodQuery();
+  const editSheetRef = useRef<TransactionEditSheetRef>(null);
   const [currentPage, setCurrentPage] = useState(0);
   const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
     await Promise.all([refetch(), refetchActivePeriod()]);
@@ -157,15 +162,37 @@ export default function IncomeScreen() {
                     key={item.id}
                     className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4"
                   >
-                    <VStack space="xs">
-                      <Text className="text-base text-typography-900">{item.title}</Text>
-                      <Heading size="lg" className="text-typography-900">
-                        {formatCurrency(item.amount)}
-                      </Heading>
-                      <Text className="text-sm text-typography-500">
-                        Дата получения: {formatIncomeDate(item.receivedDate)}
-                      </Text>
-                    </VStack>
+                    <Box className="flex-row items-start">
+                      <VStack space="xs" className="flex-1">
+                        <Text className="text-base text-typography-900">{item.title}</Text>
+                        <Heading size="lg" className="text-typography-900">
+                          {formatCurrency(item.amount)}
+                        </Heading>
+                        {item.comment ? (
+                          <Text className="text-sm text-typography-500">{item.comment}</Text>
+                        ) : null}
+                        <Text className="text-sm text-typography-500">
+                          Дата получения: {formatIncomeDate(item.receivedDate)}
+                        </Text>
+                      </VStack>
+                      <Pressable
+                        onPress={() =>
+                          editSheetRef.current?.open({
+                            id: item.id,
+                            type: 'income',
+                            amount: item.amount,
+                            categoryId: item.categoryId,
+                            obligationId: null,
+                            comment: item.comment,
+                            receivedDate: item.receivedDate,
+                          })
+                        }
+                        className="ml-2 h-10 w-10 items-center justify-center rounded-full bg-background-100"
+                        accessibilityLabel="Редактировать доход"
+                      >
+                        <Feather name="edit-2" size={18} color="#111827" />
+                      </Pressable>
+                    </Box>
                   </Box>
                 ))}
 
@@ -205,7 +232,7 @@ export default function IncomeScreen() {
               <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
                 <Text className="text-sm text-typography-500">
                   {activePeriod
-                    ? 'Доходов в текущем отчётном периоде пока нет. Добавьте доход на странице «Транзакции».'
+                    ? 'Доходов в текущем отчётном периоде пока нет. Добавьте доход на вкладке «Операция».'
                     : 'Отчётный период не начат. Начните его, чтобы записывать доходы.'}
                 </Text>
               </Box>
@@ -213,6 +240,8 @@ export default function IncomeScreen() {
           </VStack>
         </VStack>
       </ScrollView>
+
+      <TransactionEditSheet ref={editSheetRef} />
     </SafeAreaView>
   );
 }

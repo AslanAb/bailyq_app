@@ -56,7 +56,7 @@ export default function LoginScreen() {
         text1: 'Успешный вход',
         text2: 'Открываем приложение.',
       });
-      router.replace('/home');
+      router.replace('/transactions');
     } finally {
       setLoading(false);
     }

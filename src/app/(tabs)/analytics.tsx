@@ -1,0 +1,151 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, RefreshControl, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Box } from '@/components/ui/box';
+import { Heading } from '@/components/ui/heading';
+import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
+import {
+  CumulativeBalanceChart,
+  DailyExpensesChart,
+  ObligationsChart,
+  WhereMoneyWentChart,
+} from '@/src/features/analytics/components/analytics-charts';
+import { PeriodSelector } from '@/src/features/analytics/components/analytics-ui';
+import {
+  usePeriodAnalyticsQuery,
+  useReportingPeriodsQuery,
+} from '@/src/features/analytics/analytics.queries';
+import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
+import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
+
+function AnalyticsSkeleton() {
+  return (
+    <VStack space="md">
+      <Box className="h-72 rounded-3xl bg-background-100" />
+      <Box className="h-72 rounded-3xl bg-background-100" />
+      <Box className="h-48 rounded-3xl bg-background-100" />
+    </VStack>
+  );
+}
+
+export default function AnalyticsScreen() {
+  const {
+    data: periods,
+    error: periodsError,
+    isLoading: isPeriodsLoading,
+    refetch: refetchPeriods,
+  } = useReportingPeriodsQuery();
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedPeriodId && periods?.length) {
+      setSelectedPeriodId(periods[0].id);
+    }
+  }, [periods, selectedPeriodId]);
+
+  const {
+    data: analytics,
+    error: analyticsError,
+    isLoading: isAnalyticsLoading,
+    refetch: refetchAnalytics,
+  } = usePeriodAnalyticsQuery(selectedPeriodId);
+
+  const selectedPeriod = useMemo(
+    () => periods?.find((item) => item.id === selectedPeriodId) ?? null,
+    [periods, selectedPeriodId]
+  );
+
+  const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
+    await Promise.all([refetchPeriods(), refetchAnalytics()]);
+  });
+
+  useEffect(() => {
+    const error = periodsError ?? analyticsError;
+
+    if (error) {
+      Alert.alert('Ошибка', error.message);
+    }
+  }, [analyticsError, periodsError]);
+
+  const isLoading = isPeriodsLoading || (selectedPeriodId && isAnalyticsLoading);
+
+  return (
+    <SafeAreaView className="flex-1 bg-background-0">
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: 24,
+          paddingTop: 24,
+          paddingBottom: 32,
+        }}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => {
+              void onRefresh();
+            }}
+            tintColor="#2563eb"
+            colors={['#2563eb']}
+            progressViewOffset={12}
+          />
+        }
+        showsVerticalScrollIndicator={false}
+      >
+        <VStack space="lg">
+          <VStack space="xs">
+            <Heading size="2xl" className="text-typography-900">
+              Аналитика
+            </Heading>
+            {selectedPeriod ? (
+              <Text className="text-sm text-typography-500">
+                {selectedPeriod.status === 'active' ? 'Текущий отчётный период' : selectedPeriod.title}
+                {' · '}с {formatReportingPeriodStartLabel(selectedPeriod.startDate)}
+                {selectedPeriod.endDate
+                  ? ` по ${formatReportingPeriodStartLabel(selectedPeriod.endDate)}`
+                  : ''}
+              </Text>
+            ) : (
+              <Text className="text-sm text-typography-500">
+                Анализ доходов и расходов по отчётным периодам
+              </Text>
+            )}
+          </VStack>
+
+          {periods?.length ? (
+            <PeriodSelector
+              periods={periods}
+              selectedPeriodId={selectedPeriodId}
+              onSelect={setSelectedPeriodId}
+            />
+          ) : null}
+
+          {isLoading ? (
+            <AnalyticsSkeleton />
+          ) : !periods?.length ? (
+            <Box className="rounded-3xl border border-dashed border-outline-300 bg-background-50 px-5 py-6">
+              <Text className="text-center text-sm text-typography-500">
+                Отчётных периодов пока нет. Начните первый период на главной странице, чтобы
+                появилась аналитика.
+              </Text>
+            </Box>
+          ) : analytics ? (
+            <VStack space="lg">
+              <WhereMoneyWentChart items={analytics.whereMoneyWent} />
+              <DailyExpensesChart series={analytics.dailySeries} />
+              <CumulativeBalanceChart series={analytics.cumulativeSeries} />
+              <ObligationsChart obligations={analytics.obligations} />
+            </VStack>
+          ) : (
+            <Box className="rounded-3xl border border-dashed border-outline-300 bg-background-50 px-5 py-6">
+              <Text className="text-center text-sm text-typography-500">
+                Не удалось загрузить аналитику для выбранного периода.
+              </Text>
+            </Box>
+          )}
+        </VStack>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

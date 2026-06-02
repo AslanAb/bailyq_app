@@ -311,6 +311,7 @@ export async function getExpensesOverview(): Promise<ExpensesOverview> {
   const expenses = expenseTransactions.map((item) => ({
     amount: item.amount,
     categoryId: item.categoryId,
+    comment: item.comment,
     id: item.id,
     obligationId: item.obligationId,
     obligationName: item.obligationName,

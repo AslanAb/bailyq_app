@@ -91,7 +91,7 @@ export default function ResetPasswordScreen() {
         text1: 'Готово',
         text2: 'Пароль обновлен. Теперь можно войти в приложение.',
       });
-      router.replace('/home');
+      router.replace('/transactions');
     } finally {
       setPasswordLoading(false);
     }

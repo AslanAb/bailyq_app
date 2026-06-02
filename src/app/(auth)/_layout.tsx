@@ -10,7 +10,7 @@ export default function AuthLayout() {
 
   useEffect(() => {
     if (session) {
-      router.replace('/home');
+      router.replace('/transactions');
     }
   }, [router, session]);
 

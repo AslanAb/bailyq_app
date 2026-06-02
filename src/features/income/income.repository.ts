@@ -83,6 +83,7 @@ export async function getIncomeOverview(): Promise<IncomeOverview> {
       id: item.id,
       amount: item.amount,
       categoryId: item.categoryId,
+      comment: item.comment,
       periodId: item.periodId,
       receivedDate: item.receivedDate,
       title: item.title,

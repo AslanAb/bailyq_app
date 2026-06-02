@@ -4,21 +4,9 @@ import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, processLock } from '@supabase/supabase-js';
 
-const rawSupabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+import { resolveSupabaseAnonKey, resolveSupabaseUrl } from '@/src/lib/supabase-env';
 
-if (!rawSupabaseUrl) {
-  throw new Error('EXPO_PUBLIC_SUPABASE_URL is missing');
-}
-
-if (!supabaseAnonKey) {
-  throw new Error('EXPO_PUBLIC_SUPABASE_ANON_KEY is missing');
-}
-
-// Accept either the project root URL or an accidentally pasted REST endpoint.
-const supabaseUrl = rawSupabaseUrl.replace(/\/rest\/v1\/?$/, '');
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+export const supabase = createClient(resolveSupabaseUrl(), resolveSupabaseAnonKey(), {
   auth: {
     ...(Platform.OS !== 'web' ? { storage: AsyncStorage } : {}),
     autoRefreshToken: true,

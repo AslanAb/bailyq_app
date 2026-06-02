@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { analyticsQueryKeys } from '@/src/features/analytics/analytics.queries';
 import { expensesQueryKeys } from '@/src/features/expenses/expenses.queries';
 import { HomeDashboard } from '@/src/features/home/home.types';
 import { homeQueryKeys } from '@/src/features/home/home.queries';
@@ -22,6 +23,9 @@ async function invalidateReportingPeriodDependentQueries(queryClient: ReturnType
     queryClient.invalidateQueries({ queryKey: expensesQueryKeys.overview }),
     queryClient.invalidateQueries({ queryKey: incomeQueryKeys.overview }),
     queryClient.invalidateQueries({ queryKey: transactionsQueryKeys.overview }),
+    queryClient.invalidateQueries({ queryKey: analyticsQueryKeys.periods }),
+    queryClient.invalidateQueries({ queryKey: analyticsQueryKeys.comparison }),
+    queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'analytics-period' }),
   ]);
 }
 

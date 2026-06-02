@@ -2,6 +2,7 @@ export type IncomeTransaction = {
   id: string;
   amount: number;
   categoryId: string | null;
+  comment: string | null;
   periodId: string | null;
   receivedDate: string | null;
   title: string;

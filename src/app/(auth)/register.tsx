@@ -58,7 +58,7 @@ export default function RegisterScreen() {
       }
 
       if (data.session) {
-        router.replace('/home');
+        router.replace('/transactions');
         return;
       }
 

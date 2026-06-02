@@ -22,6 +22,10 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { FormInputField } from '@/src/components/form-input-field';
 import {
+  TransactionEditSheet,
+  type TransactionEditSheetRef,
+} from '@/src/components/transaction-edit-sheet';
+import {
   getExpenseEntityBackgroundColor,
   getExpenseEntityColor,
   resolveObligationTypeIcon,
@@ -183,6 +187,7 @@ export default function ExpensesScreen() {
   const obligationSheetRef = useRef<BottomSheetModal>(null);
   const amountsSheetRef = useRef<BottomSheetModal>(null);
   const typeSheetRef = useRef<BottomSheetModal>(null);
+  const transactionEditSheetRef = useRef<TransactionEditSheetRef>(null);
   const obligationSheetSnapPoints = useMemo(() => ['78%'], []);
   const amountsSheetSnapPoints = useMemo(() => ['92%'], []);
   const typeSheetSnapPoints = useMemo(() => ['65%'], []);
@@ -648,20 +653,42 @@ export default function ExpensesScreen() {
                       key={item.id}
                       className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4"
                     >
-                      <VStack space="xs">
-                        <Text className="flex-1 text-base text-typography-900">{item.title}</Text>
-                        <Heading size="lg" className="text-typography-900">
-                          {formatCurrency(item.amount)}
-                        </Heading>
-                        {item.obligationName ? (
+                      <Box className="flex-row items-start">
+                        <VStack space="xs" className="flex-1">
+                          <Text className="flex-1 text-base text-typography-900">{item.title}</Text>
+                          <Heading size="lg" className="text-typography-900">
+                            {formatCurrency(item.amount)}
+                          </Heading>
+                          {item.obligationName ? (
+                            <Text className="text-sm text-typography-500">
+                              Обязательный платёж: {item.obligationName}
+                            </Text>
+                          ) : null}
+                          {item.comment ? (
+                            <Text className="text-sm text-typography-500">{item.comment}</Text>
+                          ) : null}
                           <Text className="text-sm text-typography-500">
-                            Обязательный платёж: {item.obligationName}
+                            Дата: {formatExpenseDate(item.receivedDate)}
                           </Text>
-                        ) : null}
-                        <Text className="text-sm text-typography-500">
-                          Дата: {formatExpenseDate(item.receivedDate)}
-                        </Text>
-                      </VStack>
+                        </VStack>
+                        <Pressable
+                          onPress={() =>
+                            transactionEditSheetRef.current?.open({
+                              id: item.id,
+                              type: 'expense',
+                              amount: item.amount,
+                              categoryId: item.categoryId,
+                              obligationId: item.obligationId,
+                              comment: item.comment,
+                              receivedDate: item.receivedDate,
+                            })
+                          }
+                          className="ml-2 h-10 w-10 items-center justify-center rounded-full bg-background-100"
+                          accessibilityLabel="Редактировать расход"
+                        >
+                          <Feather name="edit-2" size={18} color="#111827" />
+                        </Pressable>
+                      </Box>
                     </Box>
                   ))}
 
@@ -703,7 +730,7 @@ export default function ExpensesScreen() {
                 <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
                   <Text className="text-sm text-typography-500">
                     {activePeriod
-                      ? 'Расходных операций в текущем отчётном периоде пока нет. Добавьте расход на странице «Транзакции».'
+                      ? 'Расходных операций в текущем отчётном периоде пока нет. Добавьте расход на вкладке «Операция».'
                     : 'Отчётный период не начат. Начните его, чтобы записывать расходы.'}
                   </Text>
                 </Box>
@@ -975,6 +1002,7 @@ export default function ExpensesScreen() {
         </BottomSheetScrollView>
       </BottomSheetModal>
 
+      <TransactionEditSheet ref={transactionEditSheetRef} />
     </SafeAreaView>
   );
 }

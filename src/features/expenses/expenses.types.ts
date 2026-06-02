@@ -13,6 +13,7 @@ export type ExpenseCategory = {
 export type ExpenseTransaction = {
   amount: number;
   categoryId: string | null;
+  comment: string | null;
   id: string;
   obligationId: string | null;
   obligationName: string | null;

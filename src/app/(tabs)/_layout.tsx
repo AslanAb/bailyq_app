@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthLoadingScreen } from '@/src/components/auth-loading-screen';
 import { useSession } from '@/src/providers/session-provider';
-import Fontisto from '@expo/vector-icons/Fontisto';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+import Fontisto from '@expo/vector-icons/Fontisto';
 
 const TAB_BAR_CONTENT_HEIGHT = 52;
 
@@ -32,6 +32,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      initialRouteName="transactions"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: '#2563eb',
@@ -76,6 +77,16 @@ export default function TabsLayout() {
           tabBarLabel: 'Транзакции',
           tabBarIcon: ({ color, size }) => (
             <FontAwesome6 name="money-bill-transfer" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="analytics"
+        options={{
+          title: 'Аналитика',
+          tabBarLabel: 'Аналитика',
+          tabBarIcon: ({ color, size }) => (
+            <FontAwesome6 name="chart-pie" size={size} color={color} />
           ),
         }}
       />
