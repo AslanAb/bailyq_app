@@ -7,7 +7,8 @@ import {
   PeriodDashboard,
   PeriodInsight,
   TopTransactionItem,
-  WhereMoneyWentItem,
+  ExpenseDonutItem,
+  ExpensePeriodComparisonItem,
 } from '@/src/features/analytics/analytics.types';
 import { TransactionItem } from '@/src/features/transactions/transactions.types';
 import { normalizeSalaryDayOfMonth } from '@/src/features/profile/profile.constants';
@@ -231,22 +232,118 @@ export function buildObligationTypeBreakdown(
     .sort((left, right) => right.amount - left.amount);
 }
 
-export function buildWhereMoneyWent(
-  dashboard: PeriodDashboard,
-  categoryExpenses: CategoryBreakdownItem[]
-): WhereMoneyWentItem[] {
-  const totalOutflow = dashboard.ordinaryExpensesTotal;
+type GroupedExpenseAmount = {
+  amount: number;
+  color: string;
+  icon: string | null;
+  isObligation: boolean;
+  title: string;
+};
 
-  if (totalOutflow <= 0 || !categoryExpenses.length) {
-    return [];
-  }
+function groupExpenseAmounts(transactions: TransactionItem[]) {
+  const grouped = new Map<string, GroupedExpenseAmount>();
+  let colorIndex = 0;
 
-  return categoryExpenses.map((item) => ({
-    title: item.title,
-    amount: item.amount,
-    color: item.color,
-    percentage: Math.round((item.amount / totalOutflow) * 1000) / 10,
-  }));
+  transactions
+    .filter((item) => item.type === 'expense')
+    .forEach((item) => {
+      let key: string;
+      let title: string;
+      let color: string;
+      let icon: string | null = null;
+      let isObligation = false;
+
+      if (item.obligationId) {
+        key = `obligation:${item.obligationId}`;
+        title = item.obligationName || item.title;
+        color = getColor(colorIndex++);
+        isObligation = true;
+      } else if (item.categoryId) {
+        key = `category:${item.categoryId}`;
+        title = item.title;
+        color = getColor(colorIndex++, item.categoryColor);
+        icon = item.categoryIcon;
+      } else {
+        key = `other:${item.title}`;
+        title = item.title;
+        color = getColor(colorIndex++);
+      }
+
+      const existing = grouped.get(key);
+
+      if (existing) {
+        existing.amount += item.amount;
+        return;
+      }
+
+      grouped.set(key, {
+        amount: item.amount,
+        color,
+        icon,
+        isObligation,
+        title,
+      });
+    });
+
+  return grouped;
+}
+
+export function buildExpenseDonutBreakdown(
+  transactions: TransactionItem[],
+  totalExpenses: number
+): ExpenseDonutItem[] {
+  const grouped = groupExpenseAmounts(transactions);
+
+  const total =
+    totalExpenses > 0
+      ? totalExpenses
+      : Array.from(grouped.values()).reduce((sum, item) => sum + item.amount, 0);
+
+  return Array.from(grouped.entries())
+    .map(([id, item]) => ({
+      id,
+      amount: item.amount,
+      color: item.color,
+      icon: item.icon,
+      isObligation: item.isObligation,
+      title: item.title,
+      percentage: total > 0 ? Math.round((item.amount / total) * 1000) / 10 : 0,
+    }))
+    .sort((left, right) => right.amount - left.amount);
+}
+
+export function buildExpensePeriodComparison(
+  currentTransactions: TransactionItem[],
+  previousTransactions: TransactionItem[]
+): ExpensePeriodComparisonItem[] {
+  const currentGrouped = groupExpenseAmounts(currentTransactions);
+  const previousGrouped = groupExpenseAmounts(previousTransactions);
+  const allKeys = new Set([...currentGrouped.keys(), ...previousGrouped.keys()]);
+
+  return Array.from(allKeys)
+    .map((id) => {
+      const current = currentGrouped.get(id);
+      const previous = previousGrouped.get(id);
+      const currentAmount = current?.amount ?? 0;
+      const previousAmount = previous?.amount ?? 0;
+
+      return {
+        id,
+        title: current?.title ?? previous?.title ?? 'Без названия',
+        color: current?.color ?? previous?.color ?? CHART_PALETTE[0],
+        icon: current?.icon ?? previous?.icon ?? null,
+        isObligation: current?.isObligation ?? previous?.isObligation ?? false,
+        currentAmount,
+        previousAmount,
+        maxAmount: Math.max(currentAmount, previousAmount, 1),
+      };
+    })
+    .filter((item) => item.currentAmount > 0 || item.previousAmount > 0)
+    .sort(
+      (left, right) =>
+        Math.max(right.currentAmount, right.previousAmount) -
+        Math.max(left.currentAmount, left.previousAmount)
+    );
 }
 
 export function buildDailySeries(

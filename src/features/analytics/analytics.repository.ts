@@ -1,5 +1,6 @@
 import {
   AnalyticsObligationRow,
+  ExpensePeriodComparisonResult,
   PeriodAnalytics,
   PeriodComparisonRow,
   PeriodDashboard,
@@ -10,10 +11,11 @@ import {
   buildCategoryIncomes,
   buildCumulativeSeries,
   buildDailySeries,
+  buildExpenseDonutBreakdown,
+  buildExpensePeriodComparison,
   buildObligationTypeBreakdown,
   buildPeriodInsights,
   buildTopTransactions,
-  buildWhereMoneyWent,
   getDaysInPeriod,
   getOrdinaryVsObligation,
   getSavingsRate,
@@ -297,20 +299,49 @@ async function getTransactionsForPeriod(periodId: string): Promise<TransactionIt
   return (data ?? []).map(mapTransactionRow);
 }
 
+function getPeriodDisplayTitle(period: ReportingPeriodListItem) {
+  return period.status === 'active' ? 'Текущий ОП' : period.title;
+}
+
+export async function getExpensePeriodComparison(
+  basePeriodId: string,
+  comparePeriodId: string
+): Promise<ExpensePeriodComparisonResult> {
+  if (basePeriodId === comparePeriodId) {
+    return {
+      basePeriodTitle: null,
+      comparePeriodTitle: null,
+      items: [],
+    };
+  }
+
+  const [baseTransactions, compareTransactions, periods] = await Promise.all([
+    getTransactionsForPeriod(basePeriodId),
+    getTransactionsForPeriod(comparePeriodId),
+    listReportingPeriods(24),
+  ]);
+
+  const basePeriod = periods.find((item) => item.id === basePeriodId) ?? null;
+  const comparePeriod = periods.find((item) => item.id === comparePeriodId) ?? null;
+
+  return {
+    basePeriodTitle: basePeriod ? getPeriodDisplayTitle(basePeriod) : null,
+    comparePeriodTitle: comparePeriod ? getPeriodDisplayTitle(comparePeriod) : null,
+    items: buildExpensePeriodComparison(compareTransactions, baseTransactions),
+  };
+}
+
 export async function getPeriodAnalytics(periodId: string): Promise<PeriodAnalytics | null> {
   const user = await getCurrentUser();
-  const [dashboard, transactions, obligations, comparison, financialSettingsResponse] =
-    await Promise.all([
-      getPeriodDashboard(periodId),
-      getTransactionsForPeriod(periodId),
-      getPeriodObligations(periodId),
-      getPeriodsComparison(12),
-      supabase
-        .from('financial_settings')
-        .select('salary_day_of_month')
-        .eq('user_id', user.id)
-        .maybeSingle<{ salary_day_of_month: number | null }>(),
-    ]);
+  const [dashboard, comparison, financialSettingsResponse] = await Promise.all([
+    getPeriodDashboard(periodId),
+    getPeriodsComparison(12),
+    supabase
+      .from('financial_settings')
+      .select('salary_day_of_month')
+      .eq('user_id', user.id)
+      .maybeSingle<{ salary_day_of_month: number | null }>(),
+  ]);
 
   if (financialSettingsResponse.error) {
     throw financialSettingsResponse.error;
@@ -320,6 +351,14 @@ export async function getPeriodAnalytics(periodId: string): Promise<PeriodAnalyt
     return null;
   }
 
+  const currentIndex = comparison.findIndex((item) => item.id === periodId);
+  const previousComparison = currentIndex >= 0 ? comparison[currentIndex + 1] ?? null : null;
+
+  const [transactions, obligations] = await Promise.all([
+    getTransactionsForPeriod(periodId),
+    getPeriodObligations(periodId),
+  ]);
+
   const salaryDayOfMonth = normalizeSalaryDayOfMonth(
     financialSettingsResponse.data?.salary_day_of_month
   );
@@ -328,10 +367,8 @@ export async function getPeriodAnalytics(periodId: string): Promise<PeriodAnalyt
   const dailySeries = buildDailySeries(transactions, dashboard, salaryDayOfMonth);
   const cumulativeSeries = buildCumulativeSeries(dailySeries, dashboard.openingBalance);
   const obligationExpensesTotal = dashboard.obligationsPaidTotal;
-  const whereMoneyWent = buildWhereMoneyWent(dashboard, categoryExpenses);
+  const expenseDonutBreakdown = buildExpenseDonutBreakdown(transactions, dashboard.totalExpenses);
   const currentComparison = comparison.find((item) => item.id === periodId) ?? null;
-  const currentIndex = comparison.findIndex((item) => item.id === periodId);
-  const previousComparison = currentIndex >= 0 ? comparison[currentIndex + 1] ?? null : null;
 
   return {
     dashboard,
@@ -343,7 +380,7 @@ export async function getPeriodAnalytics(periodId: string): Promise<PeriodAnalyt
     cumulativeSeries,
     obligationExpensesTotal,
     obligationTypeBreakdown: buildObligationTypeBreakdown(transactions, obligations),
-    whereMoneyWent,
+    expenseDonutBreakdown,
     topExpenses: buildTopTransactions(transactions, 'expense'),
     topIncomes: buildTopTransactions(transactions, 'income'),
     averageDailyExpense: dashboard.ordinaryExpensesTotal / getDaysInPeriod(dashboard, salaryDayOfMonth),

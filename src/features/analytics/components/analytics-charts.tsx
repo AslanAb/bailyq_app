@@ -1,17 +1,303 @@
+import Feather from '@expo/vector-icons/Feather';
 import { Dimensions, ScrollView } from 'react-native';
-import { LineChart } from 'react-native-gifted-charts';
+import { LineChart, PieChart } from 'react-native-gifted-charts';
 
 import { Box } from '@/components/ui/box';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { AnalyticsObligationRow, DailySeriesPoint, WhereMoneyWentItem } from '@/src/features/analytics/analytics.types';
+import {
+  AnalyticsObligationRow,
+  DailySeriesPoint,
+  ExpenseDonutItem,
+  ExpensePeriodComparisonItem,
+  ReportingPeriodListItem,
+} from '@/src/features/analytics/analytics.types';
 import { OBLIGATION_COLOR } from '@/src/features/analytics/analytics.utils';
-import { ChartSection } from '@/src/features/analytics/components/analytics-ui';
+import { ChartSection, LabeledPeriodSelector } from '@/src/features/analytics/components/analytics-ui';
+import {
+  defaultObligationTypeIcon,
+  resolveExpenseCategoryIcon,
+} from '@/src/features/expenses/expenses-category-ui';
 import { formatCurrency } from '@/src/lib/formatters';
 
 const VIEWPORT_WIDTH = Dimensions.get('window').width - 88;
 const POINT_SPACING = 28;
 const Y_AXIS_WIDTH = 46;
+const DONUT_RADIUS = 118;
+const DONUT_INNER_RADIUS = 82;
+const PREVIOUS_PERIOD_BAR_COLOR = '#94a3b8';
+const CURRENT_PERIOD_BAR_COLOR = '#dc2626';
+
+function resolveExpenseItemIcon(item: { color: string; icon: string | null; isObligation: boolean }) {
+  if (item.isObligation) {
+    return defaultObligationTypeIcon;
+  }
+
+  return resolveExpenseCategoryIcon({
+    color: item.color,
+    icon: item.icon,
+  });
+}
+
+function resolveDonutItemIcon(item: ExpenseDonutItem) {
+  return resolveExpenseItemIcon(item);
+}
+
+function ComparisonAmountBar({
+  amount,
+  color,
+  label,
+  maxAmount,
+}: {
+  amount: number;
+  color: string;
+  label: string;
+  maxAmount: number;
+}) {
+  const widthPercent =
+    maxAmount > 0 ? Math.max((amount / maxAmount) * 100, amount > 0 ? 6 : 0) : 0;
+
+  return (
+    <Box>
+      <Box className="mb-1 flex-row items-center justify-between">
+        <Text className="text-xs text-typography-500">{label}</Text>
+        <Text className="text-xs font-medium text-typography-900">{formatCurrency(amount)}</Text>
+      </Box>
+      <Box className="h-2.5 overflow-hidden rounded-full bg-background-100">
+        <Box
+          className="h-full rounded-full"
+          style={{
+            width: `${Math.min(widthPercent, 100)}%`,
+            backgroundColor: color,
+          }}
+        />
+      </Box>
+    </Box>
+  );
+}
+
+export function ExpensePeriodComparisonChart({
+  basePeriodId,
+  comparePeriodId,
+  comparePeriodTitle,
+  basePeriodTitle,
+  isLoading,
+  items,
+  onBasePeriodSelect,
+  onComparePeriodSelect,
+  periods,
+}: {
+  basePeriodId: string | null;
+  comparePeriodId: string | null;
+  comparePeriodTitle?: string | null;
+  basePeriodTitle?: string | null;
+  isLoading?: boolean;
+  items?: ExpensePeriodComparisonItem[];
+  onBasePeriodSelect: (periodId: string) => void;
+  onComparePeriodSelect: (periodId: string) => void;
+  periods: ReportingPeriodListItem[];
+}) {
+  const safeItems = items ?? [];
+  const baseLabel = basePeriodTitle ?? 'Первый период';
+  const compareLabel = comparePeriodTitle ?? 'Второй период';
+  const periodsAreSame = !!basePeriodId && !!comparePeriodId && basePeriodId === comparePeriodId;
+
+  return (
+    <ChartSection
+      title="Сравнение периодов"
+      subtitle="Выберите два отчётных периода для сравнения расходов"
+    >
+      <VStack space="md">
+        <LabeledPeriodSelector
+          label="Первый период (серый)"
+          onSelect={onBasePeriodSelect}
+          periods={periods}
+          selectedPeriodId={basePeriodId}
+          selectedBackgroundColor="#f1f5f9"
+          selectedBorderColor="#64748b"
+          selectedTextColor="#334155"
+        />
+        <LabeledPeriodSelector
+          label="Второй период (красный)"
+          onSelect={onComparePeriodSelect}
+          periods={periods}
+          selectedPeriodId={comparePeriodId}
+          selectedBackgroundColor="#fee2e2"
+          selectedBorderColor="#dc2626"
+          selectedTextColor="#b91c1c"
+        />
+
+        {isLoading ? (
+          <Text className="text-sm text-typography-500">Загружаем сравнение...</Text>
+        ) : periodsAreSame ? (
+          <EmptyChartState message="Выберите два разных отчётных периода." />
+        ) : !basePeriodId || !comparePeriodId ? (
+          <EmptyChartState message="Выберите оба периода для сравнения." />
+        ) : !safeItems.length ? (
+          <EmptyChartState message="Нет расходов для сравнения между выбранными периодами." />
+        ) : (
+          <>
+            <Box className="flex-row flex-wrap gap-4">
+              <Box className="flex-row items-center">
+                <Box
+                  className="mr-2 h-3 w-3 rounded-full"
+                  style={{ backgroundColor: PREVIOUS_PERIOD_BAR_COLOR }}
+                />
+                <Text className="text-xs text-typography-500">{baseLabel}</Text>
+              </Box>
+              <Box className="flex-row items-center">
+                <Box
+                  className="mr-2 h-3 w-3 rounded-full"
+                  style={{ backgroundColor: CURRENT_PERIOD_BAR_COLOR }}
+                />
+                <Text className="text-xs text-typography-500">{compareLabel}</Text>
+              </Box>
+            </Box>
+
+            <VStack space="sm">
+              {safeItems.map((item) => {
+                const iconName = resolveExpenseItemIcon(item);
+                const diff = item.currentAmount - item.previousAmount;
+                const diffColor =
+                  diff > 0 ? '#dc2626' : diff < 0 ? '#16a34a' : '#6b7280';
+
+                return (
+                  <Box
+                    key={item.id}
+                    className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-3"
+                  >
+                    <Box className="mb-3 flex-row items-center">
+                      <Box
+                        className="mr-3 h-10 w-10 items-center justify-center rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      >
+                        <Feather name={iconName} size={16} color="#ffffff" />
+                      </Box>
+                      <VStack space="xs" className="flex-1">
+                        <Text className="text-sm font-medium text-typography-900">{item.title}</Text>
+                        <Text className="text-xs text-typography-500">
+                          {item.isObligation ? 'Обязательный платёж' : 'Категория'}
+                        </Text>
+                      </VStack>
+                      {diff !== 0 ? (
+                        <Text className="text-xs font-medium" style={{ color: diffColor }}>
+                          {diff > 0 ? '+' : '−'}
+                          {formatCurrency(Math.abs(diff))}
+                        </Text>
+                      ) : null}
+                    </Box>
+
+                    <VStack space="sm">
+                      <ComparisonAmountBar
+                        amount={item.previousAmount}
+                        color={PREVIOUS_PERIOD_BAR_COLOR}
+                        label={baseLabel}
+                        maxAmount={item.maxAmount}
+                      />
+                      <ComparisonAmountBar
+                        amount={item.currentAmount}
+                        color={item.isObligation ? OBLIGATION_COLOR : CURRENT_PERIOD_BAR_COLOR}
+                        label={compareLabel}
+                        maxAmount={item.maxAmount}
+                      />
+                    </VStack>
+                  </Box>
+                );
+              })}
+            </VStack>
+          </>
+        )}
+      </VStack>
+    </ChartSection>
+  );
+}
+
+export function ExpenseDonutChart({
+  items,
+  totalExpenses,
+}: {
+  items?: ExpenseDonutItem[];
+  totalExpenses?: number;
+}) {
+  const safeItems = items ?? [];
+  const safeTotal = totalExpenses ?? 0;
+
+  if (!safeItems.length || safeTotal <= 0) {
+    return (
+      <ChartSection
+        title="Структура расходов"
+        subtitle="Обязательные и обычные расходы за отчётный период"
+      >
+        <EmptyChartState message="Расходов в этом периоде пока нет." />
+      </ChartSection>
+    );
+  }
+
+  const pieData = safeItems.map((item) => ({
+    value: item.amount,
+    color: item.color,
+  }));
+
+  return (
+    <ChartSection
+      title="Структура расходов"
+      subtitle="Обязательные и обычные расходы за отчётный период"
+    >
+      <VStack space="md">
+        <Box className="items-center py-2">
+          <PieChart
+            data={pieData}
+            donut
+            radius={DONUT_RADIUS}
+            innerRadius={DONUT_INNER_RADIUS}
+            innerCircleColor="#ffffff"
+            strokeColor="#ffffff"
+            strokeWidth={3}
+            showText={false}
+            showValuesAsLabels={false}
+            centerLabelComponent={() => (
+              <VStack space="xs" className="items-center px-3">
+                <Text className="text-center text-xs text-typography-500">Всего расходов</Text>
+                <Text className="text-center text-xl font-semibold text-typography-900">
+                  {formatCurrency(safeTotal)}
+                </Text>
+              </VStack>
+            )}
+          />
+        </Box>
+
+        <VStack space="sm">
+          {safeItems.map((item) => {
+            const iconName = resolveDonutItemIcon(item);
+
+            return (
+              <Box
+                key={item.id}
+                className="flex-row items-center rounded-2xl border border-outline-200 bg-background-50 px-4 py-3"
+              >
+                <Box
+                  className="mr-3 h-11 w-11 items-center justify-center rounded-full"
+                  style={{ backgroundColor: item.color }}
+                >
+                  <Feather name={iconName} size={18} color="#ffffff" />
+                </Box>
+
+                <Text className="flex-1 pr-3 text-sm text-typography-900">{item.title}</Text>
+
+                <VStack space="xs" className="items-end">
+                  <Text className="text-base font-semibold text-typography-900">
+                    {item.percentage}%
+                  </Text>
+                  <Text className="text-sm text-error-600">{formatCurrency(item.amount)}</Text>
+                </VStack>
+              </Box>
+            );
+          })}
+        </VStack>
+      </VStack>
+    </ChartSection>
+  );
+}
 
 function EmptyChartState({ message }: { message: string }) {
   return (
@@ -107,42 +393,6 @@ export function CumulativeBalanceChart({ series }: { series: DailySeriesPoint[] 
       subtitle="Все дни отчётного периода до следующего ОП"
     >
       <PeriodLineChart color="#2563eb" data={data} maxValue={maxValue + range * 0.1} />
-    </ChartSection>
-  );
-}
-
-export function WhereMoneyWentChart({ items }: { items: WhereMoneyWentItem[] }) {
-  if (!items.length) {
-    return (
-      <ChartSection title="Куда ушли деньги" subtitle="Все обычные расходы по категориям, без обязательных платежей">
-        <EmptyChartState message="Расходов в этом периоде пока нет." />
-      </ChartSection>
-    );
-  }
-
-  return (
-    <ChartSection title="Куда ушли деньги" subtitle="Все обычные расходы по категориям, без обязательных платежей">
-      <VStack space="sm">
-        {items.map((item) => (
-          <Box key={item.title}>
-            <Box className="mb-1 flex-row items-center justify-between">
-              <Text className="flex-1 pr-3 text-sm text-typography-900">{item.title}</Text>
-              <Text className="text-sm font-medium text-typography-900">
-                {formatCurrency(item.amount)} · {item.percentage}%
-              </Text>
-            </Box>
-            <Box className="h-3 overflow-hidden rounded-full bg-background-100">
-              <Box
-                className="h-full rounded-full"
-                style={{
-                  width: `${Math.min(item.percentage, 100)}%`,
-                  backgroundColor: item.color,
-                }}
-              />
-            </Box>
-          </Box>
-        ))}
-      </VStack>
     </ChartSection>
   );
 }

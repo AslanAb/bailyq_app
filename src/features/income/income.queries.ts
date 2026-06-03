@@ -4,14 +4,15 @@ import { getIncomeOverview, getIncomeSettings } from '@/src/features/income/inco
 import { IncomeOverview, IncomeSettings } from '@/src/features/income/income.types';
 
 export const incomeQueryKeys = {
-  overview: ['income-overview'] as const,
+  overview: (periodId?: string) => ['income-overview', periodId ?? 'active'] as const,
+  overviewRoot: ['income-overview'] as const,
   settings: ['income-settings'] as const,
 };
 
-export function useIncomeOverviewQuery() {
+export function useIncomeOverviewQuery(periodId?: string) {
   return useQuery<IncomeOverview>({
-    queryKey: incomeQueryKeys.overview,
-    queryFn: getIncomeOverview,
+    queryKey: incomeQueryKeys.overview(periodId),
+    queryFn: () => getIncomeOverview(periodId),
     staleTime: 1000 * 60 * 2,
   });
 }

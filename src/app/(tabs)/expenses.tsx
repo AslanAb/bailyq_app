@@ -46,6 +46,8 @@ import {
   useExpensesOverviewQuery,
   useObligationPeriodPlansQuery,
 } from '@/src/features/expenses/expenses.queries';
+import { PeriodSelector } from '@/src/features/analytics/components/analytics-ui';
+import { useReportingPeriodsQuery } from '@/src/features/analytics/analytics.queries';
 import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
 import { useActiveReportingPeriodQuery } from '@/src/features/reporting-period/reporting-period.queries';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
@@ -177,7 +179,16 @@ function ExpenseCardSkeleton() {
 }
 
 export default function ExpensesScreen() {
-  const { data, error, isLoading, refetch } = useExpensesOverviewQuery();
+  const {
+    data: periods,
+    error: periodsError,
+    isLoading: isPeriodsLoading,
+    refetch: refetchPeriods,
+  } = useReportingPeriodsQuery();
+  const [selectedExpensesPeriodId, setSelectedExpensesPeriodId] = useState<string | null>(null);
+  const { data, error, isLoading, refetch } = useExpensesOverviewQuery(
+    selectedExpensesPeriodId ?? undefined
+  );
   const { data: activePeriod, refetch: refetchActivePeriod } = useActiveReportingPeriodQuery();
   const createExpenseTransactionMutation = useCreateExpenseTransactionMutation();
   const archiveObligationMutation = useArchiveObligationMutation();
@@ -200,7 +211,7 @@ export default function ExpensesScreen() {
   const { data: periodPlans, isLoading: isPeriodPlansLoading } =
     useObligationPeriodPlansQuery(planningObligationId);
   const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
-    await Promise.all([refetch(), refetchActivePeriod()]);
+    await Promise.all([refetch(), refetchActivePeriod(), refetchPeriods()]);
   });
   const {
     control,
@@ -234,6 +245,24 @@ export default function ExpensesScreen() {
     safeExpensesPage * EXPENSES_PAGE_SIZE + EXPENSES_PAGE_SIZE
   );
   const showExpensesPagination = expenses.length > EXPENSES_PAGE_SIZE;
+  const selectedExpensesPeriod = useMemo(
+    () => periods?.find((item) => item.id === selectedExpensesPeriodId) ?? null,
+    [periods, selectedExpensesPeriodId]
+  );
+  const isExpensesSectionLoading = isLoading || isPeriodsLoading;
+
+  useEffect(() => {
+    if (!periods?.length || selectedExpensesPeriodId) {
+      return;
+    }
+
+    const active = periods.find((item) => item.status === 'active');
+    setSelectedExpensesPeriodId(active?.id ?? periods[0].id);
+  }, [periods, selectedExpensesPeriodId]);
+
+  useEffect(() => {
+    setCurrentExpensesPage(0);
+  }, [selectedExpensesPeriodId]);
 
   useEffect(() => {
     if (currentExpensesPage > expensesTotalPages - 1) {
@@ -242,10 +271,12 @@ export default function ExpensesScreen() {
   }, [currentExpensesPage, expensesTotalPages]);
 
   useEffect(() => {
-    if (error && !isNoDataError(error)) {
-      Alert.alert('Ошибка', error.message);
+    const queryError = error ?? periodsError;
+
+    if (queryError && !isNoDataError(queryError)) {
+      Alert.alert('Ошибка', queryError.message);
     }
-  }, [error]);
+  }, [error, periodsError]);
 
   useEffect(() => {
     if (createObligationMutation.error) {
@@ -335,10 +366,12 @@ export default function ExpensesScreen() {
   }, []);
 
   const buildPeriodPlanEntries = useCallback(() => {
-    return (periodPlans ?? []).map((period) => ({
-      amount: parseAmountInput(periodAmountDrafts[period.periodId] ?? ''),
-      periodId: period.periodId,
-    }));
+    return (periodPlans ?? [])
+      .filter((period) => period.isCurrent)
+      .map((period) => ({
+        amount: parseAmountInput(periodAmountDrafts[period.periodId] ?? ''),
+        periodId: period.periodId,
+      }));
   }, [periodAmountDrafts, periodPlans]);
 
   const openCreateObligationSheet = useCallback(() => {
@@ -568,7 +601,7 @@ export default function ExpensesScreen() {
                               {obligationType?.name || 'Тип не указан'}
                             </Text>
                             {item.currentPeriodAmount !== null ? (
-                              <Text className="text-sm font-medium text-typography-900">
+                              <Text className="text-sm font-medium text-error-600">
                                 В текущем периоде: {formatCurrency(item.currentPeriodAmount)}
                               </Text>
                             ) : (
@@ -636,16 +669,43 @@ export default function ExpensesScreen() {
             </VStack>
 
             <VStack space="md">
-              <Heading size="lg" className="text-typography-900">
-                Расходные операции
-              </Heading>
+              <VStack space="xs">
+                <Heading size="lg" className="text-typography-900">
+                  Расходные операции
+                </Heading>
+                {selectedExpensesPeriod ? (
+                  <Text className="text-sm text-typography-500">
+                    {selectedExpensesPeriod.status === 'active'
+                      ? 'Текущий отчётный период'
+                      : selectedExpensesPeriod.title}
+                    {' · '}с {formatReportingPeriodStartLabel(selectedExpensesPeriod.startDate)}
+                    {selectedExpensesPeriod.endDate
+                      ? ` по ${formatReportingPeriodStartLabel(selectedExpensesPeriod.endDate)}`
+                      : ''}
+                  </Text>
+                ) : null}
+              </VStack>
 
-              {isLoading ? (
+              {periods?.length ? (
+                <PeriodSelector
+                  periods={periods}
+                  selectedPeriodId={selectedExpensesPeriodId}
+                  onSelect={setSelectedExpensesPeriodId}
+                />
+              ) : null}
+
+              {isExpensesSectionLoading ? (
                 <>
                   <ExpenseCardSkeleton />
                   <ExpenseCardSkeleton />
                   <ExpenseCardSkeleton />
                 </>
+              ) : !periods?.length ? (
+                <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
+                  <Text className="text-sm text-typography-500">
+                    Отчётных периодов пока нет. Начните первый период на главной странице.
+                  </Text>
+                </Box>
               ) : expenses.length ? (
                 <>
                   {visibleExpenses.map((item) => (
@@ -656,7 +716,7 @@ export default function ExpensesScreen() {
                       <Box className="flex-row items-start">
                         <VStack space="xs" className="flex-1">
                           <Text className="flex-1 text-base text-typography-900">{item.title}</Text>
-                          <Heading size="lg" className="text-typography-900">
+                          <Heading size="lg" className="text-error-600">
                             {formatCurrency(item.amount)}
                           </Heading>
                           {item.obligationName ? (
@@ -729,9 +789,9 @@ export default function ExpensesScreen() {
               ) : (
                 <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
                   <Text className="text-sm text-typography-500">
-                    {activePeriod
+                    {selectedExpensesPeriod?.status === 'active'
                       ? 'Расходных операций в текущем отчётном периоде пока нет. Добавьте расход на вкладке «Операция».'
-                    : 'Отчётный период не начат. Начните его, чтобы записывать расходы.'}
+                      : 'Расходных операций в выбранном отчётном периоде нет.'}
                   </Text>
                 </Box>
               )}
@@ -911,7 +971,7 @@ export default function ExpensesScreen() {
                     <Box className="flex-row items-center justify-between">
                       <Text className="text-base text-typography-900">{period.title}</Text>
                       <Text className="text-xs text-typography-500">
-                        {period.isCurrent ? 'Текущий период' : 'Закрытый период'}
+                        {period.isCurrent ? 'Текущий период' : 'Предыдущий период'}
                       </Text>
                     </Box>
                     <Text className="text-xs text-typography-500">
@@ -920,7 +980,7 @@ export default function ExpensesScreen() {
                         ? ` по ${formatReportingPeriodStartLabel(period.endDate)}`
                         : ''}
                     </Text>
-                    <Input size="lg" variant="outline">
+                    <Input size="lg" variant="outline" isDisabled={!period.isCurrent}>
                       <InputField
                         value={periodAmountDrafts[period.periodId] ?? ''}
                         onChangeText={(value) => {
@@ -932,6 +992,7 @@ export default function ExpensesScreen() {
                         placeholder="0"
                         keyboardType="numeric"
                         returnKeyType="done"
+                        editable={period.isCurrent}
                       />
                     </Input>
                   </VStack>

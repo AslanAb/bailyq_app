@@ -3,6 +3,7 @@ import { Pressable, ScrollView } from 'react-native';
 
 import { Box } from '@/components/ui/box';
 import { Text } from '@/components/ui/text';
+import { VStack } from '@/components/ui/vstack';
 import { ReportingPeriodListItem } from '@/src/features/analytics/analytics.types';
 import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
 
@@ -10,10 +11,16 @@ export function PeriodSelector({
   onSelect,
   periods,
   selectedPeriodId,
+  selectedBackgroundColor = '#dbeafe',
+  selectedBorderColor = '#2563eb',
+  selectedTextColor = '#1d4ed8',
 }: {
   onSelect: (periodId: string) => void;
   periods: ReportingPeriodListItem[];
   selectedPeriodId: string | null;
+  selectedBackgroundColor?: string;
+  selectedBorderColor?: string;
+  selectedTextColor?: string;
 }) {
   return (
     <ScrollView
@@ -31,13 +38,13 @@ export function PeriodSelector({
             onPress={() => onSelect(period.id)}
             className="rounded-2xl border px-4 py-3"
             style={{
-              borderColor: isSelected ? '#2563eb' : '#e5e7eb',
-              backgroundColor: isSelected ? '#dbeafe' : '#ffffff',
+              borderColor: isSelected ? selectedBorderColor : '#e5e7eb',
+              backgroundColor: isSelected ? selectedBackgroundColor : '#ffffff',
             }}
           >
             <Text
               className="text-sm font-medium"
-              style={{ color: isSelected ? '#1d4ed8' : '#111827' }}
+              style={{ color: isSelected ? selectedTextColor : '#111827' }}
             >
               {isActive ? 'Текущий ОП' : period.title}
             </Text>
@@ -48,6 +55,38 @@ export function PeriodSelector({
         );
       })}
     </ScrollView>
+  );
+}
+
+export function LabeledPeriodSelector({
+  label,
+  onSelect,
+  periods,
+  selectedPeriodId,
+  selectedBackgroundColor,
+  selectedBorderColor,
+  selectedTextColor,
+}: {
+  label: string;
+  onSelect: (periodId: string) => void;
+  periods: ReportingPeriodListItem[];
+  selectedPeriodId: string | null;
+  selectedBackgroundColor?: string;
+  selectedBorderColor?: string;
+  selectedTextColor?: string;
+}) {
+  return (
+    <VStack space="xs">
+      <Text className="text-xs font-medium text-typography-500">{label}</Text>
+      <PeriodSelector
+        onSelect={onSelect}
+        periods={periods}
+        selectedPeriodId={selectedPeriodId}
+        selectedBackgroundColor={selectedBackgroundColor}
+        selectedBorderColor={selectedBorderColor}
+        selectedTextColor={selectedTextColor}
+      />
+    </VStack>
   );
 }
 

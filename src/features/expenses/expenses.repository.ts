@@ -276,11 +276,11 @@ async function getCurrentUser() {
   return user;
 }
 
-export async function getExpensesOverview(): Promise<ExpensesOverview> {
+export async function getExpensesOverview(periodId?: string): Promise<ExpensesOverview> {
   const user = await getCurrentUser();
 
   const [expenseTransactions, obligationsResponse, obligationTypesResponse] = await Promise.all([
-    getScopedExpenseTransactions(),
+    getScopedExpenseTransactions(periodId),
     supabase
       .from('obligations')
       .select(
@@ -709,21 +709,35 @@ export async function archiveObligation(obligationId: string) {
 export async function getObligationPeriodPlans(obligationId: string): Promise<ObligationPeriodPlan[]> {
   const user = await getCurrentUser();
 
-  const { data: periods, error: periodsError } = await supabase
+  const { data: activePeriod, error: activePeriodError } = await supabase
     .from('reporting_periods')
     .select('id, title, start_date, end_date, status')
     .eq('user_id', user.id)
-    .order('start_date', { ascending: false })
-    .limit(6)
-    .returns<ReportingPeriodRow[]>();
+    .eq('status', 'active')
+    .maybeSingle<ReportingPeriodRow>();
 
-  if (periodsError && !isNoDataError(periodsError.message)) {
-    throw periodsError;
+  if (activePeriodError && !isNoDataError(activePeriodError.message)) {
+    throw activePeriodError;
   }
 
-  const sortedPeriods = [...(periods ?? [])].sort(
-    (left, right) => left.start_date.localeCompare(right.start_date)
-  );
+  if (!activePeriod) {
+    return [];
+  }
+
+  const { data: previousPeriod, error: previousPeriodError } = await supabase
+    .from('reporting_periods')
+    .select('id, title, start_date, end_date, status')
+    .eq('user_id', user.id)
+    .lt('start_date', activePeriod.start_date)
+    .order('start_date', { ascending: false })
+    .limit(1)
+    .maybeSingle<ReportingPeriodRow>();
+
+  if (previousPeriodError && !isNoDataError(previousPeriodError.message)) {
+    throw previousPeriodError;
+  }
+
+  const sortedPeriods = previousPeriod ? [previousPeriod, activePeriod] : [activePeriod];
   const periodIds = sortedPeriods.map((period) => period.id);
   const amountsByPeriodId = new Map<string, number>();
 

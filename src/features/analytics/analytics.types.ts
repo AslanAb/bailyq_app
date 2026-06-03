@@ -58,10 +58,24 @@ export type DailySeriesPoint = {
   label: string;
 };
 
-export type WhereMoneyWentItem = {
+export type ExpenseDonutItem = {
   amount: number;
   color: string;
+  icon: string | null;
+  id: string;
+  isObligation: boolean;
   percentage: number;
+  title: string;
+};
+
+export type ExpensePeriodComparisonItem = {
+  color: string;
+  currentAmount: number;
+  icon: string | null;
+  id: string;
+  isObligation: boolean;
+  maxAmount: number;
+  previousAmount: number;
   title: string;
 };
 
@@ -110,7 +124,13 @@ export type PeriodAnalytics = {
   topExpenses: TopTransactionItem[];
   topIncomes: TopTransactionItem[];
   transactions: TransactionItem[];
-  whereMoneyWent: WhereMoneyWentItem[];
+  expenseDonutBreakdown: ExpenseDonutItem[];
+};
+
+export type ExpensePeriodComparisonResult = {
+  basePeriodTitle: string | null;
+  comparePeriodTitle: string | null;
+  items: ExpensePeriodComparisonItem[];
 };
 
 export type ReportingPeriodListItem = ReportingPeriod;

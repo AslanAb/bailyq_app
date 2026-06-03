@@ -114,8 +114,18 @@ function mapTransactionRow(item: TransactionRow): TransactionItem {
   };
 }
 
-async function fetchScopedTransactions(userId: string, type?: TransactionType) {
-  const activePeriod = await getActiveReportingPeriod();
+async function fetchScopedTransactions(
+  userId: string,
+  type?: TransactionType,
+  periodId?: string
+) {
+  let activePeriod = null as Awaited<ReturnType<typeof getActiveReportingPeriod>>;
+  let resolvedPeriodId = periodId ?? null;
+
+  if (!resolvedPeriodId) {
+    activePeriod = await getActiveReportingPeriod();
+    resolvedPeriodId = activePeriod?.id ?? null;
+  }
 
   let query = supabase.from('transactions').select(transactionSelect).eq('user_id', userId);
 
@@ -123,14 +133,14 @@ async function fetchScopedTransactions(userId: string, type?: TransactionType) {
     query = query.eq('type', type);
   }
 
-  if (activePeriod) {
-    query = query.eq('period_id', activePeriod.id);
-  } else {
+  if (!resolvedPeriodId) {
     return {
       activePeriod: null,
       transactions: [],
     };
   }
+
+  query = query.eq('period_id', resolvedPeriodId);
 
   const { data, error } = await query
     .order('transaction_date', { ascending: false })
@@ -170,16 +180,16 @@ export async function getTransactionsOverview(): Promise<TransactionsOverview> {
   };
 }
 
-export async function getScopedIncomeTransactions() {
+export async function getScopedIncomeTransactions(periodId?: string) {
   const user = await getCurrentUser();
-  const { transactions } = await fetchScopedTransactions(user.id, 'income');
+  const { transactions } = await fetchScopedTransactions(user.id, 'income', periodId);
 
   return transactions;
 }
 
-export async function getScopedExpenseTransactions() {
+export async function getScopedExpenseTransactions(periodId?: string) {
   const user = await getCurrentUser();
-  const { transactions } = await fetchScopedTransactions(user.id, 'expense');
+  const { transactions } = await fetchScopedTransactions(user.id, 'expense', periodId);
 
   return transactions;
 }

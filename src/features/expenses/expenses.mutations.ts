@@ -27,7 +27,7 @@ import { transactionsQueryKeys } from '@/src/features/transactions/transactions.
 
 async function invalidateExpenseQueries(queryClient: ReturnType<typeof useQueryClient>) {
   await Promise.all([
-    queryClient.invalidateQueries({ queryKey: expensesQueryKeys.overview }),
+    queryClient.invalidateQueries({ queryKey: expensesQueryKeys.overviewRoot }),
     queryClient.invalidateQueries({ queryKey: expensesQueryKeys.settings }),
     queryClient.invalidateQueries({ queryKey: expensesQueryKeys.obligationTypes }),
     queryClient.invalidateQueries({ queryKey: homeQueryKeys.dashboard }),

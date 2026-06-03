@@ -75,8 +75,8 @@ async function getCurrentUser() {
   return user;
 }
 
-export async function getIncomeOverview(): Promise<IncomeOverview> {
-  const transactions = await getScopedIncomeTransactions();
+export async function getIncomeOverview(periodId?: string): Promise<IncomeOverview> {
+  const transactions = await getScopedIncomeTransactions(periodId);
 
   return {
     incomes: transactions.map((item) => ({

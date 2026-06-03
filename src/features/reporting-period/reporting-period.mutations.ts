@@ -20,8 +20,8 @@ async function invalidateReportingPeriodDependentQueries(queryClient: ReturnType
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: reportingPeriodQueryKeys.active }),
     queryClient.invalidateQueries({ queryKey: homeQueryKeys.dashboard }),
-    queryClient.invalidateQueries({ queryKey: expensesQueryKeys.overview }),
-    queryClient.invalidateQueries({ queryKey: incomeQueryKeys.overview }),
+    queryClient.invalidateQueries({ queryKey: expensesQueryKeys.overviewRoot }),
+    queryClient.invalidateQueries({ queryKey: incomeQueryKeys.overviewRoot }),
     queryClient.invalidateQueries({ queryKey: transactionsQueryKeys.overview }),
     queryClient.invalidateQueries({ queryKey: analyticsQueryKeys.periods }),
     queryClient.invalidateQueries({ queryKey: analyticsQueryKeys.comparison }),

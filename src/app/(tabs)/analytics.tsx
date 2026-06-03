@@ -7,13 +7,15 @@ import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import {
+  ExpenseDonutChart,
+  ExpensePeriodComparisonChart,
   CumulativeBalanceChart,
   DailyExpensesChart,
   ObligationsChart,
-  WhereMoneyWentChart,
 } from '@/src/features/analytics/components/analytics-charts';
 import { PeriodSelector } from '@/src/features/analytics/components/analytics-ui';
 import {
+  useExpensePeriodComparisonQuery,
   usePeriodAnalyticsQuery,
   useReportingPeriodsQuery,
 } from '@/src/features/analytics/analytics.queries';
@@ -38,11 +40,24 @@ export default function AnalyticsScreen() {
     refetch: refetchPeriods,
   } = useReportingPeriodsQuery();
   const [selectedPeriodId, setSelectedPeriodId] = useState<string | null>(null);
+  const [comparisonBasePeriodId, setComparisonBasePeriodId] = useState<string | null>(null);
+  const [comparisonComparePeriodId, setComparisonComparePeriodId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedPeriodId && periods?.length) {
       setSelectedPeriodId(periods[0].id);
     }
+  }, [periods, selectedPeriodId]);
+
+  useEffect(() => {
+    if (!periods?.length || !selectedPeriodId) {
+      return;
+    }
+
+    const selectedIndex = periods.findIndex((item) => item.id === selectedPeriodId);
+
+    setComparisonComparePeriodId((current) => current ?? selectedPeriodId);
+    setComparisonBasePeriodId((current) => current ?? periods[selectedIndex + 1]?.id ?? null);
   }, [periods, selectedPeriodId]);
 
   const {
@@ -51,6 +66,12 @@ export default function AnalyticsScreen() {
     isLoading: isAnalyticsLoading,
     refetch: refetchAnalytics,
   } = usePeriodAnalyticsQuery(selectedPeriodId);
+  const {
+    data: expensePeriodComparison,
+    error: expenseComparisonError,
+    isLoading: isExpenseComparisonLoading,
+    refetch: refetchExpenseComparison,
+  } = useExpensePeriodComparisonQuery(comparisonBasePeriodId, comparisonComparePeriodId);
 
   const selectedPeriod = useMemo(
     () => periods?.find((item) => item.id === selectedPeriodId) ?? null,
@@ -58,16 +79,16 @@ export default function AnalyticsScreen() {
   );
 
   const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
-    await Promise.all([refetchPeriods(), refetchAnalytics()]);
+    await Promise.all([refetchPeriods(), refetchAnalytics(), refetchExpenseComparison()]);
   });
 
   useEffect(() => {
-    const error = periodsError ?? analyticsError;
+    const error = periodsError ?? analyticsError ?? expenseComparisonError;
 
     if (error) {
       Alert.alert('Ошибка', error.message);
     }
-  }, [analyticsError, periodsError]);
+  }, [analyticsError, expenseComparisonError, periodsError]);
 
   const isLoading = isPeriodsLoading || (selectedPeriodId && isAnalyticsLoading);
 
@@ -132,7 +153,21 @@ export default function AnalyticsScreen() {
             </Box>
           ) : analytics ? (
             <VStack space="lg">
-              <WhereMoneyWentChart items={analytics.whereMoneyWent} />
+              <ExpenseDonutChart
+                items={analytics.expenseDonutBreakdown ?? []}
+                totalExpenses={analytics.dashboard.totalExpenses ?? 0}
+              />
+              <ExpensePeriodComparisonChart
+                periods={periods ?? []}
+                basePeriodId={comparisonBasePeriodId}
+                comparePeriodId={comparisonComparePeriodId}
+                onBasePeriodSelect={setComparisonBasePeriodId}
+                onComparePeriodSelect={setComparisonComparePeriodId}
+                items={expensePeriodComparison?.items}
+                basePeriodTitle={expensePeriodComparison?.basePeriodTitle}
+                comparePeriodTitle={expensePeriodComparison?.comparePeriodTitle}
+                isLoading={isExpenseComparisonLoading}
+              />
               <DailyExpensesChart series={analytics.dailySeries} />
               <CumulativeBalanceChart series={analytics.cumulativeSeries} />
               <ObligationsChart obligations={analytics.obligations} />

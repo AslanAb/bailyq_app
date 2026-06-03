@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,6 +13,8 @@ import {
   TransactionEditSheet,
   type TransactionEditSheetRef,
 } from '@/src/components/transaction-edit-sheet';
+import { useReportingPeriodsQuery } from '@/src/features/analytics/analytics.queries';
+import { PeriodSelector } from '@/src/features/analytics/components/analytics-ui';
 import { useIncomeOverviewQuery } from '@/src/features/income/income.queries';
 import { useActiveReportingPeriodQuery } from '@/src/features/reporting-period/reporting-period.queries';
 import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
@@ -67,12 +69,21 @@ function PeriodStartSkeleton() {
 }
 
 export default function IncomeScreen() {
-  const { data, error, isLoading, refetch } = useIncomeOverviewQuery();
+  const {
+    data: periods,
+    error: periodsError,
+    isLoading: isPeriodsLoading,
+    refetch: refetchPeriods,
+  } = useReportingPeriodsQuery();
+  const [selectedIncomePeriodId, setSelectedIncomePeriodId] = useState<string | null>(null);
+  const { data, error, isLoading, refetch } = useIncomeOverviewQuery(
+    selectedIncomePeriodId ?? undefined
+  );
   const { data: activePeriod, refetch: refetchActivePeriod } = useActiveReportingPeriodQuery();
   const editSheetRef = useRef<TransactionEditSheetRef>(null);
   const [currentPage, setCurrentPage] = useState(0);
   const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
-    await Promise.all([refetch(), refetchActivePeriod()]);
+    await Promise.all([refetch(), refetchActivePeriod(), refetchPeriods()]);
   });
   const incomes = data?.incomes ?? [];
   const totalPages = Math.max(1, Math.ceil(incomes.length / INCOME_PAGE_SIZE));
@@ -82,6 +93,24 @@ export default function IncomeScreen() {
     safePage * INCOME_PAGE_SIZE + INCOME_PAGE_SIZE
   );
   const showPagination = incomes.length > INCOME_PAGE_SIZE;
+  const selectedIncomePeriod = useMemo(
+    () => periods?.find((item) => item.id === selectedIncomePeriodId) ?? null,
+    [periods, selectedIncomePeriodId]
+  );
+  const isIncomesSectionLoading = isLoading || isPeriodsLoading;
+
+  useEffect(() => {
+    if (!periods?.length || selectedIncomePeriodId) {
+      return;
+    }
+
+    const active = periods.find((item) => item.status === 'active');
+    setSelectedIncomePeriodId(active?.id ?? periods[0].id);
+  }, [periods, selectedIncomePeriodId]);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [selectedIncomePeriodId]);
 
   useEffect(() => {
     if (currentPage > totalPages - 1) {
@@ -90,10 +119,12 @@ export default function IncomeScreen() {
   }, [currentPage, totalPages]);
 
   useEffect(() => {
-    if (error && !isNoDataError(error)) {
-      Alert.alert('Ошибка', error.message);
+    const queryError = error ?? periodsError;
+
+    if (queryError && !isNoDataError(queryError)) {
+      Alert.alert('Ошибка', queryError.message);
     }
-  }, [error]);
+  }, [error, periodsError]);
 
   return (
     <SafeAreaView className="flex-1 bg-background-0">
@@ -130,31 +161,53 @@ export default function IncomeScreen() {
                 <Feather name="settings" size={18} color="#111827" />
               </Pressable>
             </Box>
-            {isLoading ? (
+            {isIncomesSectionLoading ? (
               <PeriodStartSkeleton />
             ) : !activePeriod ? (
               <Text className="text-sm text-typography-500">
                 Начните отчётный период, чтобы записывать доходы.
               </Text>
             ) : null}
-            {(activePeriod && !isLoading) ? (
-              <Text className="text-sm text-typography-500">
-                С {formatReportingPeriodStartLabel(activePeriod.startDate)}
-              </Text>
-            ) : null}
           </VStack>
 
           <VStack space="md">
-            <Heading size="lg" className="text-typography-900">
-              Поступления
-            </Heading>
+            <VStack space="xs">
+              <Heading size="lg" className="text-typography-900">
+                Поступления
+              </Heading>
+              {selectedIncomePeriod ? (
+                <Text className="text-sm text-typography-500">
+                  {selectedIncomePeriod.status === 'active'
+                    ? 'Текущий отчётный период'
+                    : selectedIncomePeriod.title}
+                  {' · '}с {formatReportingPeriodStartLabel(selectedIncomePeriod.startDate)}
+                  {selectedIncomePeriod.endDate
+                    ? ` по ${formatReportingPeriodStartLabel(selectedIncomePeriod.endDate)}`
+                    : ''}
+                </Text>
+              ) : null}
+            </VStack>
 
-            {isLoading ? (
+            {periods?.length ? (
+              <PeriodSelector
+                periods={periods}
+                selectedPeriodId={selectedIncomePeriodId}
+                onSelect={setSelectedIncomePeriodId}
+              />
+            ) : null}
+
+            {isIncomesSectionLoading ? (
               <>
                 <IncomeCardSkeleton />
                 <IncomeCardSkeleton />
                 <IncomeCardSkeleton />
               </>
+            ) : !periods?.length ? (
+              <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
+                <Text className="text-sm text-typography-500">
+                  Отчётных периодов пока нет. Начните первый период на главной странице.
+                </Text>
+              </Box>
             ) : incomes.length ? (
               <>
                 {visibleIncomes.map((item) => (
@@ -165,7 +218,7 @@ export default function IncomeScreen() {
                     <Box className="flex-row items-start">
                       <VStack space="xs" className="flex-1">
                         <Text className="text-base text-typography-900">{item.title}</Text>
-                        <Heading size="lg" className="text-typography-900">
+                        <Heading size="lg" className="text-success-600">
                           {formatCurrency(item.amount)}
                         </Heading>
                         {item.comment ? (
@@ -231,9 +284,9 @@ export default function IncomeScreen() {
             ) : (
               <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
                 <Text className="text-sm text-typography-500">
-                  {activePeriod
+                  {selectedIncomePeriod?.status === 'active'
                     ? 'Доходов в текущем отчётном периоде пока нет. Добавьте доход на вкладке «Операция».'
-                    : 'Отчётный период не начат. Начните его, чтобы записывать доходы.'}
+                    : 'Доходов в выбранном отчётном периоде нет.'}
                 </Text>
               </Box>
             )}
