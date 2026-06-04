@@ -18,6 +18,7 @@ import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { AvatarFullscreenModal } from '@/src/components/avatar-fullscreen-modal';
+import { ConfirmDialog } from '@/src/components/confirm-dialog';
 import { WebDateInput } from '@/src/components/web-date-input';
 import { useHomeDashboardQuery } from '@/src/features/home/home.queries';
 import {
@@ -26,6 +27,7 @@ import {
   ObligationStatus,
 } from '@/src/features/home/home.types';
 import {
+  useDeleteActiveReportingPeriodMutation,
   useStartReportingPeriodMutation,
   useUpdateActiveReportingPeriodStartDateMutation,
 } from '@/src/features/reporting-period/reporting-period.mutations';
@@ -413,12 +415,14 @@ export default function HomeScreen() {
   const startReportingPeriodMutation = useStartReportingPeriodMutation();
   const updateActiveReportingPeriodStartDateMutation =
     useUpdateActiveReportingPeriodStartDateMutation();
+  const deleteActiveReportingPeriodMutation = useDeleteActiveReportingPeriodMutation();
   const periodSheetRef = useRef<BottomSheetModal>(null);
   const periodSheetSnapPoints = useMemo(() => ['72%'], []);
   const [selectedStartDate, setSelectedStartDate] = useState(new Date());
   const [isAndroidDatePickerVisible, setIsAndroidDatePickerVisible] = useState(false);
   const [periodSheetMode, setPeriodSheetMode] = useState<PeriodSheetMode>('start');
   const [isAvatarFullscreenVisible, setIsAvatarFullscreenVisible] = useState(false);
+  const [isDeletePeriodConfirmVisible, setIsDeletePeriodConfirmVisible] = useState(false);
   const selectedPeriodTitle = useMemo(
     () => formatReportingPeriodTitleFromDate(selectedStartDate),
     [selectedStartDate]
@@ -440,7 +444,9 @@ export default function HomeScreen() {
 
   useEffect(() => {
     const periodMutationError =
-      startReportingPeriodMutation.error || updateActiveReportingPeriodStartDateMutation.error;
+      startReportingPeriodMutation.error ||
+      updateActiveReportingPeriodStartDateMutation.error ||
+      deleteActiveReportingPeriodMutation.error;
 
     if (periodMutationError) {
       showErrorToast({
@@ -448,7 +454,11 @@ export default function HomeScreen() {
         text2: periodMutationError.message,
       });
     }
-  }, [startReportingPeriodMutation.error, updateActiveReportingPeriodStartDateMutation.error]);
+  }, [
+    deleteActiveReportingPeriodMutation.error,
+    startReportingPeriodMutation.error,
+    updateActiveReportingPeriodStartDateMutation.error,
+  ]);
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -507,6 +517,45 @@ export default function HomeScreen() {
     setIsAndroidDatePickerVisible(true);
   }, []);
 
+  const confirmDeleteActivePeriod = useCallback(async () => {
+    const reactivatedPeriod = await deleteActiveReportingPeriodMutation.mutateAsync();
+    setIsDeletePeriodConfirmVisible(false);
+    periodSheetRef.current?.dismiss();
+
+    showSuccessToast({
+      text1: 'Готово',
+      text2: reactivatedPeriod
+        ? `Активным стал период «${reactivatedPeriod.title}». Транзакции обновлены.`
+        : 'Текущий отчётный период удалён. Транзакции перепривязаны по датам.',
+    });
+  }, [deleteActiveReportingPeriodMutation]);
+
+  const handleDeleteActivePeriod = useCallback(() => {
+    if (!activePeriod) {
+      return;
+    }
+
+    if (Platform.OS === 'web') {
+      setIsDeletePeriodConfirmVisible(true);
+      return;
+    }
+
+    Alert.alert(
+      'Удалить текущий отчётный период?',
+      'Период будет удалён, предыдущий станет активным (если есть), все транзакции перепривяжутся по датам.',
+      [
+        { style: 'cancel', text: 'Отмена' },
+        {
+          style: 'destructive',
+          text: 'Удалить',
+          onPress: () => {
+            void confirmDeleteActivePeriod();
+          },
+        },
+      ]
+    );
+  }, [activePeriod, confirmDeleteActivePeriod]);
+
   const handleSaveReportingPeriod = useCallback(async () => {
     const startDate = toIsoDate(selectedStartDate);
 
@@ -539,6 +588,20 @@ export default function HomeScreen() {
   ]);
 
   return (
+    <>
+    <ConfirmDialog
+      cancelLabel="Отмена"
+      confirmLabel="Удалить период"
+      destructive
+      isConfirming={deleteActiveReportingPeriodMutation.isPending}
+      message="Текущий период будет удалён. Если есть предыдущий — он станет активным. Все транзакции перепривяжутся по датам."
+      title="Удалить текущий отчётный период?"
+      visible={isDeletePeriodConfirmVisible}
+      onCancel={() => setIsDeletePeriodConfirmVisible(false)}
+      onConfirm={() => {
+        void confirmDeleteActivePeriod();
+      }}
+    />
     <SafeAreaView className="flex-1 bg-background-0">
       <ScrollView
         className="flex-1"
@@ -783,9 +846,28 @@ export default function HomeScreen() {
             </Button>
 
             {isEditingActivePeriod ? (
-              <Button size="lg" variant="outline" action="primary" onPress={switchToNewPeriodMode}>
-                <ButtonText>Начать новый отчётный период</ButtonText>
-              </Button>
+              <>
+                <Button size="lg" variant="outline" action="primary" onPress={switchToNewPeriodMode}>
+                  <ButtonText>Начать новый отчётный период</ButtonText>
+                </Button>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  action="negative"
+                  onPress={handleDeleteActivePeriod}
+                  disabled={
+                    deleteActiveReportingPeriodMutation.isPending ||
+                    startReportingPeriodMutation.isPending ||
+                    updateActiveReportingPeriodStartDateMutation.isPending
+                  }
+                >
+                  <ButtonText>
+                    {deleteActiveReportingPeriodMutation.isPending
+                      ? 'Удаляем...'
+                      : 'Удалить текущий период'}
+                  </ButtonText>
+                </Button>
+              </>
             ) : null}
           </VStack>
         </BottomSheetScrollView>
@@ -800,5 +882,6 @@ export default function HomeScreen() {
         }}
       />
     </SafeAreaView>
+    </>
   );
 }

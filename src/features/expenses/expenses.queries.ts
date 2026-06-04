@@ -20,19 +20,24 @@ export const expensesQueryKeys = {
   settings: ['expense-settings'] as const,
 };
 
-export function useExpensesOverviewQuery(periodId?: string) {
+export function useExpensesOverviewQuery(
+  periodId?: string,
+  options?: { enabled?: boolean }
+) {
   return useQuery<ExpensesOverview>({
     queryKey: expensesQueryKeys.overview(periodId),
     queryFn: () => getExpensesOverview(periodId),
     staleTime: 1000 * 60 * 2,
+    enabled: options?.enabled ?? true,
   });
 }
 
-export function useExpenseSettingsQuery() {
+export function useExpenseSettingsQuery(options?: { enabled?: boolean }) {
   return useQuery<ExpenseSettings>({
     queryKey: expensesQueryKeys.settings,
     queryFn: getExpenseSettings,
     staleTime: 1000 * 60,
+    enabled: options?.enabled ?? true,
   });
 }
 

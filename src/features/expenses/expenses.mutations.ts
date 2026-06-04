@@ -1,8 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { expensesQueryKeys } from '@/src/features/expenses/expenses.queries';
-import { homeQueryKeys } from '@/src/features/home/home.queries';
-import { reportingPeriodQueryKeys } from '@/src/features/reporting-period/reporting-period.queries';
 import {
   archiveExpenseCategory,
   archiveObligation,
@@ -22,17 +19,27 @@ import {
   updateObligationType,
   UpdateObligationTypeInput,
 } from '@/src/features/expenses/expenses.repository';
+import {
+  invalidateAfterExpensesChange,
+  type InvalidateAfterExpensesMeta,
+} from '@/src/features/transactions/invalidate-after-transaction';
+import { mutationInvalidateScope } from '@/src/lib/mutation-invalidate-scope';
 
-import { transactionsQueryKeys } from '@/src/features/transactions/transactions.queries';
+function invalidateFromExpensesContext(
+  queryClient: ReturnType<typeof useQueryClient>,
+  extra?: InvalidateAfterExpensesMeta
+) {
+  const expensesPeriodId =
+    extra?.expensesPeriodId !== undefined
+      ? extra.expensesPeriodId
+      : mutationInvalidateScope.expensesPeriodId !== undefined
+        ? mutationInvalidateScope.expensesPeriodId
+        : null;
 
-async function invalidateExpenseQueries(queryClient: ReturnType<typeof useQueryClient>) {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: expensesQueryKeys.overviewRoot }),
-    queryClient.invalidateQueries({ queryKey: expensesQueryKeys.settings }),
-    queryClient.invalidateQueries({ queryKey: expensesQueryKeys.obligationTypes }),
-    queryClient.invalidateQueries({ queryKey: homeQueryKeys.dashboard }),
-    queryClient.invalidateQueries({ queryKey: transactionsQueryKeys.overview }),
-  ]);
+  return invalidateAfterExpensesChange(queryClient, {
+    ...extra,
+    expensesPeriodId,
+  });
 }
 
 export function useCreateExpenseCategoryMutation() {
@@ -40,9 +47,11 @@ export function useCreateExpenseCategoryMutation() {
 
   return useMutation({
     mutationFn: (input: CreateExpenseCategoryInput) => createExpenseCategory(input),
-    onSuccess: async () => {
-      await invalidateExpenseQueries(queryClient);
-    },
+    onSuccess: () =>
+      invalidateFromExpensesContext(queryClient, {
+        expensesPeriodId: null,
+        refreshSettings: true,
+      }),
   });
 }
 
@@ -51,9 +60,11 @@ export function useUpdateExpenseCategoryMutation() {
 
   return useMutation({
     mutationFn: (input: UpdateExpenseCategoryInput) => updateExpenseCategory(input),
-    onSuccess: async () => {
-      await invalidateExpenseQueries(queryClient);
-    },
+    onSuccess: () =>
+      invalidateFromExpensesContext(queryClient, {
+        expensesPeriodId: null,
+        refreshSettings: true,
+      }),
   });
 }
 
@@ -62,9 +73,11 @@ export function useArchiveExpenseCategoryMutation() {
 
   return useMutation({
     mutationFn: (categoryId: string) => archiveExpenseCategory(categoryId),
-    onSuccess: async () => {
-      await invalidateExpenseQueries(queryClient);
-    },
+    onSuccess: () =>
+      invalidateFromExpensesContext(queryClient, {
+        expensesPeriodId: null,
+        refreshSettings: true,
+      }),
   });
 }
 
@@ -73,9 +86,12 @@ export function useCreateObligationTypeMutation() {
 
   return useMutation({
     mutationFn: (input: CreateObligationTypeInput) => createObligationType(input),
-    onSuccess: async () => {
-      await invalidateExpenseQueries(queryClient);
-    },
+    onSuccess: () =>
+      invalidateFromExpensesContext(queryClient, {
+        expensesPeriodId: null,
+        refreshSettings: true,
+        refreshObligationTypes: true,
+      }),
   });
 }
 
@@ -84,9 +100,12 @@ export function useUpdateObligationTypeMutation() {
 
   return useMutation({
     mutationFn: (input: UpdateObligationTypeInput) => updateObligationType(input),
-    onSuccess: async () => {
-      await invalidateExpenseQueries(queryClient);
-    },
+    onSuccess: () =>
+      invalidateFromExpensesContext(queryClient, {
+        expensesPeriodId: null,
+        refreshSettings: true,
+        refreshObligationTypes: true,
+      }),
   });
 }
 
@@ -95,9 +114,12 @@ export function useArchiveObligationTypeMutation() {
 
   return useMutation({
     mutationFn: (typeId: string) => archiveObligationType(typeId),
-    onSuccess: async () => {
-      await invalidateExpenseQueries(queryClient);
-    },
+    onSuccess: () =>
+      invalidateFromExpensesContext(queryClient, {
+        expensesPeriodId: null,
+        refreshSettings: true,
+        refreshObligationTypes: true,
+      }),
   });
 }
 
@@ -106,9 +128,7 @@ export function useCreateObligationMutation() {
 
   return useMutation({
     mutationFn: (input: CreateObligationInput) => createObligation(input),
-    onSuccess: async () => {
-      await invalidateExpenseQueries(queryClient);
-    },
+    onSuccess: () => invalidateFromExpensesContext(queryClient),
   });
 }
 
@@ -117,9 +137,7 @@ export function useUpdateObligationMutation() {
 
   return useMutation({
     mutationFn: (input: UpdateObligationInput) => updateObligation(input),
-    onSuccess: async () => {
-      await invalidateExpenseQueries(queryClient);
-    },
+    onSuccess: () => invalidateFromExpensesContext(queryClient),
   });
 }
 
@@ -128,9 +146,7 @@ export function useArchiveObligationMutation() {
 
   return useMutation({
     mutationFn: (obligationId: string) => archiveObligation(obligationId),
-    onSuccess: async () => {
-      await invalidateExpenseQueries(queryClient);
-    },
+    onSuccess: () => invalidateFromExpensesContext(queryClient),
   });
 }
 
@@ -139,12 +155,9 @@ export function useSaveObligationPeriodPlansMutation() {
 
   return useMutation({
     mutationFn: (input: SaveObligationPeriodPlansInput) => saveObligationPeriodPlans(input),
-    onSuccess: async (_data, variables) => {
-      await invalidateExpenseQueries(queryClient);
-      await queryClient.invalidateQueries({
-        queryKey: expensesQueryKeys.obligationPlans(variables.obligationId),
-      });
-      await queryClient.invalidateQueries({ queryKey: reportingPeriodQueryKeys.active });
-    },
+    onSuccess: (_data, variables) =>
+      invalidateFromExpensesContext(queryClient, {
+        obligationPlanObligationId: variables.obligationId,
+      }),
   });
 }

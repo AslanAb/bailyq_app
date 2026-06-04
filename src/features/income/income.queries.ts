@@ -17,10 +17,11 @@ export function useIncomeOverviewQuery(periodId?: string) {
   });
 }
 
-export function useIncomeSettingsQuery() {
+export function useIncomeSettingsQuery(options?: { enabled?: boolean }) {
   return useQuery<IncomeSettings>({
     queryKey: incomeQueryKeys.settings,
     queryFn: getIncomeSettings,
     staleTime: 1000 * 60,
+    enabled: options?.enabled ?? true,
   });
 }

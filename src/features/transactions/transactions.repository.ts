@@ -1,4 +1,7 @@
-import { getActiveReportingPeriod } from '@/src/features/reporting-period/reporting-period.repository';
+import {
+  getActiveReportingPeriod,
+} from '@/src/features/reporting-period/reporting-period.repository';
+import { ReportingPeriod } from '@/src/features/reporting-period/reporting-period.types';
 import {
   CreateExpenseTransactionInput,
   CreateIncomeTransactionInput,
@@ -8,6 +11,7 @@ import {
   UpdateExpenseTransactionInput,
   UpdateIncomeTransactionInput,
 } from '@/src/features/transactions/transactions.types';
+import { getAuthedUser } from '@/src/lib/authed-user';
 import { supabase } from '@/src/lib/supabase';
 
 type CategoryRow = {
@@ -71,23 +75,6 @@ function toNumber(value: number | string | null | undefined) {
   return 0;
 }
 
-async function getCurrentUser() {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error) {
-    throw error;
-  }
-
-  if (!user) {
-    throw new Error('Пользователь не авторизован.');
-  }
-
-  return user;
-}
-
 function mapTransactionRow(item: TransactionRow): TransactionItem {
   const joinedCategory = Array.isArray(item.category) ? item.category[0] : item.category;
   const joinedObligation = Array.isArray(item.obligation) ? item.obligation[0] : item.obligation;
@@ -117,14 +104,17 @@ function mapTransactionRow(item: TransactionRow): TransactionItem {
 async function fetchScopedTransactions(
   userId: string,
   type?: TransactionType,
-  periodId?: string
+  periodId?: string | null,
+  activePeriod?: ReportingPeriod | null
 ) {
-  let activePeriod = null as Awaited<ReturnType<typeof getActiveReportingPeriod>>;
+  let resolvedActivePeriod = activePeriod ?? null;
   let resolvedPeriodId = periodId ?? null;
 
-  if (!resolvedPeriodId) {
-    activePeriod = await getActiveReportingPeriod();
-    resolvedPeriodId = activePeriod?.id ?? null;
+  if (!resolvedPeriodId && !resolvedActivePeriod) {
+    resolvedActivePeriod = await getActiveReportingPeriod();
+    resolvedPeriodId = resolvedActivePeriod?.id ?? null;
+  } else if (!resolvedPeriodId && resolvedActivePeriod) {
+    resolvedPeriodId = resolvedActivePeriod.id;
   }
 
   let query = supabase.from('transactions').select(transactionSelect).eq('user_id', userId);
@@ -135,7 +125,7 @@ async function fetchScopedTransactions(
 
   if (!resolvedPeriodId) {
     return {
-      activePeriod: null,
+      activePeriod: resolvedActivePeriod,
       transactions: [],
     };
   }
@@ -152,14 +142,19 @@ async function fetchScopedTransactions(
   }
 
   return {
-    activePeriod,
+    activePeriod: resolvedActivePeriod,
     transactions: (data ?? []).map(mapTransactionRow),
   };
 }
 
 export async function getTransactionsOverview(): Promise<TransactionsOverview> {
-  const user = await getCurrentUser();
-  const { activePeriod, transactions } = await fetchScopedTransactions(user.id);
+  const [user, activePeriod] = await Promise.all([getAuthedUser(), getActiveReportingPeriod()]);
+  const { transactions } = await fetchScopedTransactions(
+    user.id,
+    undefined,
+    activePeriod?.id ?? null,
+    activePeriod
+  );
 
   const totalIncome = transactions
     .filter((item) => item.type === 'income')
@@ -180,22 +175,30 @@ export async function getTransactionsOverview(): Promise<TransactionsOverview> {
   };
 }
 
-export async function getScopedIncomeTransactions(periodId?: string) {
-  const user = await getCurrentUser();
-  const { transactions } = await fetchScopedTransactions(user.id, 'income', periodId);
+export async function getScopedIncomeTransactions(periodId?: string, userId?: string) {
+  const resolvedUserId = userId ?? (await getAuthedUser()).id;
+  const { transactions } = await fetchScopedTransactions(
+    resolvedUserId,
+    'income',
+    periodId ?? null
+  );
 
   return transactions;
 }
 
-export async function getScopedExpenseTransactions(periodId?: string) {
-  const user = await getCurrentUser();
-  const { transactions } = await fetchScopedTransactions(user.id, 'expense', periodId);
+export async function getScopedExpenseTransactions(periodId?: string, userId?: string) {
+  const resolvedUserId = userId ?? (await getAuthedUser()).id;
+  const { transactions } = await fetchScopedTransactions(
+    resolvedUserId,
+    'expense',
+    periodId ?? null
+  );
 
   return transactions;
 }
 
 export async function createIncomeTransaction(input: CreateIncomeTransactionInput) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
 
   if (input.amount <= 0) {
     throw new Error('Сумма должна быть больше нуля.');
@@ -222,7 +225,7 @@ export async function createIncomeTransaction(input: CreateIncomeTransactionInpu
 }
 
 export async function createExpenseTransaction(input: CreateExpenseTransactionInput) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const obligationId = input.obligationId?.trim() || null;
   const categoryId = input.categoryId?.trim() || null;
 
@@ -268,7 +271,7 @@ export async function createExpenseTransaction(input: CreateExpenseTransactionIn
 }
 
 export async function updateIncomeTransaction(input: UpdateIncomeTransactionInput) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
 
   if (input.amount <= 0) {
     throw new Error('Сумма должна быть больше нуля.');
@@ -301,7 +304,7 @@ export async function updateIncomeTransaction(input: UpdateIncomeTransactionInpu
 }
 
 export async function updateExpenseTransaction(input: UpdateExpenseTransactionInput) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const obligationId = input.obligationId?.trim() || null;
   const categoryId = input.categoryId?.trim() || null;
 
@@ -349,7 +352,7 @@ export async function updateExpenseTransaction(input: UpdateExpenseTransactionIn
 }
 
 export async function deleteTransaction(transactionId: string) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
 
   const { data, error } = await supabase
     .from('transactions')

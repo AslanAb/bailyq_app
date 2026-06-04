@@ -20,6 +20,7 @@ import { useActiveReportingPeriodQuery } from '@/src/features/reporting-period/r
 import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { formatCurrency } from '@/src/lib/formatters';
+import { setIncomeInvalidateScope } from '@/src/lib/mutation-invalidate-scope';
 
 const INCOME_PAGE_SIZE = 5;
 
@@ -80,6 +81,11 @@ export default function IncomeScreen() {
     selectedIncomePeriodId ?? undefined
   );
   const { data: activePeriod, refetch: refetchActivePeriod } = useActiveReportingPeriodQuery();
+
+  useEffect(() => {
+    setIncomeInvalidateScope(selectedIncomePeriodId);
+  }, [selectedIncomePeriodId]);
+
   const editSheetRef = useRef<TransactionEditSheetRef>(null);
   const [currentPage, setCurrentPage] = useState(0);
   const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
@@ -294,7 +300,7 @@ export default function IncomeScreen() {
         </VStack>
       </ScrollView>
 
-      <TransactionEditSheet ref={editSheetRef} />
+      <TransactionEditSheet ref={editSheetRef} incomePeriodId={selectedIncomePeriodId} />
     </SafeAreaView>
   );
 }

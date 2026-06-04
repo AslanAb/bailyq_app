@@ -51,6 +51,7 @@ import { useReportingPeriodsQuery } from '@/src/features/analytics/analytics.que
 import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
 import { useActiveReportingPeriodQuery } from '@/src/features/reporting-period/reporting-period.queries';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
+import { setExpensesInvalidateScope } from '@/src/lib/mutation-invalidate-scope';
 import { useCreateExpenseTransactionMutation } from '@/src/features/transactions/transactions.mutations';
 import { Obligation, ObligationType } from '@/src/features/expenses/expenses.types';
 import { formatCurrency } from '@/src/lib/formatters';
@@ -190,6 +191,10 @@ export default function ExpensesScreen() {
     selectedExpensesPeriodId ?? undefined
   );
   const { data: activePeriod, refetch: refetchActivePeriod } = useActiveReportingPeriodQuery();
+
+  useEffect(() => {
+    setExpensesInvalidateScope(selectedExpensesPeriodId);
+  }, [selectedExpensesPeriodId]);
   const createExpenseTransactionMutation = useCreateExpenseTransactionMutation();
   const archiveObligationMutation = useArchiveObligationMutation();
   const createObligationMutation = useCreateObligationMutation();
@@ -1063,7 +1068,10 @@ export default function ExpensesScreen() {
         </BottomSheetScrollView>
       </BottomSheetModal>
 
-      <TransactionEditSheet ref={transactionEditSheetRef} />
+      <TransactionEditSheet
+        ref={transactionEditSheetRef}
+        expensesPeriodId={selectedExpensesPeriodId}
+      />
     </SafeAreaView>
   );
 }

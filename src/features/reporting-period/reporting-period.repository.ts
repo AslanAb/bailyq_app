@@ -89,3 +89,17 @@ export async function updateActiveReportingPeriodStartDate(
 
   return mapReportingPeriod(data);
 }
+
+export async function deleteActiveReportingPeriod(): Promise<ReportingPeriod | null> {
+  const { data, error } = await supabase.rpc('delete_active_reporting_period').maybeSingle<ReportingPeriodRow>();
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  return mapReportingPeriod(data);
+}

@@ -8,6 +8,7 @@ import {
   createIncomeTransaction as createIncomeTransactionRecord,
   getScopedIncomeTransactions,
 } from '@/src/features/transactions/transactions.repository';
+import { getAuthedUser } from '@/src/lib/authed-user';
 import { supabase } from '@/src/lib/supabase';
 
 type IncomeCategoryRow = {
@@ -58,25 +59,9 @@ function mapIncomeCategory(row: IncomeCategoryRow): IncomeCategory {
   };
 }
 
-async function getCurrentUser() {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error) {
-    throw error;
-  }
-
-  if (!user) {
-    throw new Error('Пользователь не авторизован.');
-  }
-
-  return user;
-}
-
 export async function getIncomeOverview(periodId?: string): Promise<IncomeOverview> {
-  const transactions = await getScopedIncomeTransactions(periodId);
+  const user = await getAuthedUser();
+  const transactions = await getScopedIncomeTransactions(periodId, user.id);
 
   return {
     incomes: transactions.map((item) => ({
@@ -92,7 +77,7 @@ export async function getIncomeOverview(periodId?: string): Promise<IncomeOvervi
 }
 
 export async function getIncomeSettings(): Promise<IncomeSettings> {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const { data, error } = await supabase
     .from('categories')
     .select('id, name, slug, icon, color, sort_order, is_active, level, parent_id, user_id')
@@ -117,7 +102,7 @@ export async function createIncomeTransaction(input: CreateIncomeTransactionInpu
 }
 
 export async function createIncomeCategory(input: CreateIncomeCategoryInput) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const trimmedTitle = input.title.trim();
   const trimmedIcon = input.icon.trim().toLowerCase();
   const trimmedColor = input.color.trim();

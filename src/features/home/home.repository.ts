@@ -5,6 +5,7 @@ import {
 } from '@/src/features/home/home.types';
 import { normalizeSalaryDayOfMonth } from '@/src/features/profile/profile.constants';
 import { ReportingPeriod } from '@/src/features/reporting-period/reporting-period.types';
+import { getAuthedUser } from '@/src/lib/authed-user';
 import { supabase } from '@/src/lib/supabase';
 
 type ProfileRow = {
@@ -278,18 +279,7 @@ function buildEmptyDashboard(
 }
 
 export async function getHomeDashboard(): Promise<HomeDashboard> {
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
-
-  if (userError) {
-    throw userError;
-  }
-
-  if (!user) {
-    throw new Error('Пользователь не авторизован.');
-  }
+  const user = await getAuthedUser();
 
   const [
     profileResponse,
@@ -428,18 +418,7 @@ function getFileExtension(fileName?: string | null, mimeType?: string | null) {
 }
 
 export async function uploadAvatar(asset: UploadAvatarAsset) {
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
-
-  if (userError) {
-    throw userError;
-  }
-
-  if (!user) {
-    throw new Error('Пользователь не авторизован.');
-  }
+  const user = await getAuthedUser();
 
   const fileExtension = getFileExtension(asset.fileName, asset.mimeType);
   const filePath = getAvatarFilePath(user.id, fileExtension);

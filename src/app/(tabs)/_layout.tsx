@@ -35,6 +35,7 @@ export default function TabsLayout() {
       initialRouteName="transactions"
       screenOptions={{
         headerShown: false,
+        lazy: true,
         tabBarActiveTintColor: '#2563eb',
         tabBarInactiveTintColor: '#6b7280',
         tabBarStyle: {
@@ -81,22 +82,22 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="analytics"
-        options={{
-          title: 'Аналитика',
-          tabBarLabel: 'Аналитика',
-          tabBarIcon: ({ color, size }) => (
-            <FontAwesome6 name="chart-pie" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="expenses"
         options={{
           title: 'Расходы',
           tabBarLabel: 'Расходы',
           tabBarIcon: ({ color, size }) => (
             <FontAwesome6 name="money-bill-trend-up" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="analytics"
+        options={{
+          title: 'Аналитика',
+          tabBarLabel: 'Аналитика',
+          tabBarIcon: ({ color, size }) => (
+            <FontAwesome6 name="chart-pie" size={size} color={color} />
           ),
         }}
       />

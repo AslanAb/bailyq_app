@@ -9,6 +9,7 @@ import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/dat
 import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Alert, Platform, Pressable } from 'react-native';
 
+import { ConfirmDialog } from '@/src/components/confirm-dialog';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
@@ -41,6 +42,10 @@ import {
   useUpdateIncomeTransactionMutation,
 } from '@/src/features/transactions/transactions.mutations';
 import { TransactionType } from '@/src/features/transactions/transactions.types';
+import {
+  setExpensesInvalidateScope,
+  setIncomeInvalidateScope,
+} from '@/src/lib/mutation-invalidate-scope';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 
 export type EditableTransaction = {
@@ -155,14 +160,25 @@ function ObligationOption({
   );
 }
 
-export const TransactionEditSheet = forwardRef<TransactionEditSheetRef>(function TransactionEditSheet(_, ref) {
+type TransactionEditSheetProps = {
+  expensesPeriodId?: string | null;
+  incomePeriodId?: string | null;
+};
+
+export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, TransactionEditSheetProps>(
+  function TransactionEditSheet({ expensesPeriodId = null, incomePeriodId = null }, ref) {
   const sheetRef = useRef<BottomSheetModal>(null);
   const editingTransactionRef = useRef<EditableTransaction | null>(null);
   const snapPoints = useMemo(() => ['92%'], []);
+  const applyInvalidateScope = useCallback(() => {
+    setExpensesInvalidateScope(expensesPeriodId);
+    setIncomeInvalidateScope(incomePeriodId);
+  }, [expensesPeriodId, incomePeriodId]);
 
   const { data: incomeSettings, isLoading: isIncomeSettingsLoading } = useIncomeSettingsQuery();
   const { data: expenseSettings, isLoading: isExpenseSettingsLoading } = useExpenseSettingsQuery();
-  const { data: expensesOverview, isLoading: isExpensesOverviewLoading } = useExpensesOverviewQuery();
+  const { data: expensesOverview, isLoading: isExpensesOverviewLoading } =
+    useExpensesOverviewQuery(expensesPeriodId ?? undefined);
   const updateIncomeMutation = useUpdateIncomeTransactionMutation();
   const updateExpenseMutation = useUpdateExpenseTransactionMutation();
   const deleteTransactionMutation = useDeleteTransactionMutation();
@@ -175,6 +191,7 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef>(function
   const [selectedObligationId, setSelectedObligationId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [isAndroidDatePickerVisible, setIsAndroidDatePickerVisible] = useState(false);
+  const [isDeleteConfirmVisible, setIsDeleteConfirmVisible] = useState(false);
 
   const obligations = expensesOverview?.obligations ?? [];
   const categories =
@@ -253,6 +270,8 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef>(function
       return;
     }
 
+    applyInvalidateScope();
+
     if (transactionType === 'income') {
       if (!selectedCategoryId) {
         showErrorToast({ text1: 'Ошибка', text2: 'Выберите категорию.' });
@@ -304,14 +323,32 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef>(function
     selectedDate,
     selectedObligationId,
     transactionType,
+    applyInvalidateScope,
     updateExpenseMutation,
     updateIncomeMutation,
   ]);
 
-  const handleDelete = useCallback(() => {
+  const confirmDeleteTransaction = useCallback(async () => {
     const transaction = editingTransactionRef.current;
 
     if (!transaction) {
+      return;
+    }
+
+    applyInvalidateScope();
+    await deleteTransactionMutation.mutateAsync(transaction.id);
+    setIsDeleteConfirmVisible(false);
+    sheetRef.current?.dismiss();
+    showSuccessToast({ text1: 'Готово', text2: 'Операция удалена.' });
+  }, [applyInvalidateScope, deleteTransactionMutation]);
+
+  const handleDelete = useCallback(() => {
+    if (!editingTransactionRef.current) {
+      return;
+    }
+
+    if (Platform.OS === 'web') {
+      setIsDeleteConfirmVisible(true);
       return;
     }
 
@@ -321,15 +358,11 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef>(function
         style: 'destructive',
         text: 'Удалить',
         onPress: () => {
-          void (async () => {
-            await deleteTransactionMutation.mutateAsync(transaction.id);
-            sheetRef.current?.dismiss();
-            showSuccessToast({ text1: 'Готово', text2: 'Операция удалена.' });
-          })();
+          void confirmDeleteTransaction();
         },
       },
     ]);
-  }, [deleteTransactionMutation]);
+  }, [confirmDeleteTransaction]);
 
   const isSubmitting =
     updateIncomeMutation.isPending ||
@@ -337,6 +370,20 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef>(function
     deleteTransactionMutation.isPending;
 
   return (
+    <>
+    <ConfirmDialog
+      cancelLabel="Отмена"
+      confirmLabel="Удалить"
+      destructive
+      isConfirming={deleteTransactionMutation.isPending}
+      message="Это действие нельзя отменить."
+      title="Удалить операцию?"
+      visible={isDeleteConfirmVisible}
+      onCancel={() => setIsDeleteConfirmVisible(false)}
+      onConfirm={() => {
+        void confirmDeleteTransaction();
+      }}
+    />
     <BottomSheetModal
       ref={sheetRef}
       snapPoints={snapPoints}
@@ -537,5 +584,6 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef>(function
         </VStack>
       </BottomSheetScrollView>
     </BottomSheetModal>
+    </>
   );
 });

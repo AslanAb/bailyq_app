@@ -23,6 +23,7 @@ import {
 import { normalizeSalaryDayOfMonth } from '@/src/features/profile/profile.constants';
 import { ReportingPeriod } from '@/src/features/reporting-period/reporting-period.types';
 import { TransactionItem } from '@/src/features/transactions/transactions.types';
+import { getAuthedUser } from '@/src/lib/authed-user';
 import { supabase } from '@/src/lib/supabase';
 
 type ReportingPeriodRow = {
@@ -216,23 +217,6 @@ function mapPeriodComparison(row: PeriodComparisonRowDb): PeriodComparisonRow {
   };
 }
 
-async function getCurrentUser() {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error) {
-    throw error;
-  }
-
-  if (!user) {
-    throw new Error('Пользователь не авторизован.');
-  }
-
-  return user;
-}
-
 export async function listReportingPeriods(limit = 24): Promise<ReportingPeriodListItem[]> {
   const { data, error } = await supabase.rpc('list_reporting_periods', {
     p_limit: limit,
@@ -281,12 +265,15 @@ async function getPeriodObligations(periodId: string): Promise<AnalyticsObligati
   return ((data ?? []) as ObligationStatusRow[]).map(mapObligationStatus);
 }
 
-async function getTransactionsForPeriod(periodId: string): Promise<TransactionItem[]> {
-  const user = await getCurrentUser();
+async function getTransactionsForPeriod(
+  periodId: string,
+  userId?: string
+): Promise<TransactionItem[]> {
+  const resolvedUserId = userId ?? (await getAuthedUser()).id;
   const { data, error } = await supabase
     .from('transactions')
     .select(transactionSelect)
-    .eq('user_id', user.id)
+    .eq('user_id', resolvedUserId)
     .eq('period_id', periodId)
     .order('transaction_date', { ascending: true })
     .order('created_at', { ascending: true })
@@ -315,9 +302,10 @@ export async function getExpensePeriodComparison(
     };
   }
 
+  const user = await getAuthedUser();
   const [baseTransactions, compareTransactions, periods] = await Promise.all([
-    getTransactionsForPeriod(basePeriodId),
-    getTransactionsForPeriod(comparePeriodId),
+    getTransactionsForPeriod(basePeriodId, user.id),
+    getTransactionsForPeriod(comparePeriodId, user.id),
     listReportingPeriods(24),
   ]);
 
@@ -332,7 +320,7 @@ export async function getExpensePeriodComparison(
 }
 
 export async function getPeriodAnalytics(periodId: string): Promise<PeriodAnalytics | null> {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const [dashboard, comparison, financialSettingsResponse] = await Promise.all([
     getPeriodDashboard(periodId),
     getPeriodsComparison(12),
@@ -355,7 +343,7 @@ export async function getPeriodAnalytics(periodId: string): Promise<PeriodAnalyt
   const previousComparison = currentIndex >= 0 ? comparison[currentIndex + 1] ?? null : null;
 
   const [transactions, obligations] = await Promise.all([
-    getTransactionsForPeriod(periodId),
+    getTransactionsForPeriod(periodId, user.id),
     getPeriodObligations(periodId),
   ]);
 

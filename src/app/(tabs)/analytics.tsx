@@ -21,6 +21,7 @@ import {
 } from '@/src/features/analytics/analytics.queries';
 import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
+import { setAnalyticsInvalidateScope } from '@/src/lib/mutation-invalidate-scope';
 
 function AnalyticsSkeleton() {
   return (
@@ -48,6 +49,10 @@ export default function AnalyticsScreen() {
       setSelectedPeriodId(periods[0].id);
     }
   }, [periods, selectedPeriodId]);
+
+  useEffect(() => {
+    setAnalyticsInvalidateScope(selectedPeriodId);
+  }, [selectedPeriodId]);
 
   useEffect(() => {
     if (!periods?.length || !selectedPeriodId) {

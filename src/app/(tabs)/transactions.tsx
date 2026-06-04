@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useFocusEffect } from 'expo-router';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
@@ -31,6 +32,7 @@ import {
 import { useIncomeSettingsQuery } from '@/src/features/income/income.queries';
 import { IncomeCategory } from '@/src/features/income/income.types';
 import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
+import { useActiveReportingPeriodQuery } from '@/src/features/reporting-period/reporting-period.queries';
 import {
   useCreateExpenseTransactionMutation,
   useCreateIncomeTransactionMutation,
@@ -38,6 +40,10 @@ import {
 import { useTransactionsOverviewQuery } from '@/src/features/transactions/transactions.queries';
 import { TransactionType } from '@/src/features/transactions/transactions.types';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
+import {
+  setExpensesInvalidateScope,
+  setIncomeInvalidateScope,
+} from '@/src/lib/mutation-invalidate-scope';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 
 type ExpenseKind = 'category' | 'obligation';
@@ -166,23 +172,8 @@ function ObligationOptionSkeleton() {
 
 export default function TransactionsScreen() {
   const { data, error, isLoading, refetch } = useTransactionsOverviewQuery();
-  const {
-    data: incomeSettings,
-    isLoading: isIncomeSettingsLoading,
-    refetch: refetchIncomeSettings,
-  } = useIncomeSettingsQuery();
-  const {
-    data: expenseSettings,
-    isLoading: isExpenseSettingsLoading,
-    refetch: refetchExpenseSettings,
-  } = useExpenseSettingsQuery();
-  const {
-    data: expensesOverview,
-    isLoading: isExpensesOverviewLoading,
-    refetch: refetchExpensesOverview,
-  } = useExpensesOverviewQuery();
-  const createIncomeMutation = useCreateIncomeTransactionMutation();
-  const createExpenseMutation = useCreateExpenseTransactionMutation();
+  const { data: activePeriod } = useActiveReportingPeriodQuery();
+  const activePeriodId = activePeriod?.id ?? null;
 
   const [transactionType, setTransactionType] = useState<TransactionType>('expense');
   const [expenseKind, setExpenseKind] = useState<ExpenseKind>('category');
@@ -192,6 +183,46 @@ export default function TransactionsScreen() {
   const [selectedObligationId, setSelectedObligationId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [isAndroidDatePickerVisible, setIsAndroidDatePickerVisible] = useState(false);
+
+  const needsIncomeCategories = transactionType === 'income';
+  const needsExpenseCategories = transactionType === 'expense';
+  const needsObligations = transactionType === 'expense' && expenseKind === 'obligation';
+
+  const {
+    data: incomeSettings,
+    isLoading: isIncomeSettingsLoading,
+    refetch: refetchIncomeSettings,
+  } = useIncomeSettingsQuery({ enabled: needsIncomeCategories });
+  const {
+    data: expenseSettings,
+    isLoading: isExpenseSettingsLoading,
+    refetch: refetchExpenseSettings,
+  } = useExpenseSettingsQuery({ enabled: needsExpenseCategories });
+  const {
+    data: expensesOverview,
+    isLoading: isExpensesOverviewLoading,
+    refetch: refetchExpensesOverview,
+  } = useExpensesOverviewQuery(activePeriodId ?? undefined, { enabled: needsObligations });
+
+  useEffect(() => {
+    setExpensesInvalidateScope(activePeriodId);
+    setIncomeInvalidateScope(activePeriodId);
+  }, [activePeriodId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (transactionType === 'expense' && expenseKind === 'category') {
+        void refetchExpenseSettings();
+      }
+
+      if (transactionType === 'income') {
+        void refetchIncomeSettings();
+      }
+    }, [expenseKind, refetchExpenseSettings, refetchIncomeSettings, transactionType])
+  );
+
+  const createIncomeMutation = useCreateIncomeTransactionMutation();
+  const createExpenseMutation = useCreateExpenseTransactionMutation();
 
   const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
     await Promise.all([
@@ -218,7 +249,11 @@ export default function TransactionsScreen() {
 
   const obligations = expensesOverview?.obligations ?? [];
   const isCategoryOptionsLoading =
-    transactionType === 'income' ? isIncomeSettingsLoading : isExpenseSettingsLoading;
+    transactionType === 'income'
+      ? isIncomeSettingsLoading
+      : expenseKind === 'category'
+        ? isExpenseSettingsLoading
+        : false;
   const isObligationOptionsLoading = isExpensesOverviewLoading;
 
   const resetForm = useCallback(
@@ -344,6 +379,7 @@ export default function TransactionsScreen() {
             : 'Расход сохранён.',
     });
   }, [
+    activePeriodId,
     amountDraft,
     commentDraft,
     createExpenseMutation,

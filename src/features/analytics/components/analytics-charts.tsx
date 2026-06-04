@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Dimensions, ScrollView } from 'react-native';
+import { Dimensions, Platform, ScrollView, type ViewStyle } from 'react-native';
 import { LineChart, PieChart } from 'react-native-gifted-charts';
 
 import { Box } from '@/components/ui/box';
@@ -212,6 +212,55 @@ export function ExpensePeriodComparisonChart({
   );
 }
 
+function WebExpenseDonut({
+  items,
+  totalExpenses,
+}: {
+  items: ExpenseDonutItem[];
+  totalExpenses: number;
+}) {
+  let cursor = 0;
+  const gradientStops = items.map((item) => {
+    const start = cursor;
+    const end = cursor + (item.amount / totalExpenses) * 360;
+    cursor = end;
+    return `${item.color} ${start}deg ${end}deg`;
+  });
+
+  const donutSize = DONUT_RADIUS * 2;
+  const donutStyle: ViewStyle = {
+    width: donutSize,
+    height: donutSize,
+    borderRadius: DONUT_RADIUS,
+  };
+
+  if (Platform.OS === 'web') {
+    (donutStyle as ViewStyle & { background?: string }).background =
+      `conic-gradient(${gradientStops.join(', ')})`;
+  }
+
+  return (
+    <Box className="items-center py-2">
+      <Box className="items-center justify-center" style={donutStyle}>
+        <Box
+          className="items-center justify-center rounded-full bg-background-0"
+          style={{
+            width: DONUT_INNER_RADIUS * 2,
+            height: DONUT_INNER_RADIUS * 2,
+          }}
+        >
+          <VStack space="xs" className="items-center px-3">
+            <Text className="text-center text-xs text-typography-500">Всего расходов</Text>
+            <Text className="text-center text-xl font-semibold text-typography-900">
+              {formatCurrency(totalExpenses)}
+            </Text>
+          </VStack>
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
 export function ExpenseDonutChart({
   items,
   totalExpenses,
@@ -245,25 +294,29 @@ export function ExpenseDonutChart({
     >
       <VStack space="md">
         <Box className="items-center py-2">
-          <PieChart
-            data={pieData}
-            donut
-            radius={DONUT_RADIUS}
-            innerRadius={DONUT_INNER_RADIUS}
-            innerCircleColor="#ffffff"
-            strokeColor="#ffffff"
-            strokeWidth={3}
-            showText={false}
-            showValuesAsLabels={false}
-            centerLabelComponent={() => (
-              <VStack space="xs" className="items-center px-3">
-                <Text className="text-center text-xs text-typography-500">Всего расходов</Text>
-                <Text className="text-center text-xl font-semibold text-typography-900">
-                  {formatCurrency(safeTotal)}
-                </Text>
-              </VStack>
-            )}
-          />
+          {Platform.OS === 'web' ? (
+            <WebExpenseDonut items={safeItems} totalExpenses={safeTotal} />
+          ) : (
+            <PieChart
+              data={pieData}
+              donut
+              radius={DONUT_RADIUS}
+              innerRadius={DONUT_INNER_RADIUS}
+              innerCircleColor="#ffffff"
+              strokeColor="#ffffff"
+              strokeWidth={3}
+              showText={false}
+              showValuesAsLabels={false}
+              centerLabelComponent={() => (
+                <VStack space="xs" className="items-center px-3">
+                  <Text className="text-center text-xs text-typography-500">Всего расходов</Text>
+                  <Text className="text-center text-xl font-semibold text-typography-900">
+                    {formatCurrency(safeTotal)}
+                  </Text>
+                </VStack>
+              )}
+            />
+          )}
         </Box>
 
         <VStack space="sm">

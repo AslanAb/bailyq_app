@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { homeQueryKeys } from '@/src/features/home/home.queries';
+import { invalidateAfterSalarySettingsChange } from '@/src/features/transactions/invalidate-after-transaction';
 import { profileQueryKeys } from '@/src/features/profile/profile.queries';
 import {
   removeAvatar,
@@ -140,7 +141,7 @@ export function useUpdateSalaryDayOfMonthMutation() {
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: profileQueryKeys.settings }),
-        queryClient.invalidateQueries({ queryKey: homeQueryKeys.dashboard }),
+        invalidateAfterSalarySettingsChange(queryClient),
       ]);
     },
   });

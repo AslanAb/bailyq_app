@@ -8,7 +8,9 @@ import {
   ObligationTypeSettings,
   SaveObligationPeriodPlansInput,
 } from '@/src/features/expenses/expenses.types';
+import { getActiveReportingPeriod } from '@/src/features/reporting-period/reporting-period.repository';
 import { getScopedExpenseTransactions } from '@/src/features/transactions/transactions.repository';
+import { getAuthedUser } from '@/src/lib/authed-user';
 import { formatCurrency } from '@/src/lib/formatters';
 import { supabase } from '@/src/lib/supabase';
 
@@ -216,31 +218,12 @@ function mapObligation(
   };
 }
 
-async function getActiveReportingPeriodId(userId: string) {
-  const { data, error } = await supabase
-    .from('reporting_periods')
-    .select('id')
-    .eq('user_id', userId)
-    .eq('status', 'active')
-    .order('start_date', { ascending: false })
-    .limit(1)
-    .maybeSingle<{ id: string }>();
-
-  if (error && !isNoDataError(error.message)) {
-    throw error;
-  }
-
-  return data?.id ?? null;
-}
-
-async function getActivePeriodAmountsByObligationId(userId: string, obligationIds: string[]) {
-  if (!obligationIds.length) {
-    return new Map<string, number>();
-  }
-
-  const activePeriodId = await getActiveReportingPeriodId(userId);
-
-  if (!activePeriodId) {
+async function getObligationPeriodAmounts(
+  userId: string,
+  periodId: string | null,
+  obligationIds: string[]
+) {
+  if (!periodId || !obligationIds.length) {
     return new Map<string, number>();
   }
 
@@ -248,7 +231,7 @@ async function getActivePeriodAmountsByObligationId(userId: string, obligationId
     .from('obligation_period_amounts')
     .select('obligation_id, amount')
     .eq('user_id', userId)
-    .eq('period_id', activePeriodId)
+    .eq('period_id', periodId)
     .in('obligation_id', obligationIds)
     .returns<ObligationPeriodAmountRow[]>();
 
@@ -259,28 +242,13 @@ async function getActivePeriodAmountsByObligationId(userId: string, obligationId
   return new Map((data ?? []).map((item) => [item.obligation_id, toNumber(item.amount)]));
 }
 
-async function getCurrentUser() {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error) {
-    throw error;
-  }
-
-  if (!user) {
-    throw new Error('Пользователь не авторизован.');
-  }
-
-  return user;
-}
-
 export async function getExpensesOverview(periodId?: string): Promise<ExpensesOverview> {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
 
-  const [expenseTransactions, obligationsResponse, obligationTypesResponse] = await Promise.all([
-    getScopedExpenseTransactions(periodId),
+  const [resolvedPeriodId, obligationsResponse, obligationTypesResponse] = await Promise.all([
+    periodId
+      ? Promise.resolve(periodId)
+      : getActiveReportingPeriod().then((period) => period?.id ?? null),
     supabase
       .from('obligations')
       .select(
@@ -308,6 +276,21 @@ export async function getExpensesOverview(periodId?: string): Promise<ExpensesOv
     throw obligationTypesResponse.error;
   }
 
+  const obligationRows = obligationsResponse.data ?? [];
+  const scopePeriodId = periodId ?? resolvedPeriodId;
+  const amountsPeriodId = resolvedPeriodId;
+
+  const [expenseTransactions, activePeriodAmountsByObligationId] = await Promise.all([
+    scopePeriodId
+      ? getScopedExpenseTransactions(scopePeriodId, user.id)
+      : Promise.resolve([]),
+    getObligationPeriodAmounts(
+      user.id,
+      amountsPeriodId,
+      obligationRows.map((item) => item.id)
+    ),
+  ]);
+
   const expenses = expenseTransactions.map((item) => ({
     amount: item.amount,
     categoryId: item.categoryId,
@@ -320,12 +303,6 @@ export async function getExpensesOverview(periodId?: string): Promise<ExpensesOv
     title: item.title,
   }));
 
-  const obligationRows = obligationsResponse.data ?? [];
-  const activePeriodAmountsByObligationId = await getActivePeriodAmountsByObligationId(
-    user.id,
-    obligationRows.map((item) => item.id)
-  );
-
   return {
     expenses,
     obligationTypes: (obligationTypesResponse.data ?? []).map(mapObligationType),
@@ -336,7 +313,7 @@ export async function getExpensesOverview(periodId?: string): Promise<ExpensesOv
 }
 
 export async function getExpenseSettings(): Promise<ExpenseSettings> {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const { data, error } = await supabase
     .from('categories')
     .select('id, name, slug, icon, color, sort_order, is_active, level, parent_id, user_id')
@@ -357,7 +334,7 @@ export async function getExpenseSettings(): Promise<ExpenseSettings> {
 }
 
 export async function getObligationTypeSettings(): Promise<ObligationTypeSettings> {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const { data, error } = await supabase
     .from('obligation_types')
     .select('id, user_id, name, system_key, icon, color, sort_order, is_active, is_system, created_at, updated_at')
@@ -377,31 +354,35 @@ export async function getObligationTypeSettings(): Promise<ObligationTypeSetting
 }
 
 export async function createExpenseCategory(input: CreateExpenseCategoryInput) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const trimmedTitle = input.title.trim();
   const trimmedIcon = input.icon.trim().toLowerCase();
   const trimmedColor = input.color.trim();
   const normalizedTitle = trimmedTitle.toLowerCase();
 
-  const { data: existingCategories, error: existingCategoriesError } = await supabase
-    .from('categories')
-    .select('id, name, is_active')
-    .eq('user_id', user.id)
-    .eq('type', 'expense')
-    .returns<CategoryIdentityRow[]>();
+  const [existingCategoriesResponse, lastCategoryResponse] = await Promise.all([
+    supabase
+      .from('categories')
+      .select('id, name, is_active')
+      .eq('user_id', user.id)
+      .eq('type', 'expense')
+      .returns<CategoryIdentityRow[]>(),
+    supabase
+      .from('categories')
+      .select('sort_order')
+      .eq('user_id', user.id)
+      .eq('type', 'expense')
+      .order('sort_order', { ascending: false })
+      .limit(1)
+      .maybeSingle<{ sort_order: number | null }>(),
+  ]);
+
+  const { data: existingCategories, error: existingCategoriesError } = existingCategoriesResponse;
+  const { data: lastCategory, error: lastCategoryError } = lastCategoryResponse;
 
   if (existingCategoriesError && !isNoDataError(existingCategoriesError.message)) {
     throw existingCategoriesError;
   }
-
-  const { data: lastCategory, error: lastCategoryError } = await supabase
-    .from('categories')
-    .select('sort_order')
-    .eq('user_id', user.id)
-    .eq('type', 'expense')
-    .order('sort_order', { ascending: false })
-    .limit(1)
-    .maybeSingle<{ sort_order: number | null }>();
 
   if (lastCategoryError && !isNoDataError(lastCategoryError.message)) {
     throw lastCategoryError;
@@ -458,7 +439,7 @@ export async function createExpenseCategory(input: CreateExpenseCategoryInput) {
 }
 
 export async function updateExpenseCategory(input: UpdateExpenseCategoryInput) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const trimmedTitle = input.title.trim();
   const trimmedIcon = input.icon.trim().toLowerCase();
   const trimmedColor = input.color.trim();
@@ -481,7 +462,7 @@ export async function updateExpenseCategory(input: UpdateExpenseCategoryInput) {
 }
 
 export async function archiveExpenseCategory(categoryId: string) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const { error } = await supabase
     .from('categories')
     .update({
@@ -498,7 +479,7 @@ export async function archiveExpenseCategory(categoryId: string) {
 }
 
 export async function createObligationType(input: CreateObligationTypeInput) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const trimmedName = input.name.trim();
   const trimmedIcon = input.icon.trim().toLowerCase();
   const trimmedColor = input.color.trim();
@@ -573,7 +554,7 @@ export async function createObligationType(input: CreateObligationTypeInput) {
 }
 
 export async function updateObligationType(input: UpdateObligationTypeInput) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const trimmedName = input.name.trim();
   const trimmedIcon = input.icon.trim().toLowerCase();
   const trimmedColor = input.color.trim();
@@ -595,7 +576,7 @@ export async function updateObligationType(input: UpdateObligationTypeInput) {
 }
 
 export async function archiveObligationType(typeId: string) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const { error } = await supabase
     .from('obligation_types')
     .update({
@@ -611,7 +592,7 @@ export async function archiveObligationType(typeId: string) {
 }
 
 export async function createObligation(input: CreateObligationInput) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const trimmedName = input.name.trim();
   const trimmedComment = input.comment?.trim() || null;
   const normalizedName = trimmedName.toLowerCase();
@@ -670,7 +651,7 @@ export async function createObligation(input: CreateObligationInput) {
 }
 
 export async function updateObligation(input: UpdateObligationInput) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const trimmedName = input.name.trim();
   const trimmedComment = input.comment?.trim() || null;
 
@@ -691,7 +672,7 @@ export async function updateObligation(input: UpdateObligationInput) {
 }
 
 export async function archiveObligation(obligationId: string) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const { error } = await supabase
     .from('obligations')
     .update({
@@ -707,18 +688,8 @@ export async function archiveObligation(obligationId: string) {
 }
 
 export async function getObligationPeriodPlans(obligationId: string): Promise<ObligationPeriodPlan[]> {
-  const user = await getCurrentUser();
-
-  const { data: activePeriod, error: activePeriodError } = await supabase
-    .from('reporting_periods')
-    .select('id, title, start_date, end_date, status')
-    .eq('user_id', user.id)
-    .eq('status', 'active')
-    .maybeSingle<ReportingPeriodRow>();
-
-  if (activePeriodError && !isNoDataError(activePeriodError.message)) {
-    throw activePeriodError;
-  }
+  const user = await getAuthedUser();
+  const activePeriod = await getActiveReportingPeriod();
 
   if (!activePeriod) {
     return [];
@@ -728,7 +699,7 @@ export async function getObligationPeriodPlans(obligationId: string): Promise<Ob
     .from('reporting_periods')
     .select('id, title, start_date, end_date, status')
     .eq('user_id', user.id)
-    .lt('start_date', activePeriod.start_date)
+    .lt('start_date', activePeriod.startDate)
     .order('start_date', { ascending: false })
     .limit(1)
     .maybeSingle<ReportingPeriodRow>();
@@ -737,7 +708,16 @@ export async function getObligationPeriodPlans(obligationId: string): Promise<Ob
     throw previousPeriodError;
   }
 
-  const sortedPeriods = previousPeriod ? [previousPeriod, activePeriod] : [activePeriod];
+  const activePeriodRow: ReportingPeriodRow = {
+    end_date: activePeriod.endDate,
+    id: activePeriod.id,
+    start_date: activePeriod.startDate,
+    status: activePeriod.status,
+    title: activePeriod.title,
+  };
+  const sortedPeriods = previousPeriod
+    ? [previousPeriod, activePeriodRow]
+    : [activePeriodRow];
   const periodIds = sortedPeriods.map((period) => period.id);
   const amountsByPeriodId = new Map<string, number>();
 
@@ -770,7 +750,7 @@ export async function getObligationPeriodPlans(obligationId: string): Promise<Ob
 }
 
 export async function saveObligationPeriodPlans(input: SaveObligationPeriodPlansInput) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const periodIds = input.entries.map((entry) => entry.periodId);
 
   if (periodIds.length === 0) {

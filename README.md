@@ -57,8 +57,8 @@ src/components/       — общие UI-компоненты
 src/lib/              — supabase, форматирование, утилиты
 supabase/migrations/  — SQL-миграции
 .eas/workflows/       — CI: build + submit в Closed testing
-account-deletion/     — страница удаления аккаунта (Vercel)
-privacy-policy/       — политика конфиденциальности (Vercel)
+public/account-deletion/  — страница удаления аккаунта (копируется в dist при сборке)
+public/privacy-policy/    — политика конфиденциальности
 ```
 
 ## Экраны (реализовано)

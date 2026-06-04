@@ -6,9 +6,16 @@ import { HomeDashboard } from '@/src/features/home/home.types';
 import { homeQueryKeys } from '@/src/features/home/home.queries';
 import { incomeQueryKeys } from '@/src/features/income/income.queries';
 import {
+  deleteActiveReportingPeriod,
   startReportingPeriod,
   updateActiveReportingPeriodStartDate,
 } from '@/src/features/reporting-period/reporting-period.repository';
+import { ReportingPeriod } from '@/src/features/reporting-period/reporting-period.types';
+import {
+  setAnalyticsInvalidateScope,
+  setExpensesInvalidateScope,
+  setIncomeInvalidateScope,
+} from '@/src/lib/mutation-invalidate-scope';
 import { reportingPeriodQueryKeys } from '@/src/features/reporting-period/reporting-period.queries';
 import {
   StartReportingPeriodInput,
@@ -72,6 +79,39 @@ export function useUpdateActiveReportingPeriodStartDateMutation() {
       });
 
       queryClient.setQueryData(reportingPeriodQueryKeys.active, updatedPeriod);
+
+      await invalidateReportingPeriodDependentQueries(queryClient);
+    },
+  });
+}
+
+export function useDeleteActiveReportingPeriodMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => deleteActiveReportingPeriod(),
+    onSuccess: async (reactivatedPeriod) => {
+      queryClient.setQueryData<ReportingPeriod | null>(
+        reportingPeriodQueryKeys.active,
+        reactivatedPeriod
+      );
+
+      queryClient.setQueryData<HomeDashboard>(homeQueryKeys.dashboard, (current) => {
+        if (!current) {
+          return current;
+        }
+
+        return {
+          ...current,
+          activeReportingPeriod: reactivatedPeriod,
+          hasActivePeriod: !!reactivatedPeriod,
+        };
+      });
+
+      const periodId = reactivatedPeriod?.id ?? null;
+      setExpensesInvalidateScope(periodId);
+      setIncomeInvalidateScope(periodId);
+      setAnalyticsInvalidateScope(periodId);
 
       await invalidateReportingPeriodDependentQueries(queryClient);
     },

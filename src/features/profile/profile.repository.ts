@@ -1,3 +1,4 @@
+import { getAuthedUser } from '@/src/lib/authed-user';
 import { supabase } from '@/src/lib/supabase';
 import { normalizeSalaryDayOfMonth } from '@/src/features/profile/profile.constants';
 import { ProfileSettings } from '@/src/features/profile/profile.types';
@@ -76,25 +77,8 @@ function getAvatarFilePath(userId: string, fileExtension: string) {
   return `${userId}/avatar.${safeExtension}`;
 }
 
-async function getCurrentUser() {
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error) {
-    throw error;
-  }
-
-  if (!user) {
-    throw new Error('Пользователь не авторизован.');
-  }
-
-  return user;
-}
-
 export async function getProfileSettings(): Promise<ProfileSettings> {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
 
   const [profileResponse, financialSettingsResponse] = await Promise.all([
     supabase
@@ -133,7 +117,7 @@ export async function getProfileSettings(): Promise<ProfileSettings> {
 }
 
 export async function updateNickname(nickname: string) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
 
   if (!nickname.trim()) {
     throw new Error('Никнейм не может быть пустым.');
@@ -157,7 +141,7 @@ export async function updateNickname(nickname: string) {
 }
 
 export async function updateSalaryDayOfMonth(salaryDayOfMonth: number) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const normalizedDay = normalizeSalaryDayOfMonth(salaryDayOfMonth);
 
   const { error } = await supabase.from('financial_settings').upsert(
@@ -184,7 +168,7 @@ type UploadAvatarAsset = {
 };
 
 export async function uploadAvatar(asset: UploadAvatarAsset) {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const fileExtension = getFileExtension(asset.fileName, asset.mimeType);
   const filePath = getAvatarFilePath(user.id, fileExtension);
   const fileBody = await getFileArrayBuffer(asset.uri);
@@ -217,7 +201,7 @@ export async function uploadAvatar(asset: UploadAvatarAsset) {
 }
 
 export async function removeAvatar() {
-  const user = await getCurrentUser();
+  const user = await getAuthedUser();
   const { data: profile, error: profileReadError } = await supabase
     .from('profiles')
     .select('avatar_path')

@@ -51,3 +51,7 @@ keystore.txt
 supabase/.temp/
 
 .vercel
+
+# local backups
+supabase-region-backup/
+docs/
