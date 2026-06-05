@@ -8,11 +8,15 @@ import { resolveSupabaseAnonKey, resolveSupabaseUrl } from '@/src/lib/supabase-e
 
 export const supabase = createClient(resolveSupabaseUrl(), resolveSupabaseAnonKey(), {
   auth: {
-    ...(Platform.OS !== 'web' ? { storage: AsyncStorage } : {}),
+    ...(Platform.OS !== 'web'
+      ? {
+          storage: AsyncStorage,
+          lock: processLock,
+        }
+      : {}),
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: Platform.OS === 'web',
-    lock: processLock,
   },
 });
 

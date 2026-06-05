@@ -7,7 +7,7 @@ import {
 } from '@gorhom/bottom-sheet';
 import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
@@ -195,6 +195,13 @@ export default function ExpensesScreen() {
   useEffect(() => {
     setExpensesInvalidateScope(selectedExpensesPeriodId);
   }, [selectedExpensesPeriodId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void refetch();
+    }, [refetch])
+  );
+
   const createExpenseTransactionMutation = useCreateExpenseTransactionMutation();
   const archiveObligationMutation = useArchiveObligationMutation();
   const createObligationMutation = useCreateObligationMutation();

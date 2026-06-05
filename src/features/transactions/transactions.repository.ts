@@ -14,6 +14,19 @@ import {
 import { getAuthedUser } from '@/src/lib/authed-user';
 import { supabase } from '@/src/lib/supabase';
 
+export const ACTIVE_REPORTING_PERIOD_REQUIRED_MESSAGE =
+  'Для операций нужен активный отчётный период. Начните ОП на главной.';
+
+async function requireActiveReportingPeriod() {
+  const activePeriod = await getActiveReportingPeriod();
+
+  if (!activePeriod) {
+    throw new Error(ACTIVE_REPORTING_PERIOD_REQUIRED_MESSAGE);
+  }
+
+  return activePeriod;
+}
+
 type CategoryRow = {
   color: string | null;
   icon: string | null;
@@ -204,6 +217,8 @@ export async function createIncomeTransaction(input: CreateIncomeTransactionInpu
     throw new Error('Сумма должна быть больше нуля.');
   }
 
+  await requireActiveReportingPeriod();
+
   const { data, error } = await supabase
     .from('transactions')
     .insert({
@@ -241,13 +256,7 @@ export async function createExpenseTransaction(input: CreateExpenseTransactionIn
     throw new Error('Выберите категорию или обязательный платёж.');
   }
 
-  if (obligationId) {
-    const activePeriod = await getActiveReportingPeriod();
-
-    if (!activePeriod) {
-      throw new Error('Для оплаты обязательного платежа нужен активный отчётный период.');
-    }
-  }
+  await requireActiveReportingPeriod();
 
   const { data, error } = await supabase
     .from('transactions')

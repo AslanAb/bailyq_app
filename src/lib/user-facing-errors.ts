@@ -1,4 +1,8 @@
 const MESSAGE_MAP: Record<string, string> = {
+  'email not confirmed': 'Подтвердите email кодом из письма.',
+  'invalid login credentials': 'Неверный текущий пароль.',
+  'new password should be different from the old password':
+    'Новый пароль должен отличаться от текущего.',
   'income category with this name already exists': 'Вид дохода с таким названием уже существует.',
   'expense category with this name already exists': 'Вид расхода с таким названием уже существует.',
   'obligation type with this name already exists':

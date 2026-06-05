@@ -25,7 +25,13 @@ import { useProfileSettingsQuery } from '@/src/features/profile/profile.queries'
 import { DEFAULT_SALARY_DAY_OF_MONTH } from '@/src/features/profile/profile.constants';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { getAvatarPublicUrl } from '@/src/lib/avatar-url';
-import { sanitizePasswordInput } from '@/src/lib/form-validation';
+import {
+  PASSWORD_REQUIREMENTS_HINT,
+  passwordSchema,
+  sanitizePasswordInput,
+} from '@/src/lib/form-validation';
+import { changeUserPassword } from '@/src/lib/auth-user-update';
+import { getUserFacingErrorMessage } from '@/src/lib/user-facing-errors';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 
@@ -37,11 +43,10 @@ const nicknameSchema = yup
 
 const passwordChangeSchema = yup
   .object({
-    newPassword: yup
-      .string()
-      .trim()
-      .required('Введите новый пароль.')
-      .min(6, 'Пароль должен быть не короче 6 символов.'),
+    currentPassword: yup.string().trim().required('Введите текущий пароль.'),
+    newPassword: passwordSchema
+      .label('Новый пароль')
+      .notOneOf([yup.ref('currentPassword')], 'Новый пароль должен отличаться от текущего.'),
     passwordRepeat: yup
       .string()
       .required('Повторите новый пароль.')
@@ -108,6 +113,7 @@ export default function ProfileScreen() {
     watch: watchPassword,
   } = useForm<PasswordChangeFormValues>({
     defaultValues: {
+      currentPassword: '',
       newPassword: '',
       passwordRepeat: '',
     },
@@ -124,6 +130,7 @@ export default function ProfileScreen() {
     },
     resolver: yupResolver(salaryDaySchema),
   });
+  const currentPasswordValue = watchPassword('currentPassword');
   const newPasswordValue = watchPassword('newPassword');
   const passwordRepeatValue = watchPassword('passwordRepeat');
   const salaryDayValue = watchSalaryDay('salaryDayOfMonth');
@@ -132,6 +139,24 @@ export default function ProfileScreen() {
     () => getAvatarPublicUrl(data?.avatarPath, dataUpdatedAt),
     [data?.avatarPath, dataUpdatedAt]
   );
+
+  const openPasswordChangeForm = useCallback(() => {
+    resetPasswordForm({
+      currentPassword: '',
+      newPassword: '',
+      passwordRepeat: '',
+    });
+    setIsChangingPassword(true);
+  }, [resetPasswordForm]);
+
+  const closePasswordChangeForm = useCallback(() => {
+    setIsChangingPassword(false);
+    resetPasswordForm({
+      currentPassword: '',
+      newPassword: '',
+      passwordRepeat: '',
+    });
+  }, [resetPasswordForm]);
 
   useEffect(() => {
     resetNicknameForm({
@@ -220,30 +245,29 @@ export default function ProfileScreen() {
     });
   };
 
-  const handleChangePassword = handlePasswordSubmit(async ({ newPassword }) => {
+  const handleChangePassword = handlePasswordSubmit(async ({ currentPassword, newPassword }) => {
     try {
       setPasswordLoading(true);
 
-      const { error: passwordError } = await supabase.auth.updateUser({
-        password: newPassword.trim(),
-      });
+      const { error: passwordError } = await changeUserPassword(currentPassword, newPassword);
 
       if (passwordError) {
         showErrorToast({
           text1: 'Ошибка',
-          text2: passwordError.message,
+          text2: getUserFacingErrorMessage(passwordError) ?? passwordError.message,
         });
         return;
       }
 
-      resetPasswordForm({
-        newPassword: '',
-        passwordRepeat: '',
-      });
-      setIsChangingPassword(false);
+      closePasswordChangeForm();
       showSuccessToast({
         text1: 'Готово',
         text2: 'Пароль обновлен.',
+      });
+    } catch (error) {
+      showErrorToast({
+        text1: 'Ошибка',
+        text2: getUserFacingErrorMessage(error) ?? 'Не удалось сменить пароль.',
       });
     } finally {
       setPasswordLoading(false);
@@ -479,11 +503,30 @@ export default function ProfileScreen() {
 
                 {isChangingPassword ? (
                   <VStack space="md">
+                    <Text className="text-sm text-typography-500">
+                      Введите текущий пароль и новый. Если не помните текущий — выйдите из аккаунта
+                      и воспользуйтесь «Забыли пароль?» на экране входа.
+                    </Text>
+
+                    <FormInputField
+                      control={passwordControl}
+                      name="currentPassword"
+                      label="Текущий пароль"
+                      transformValue={sanitizePasswordInput}
+                      inputProps={{
+                        placeholder: 'Введите текущий пароль',
+                        secureTextEntry: true,
+                        autoCapitalize: 'none',
+                        autoCorrect: false,
+                        textContentType: 'password',
+                      }}
+                    />
+
                     <FormInputField
                       control={passwordControl}
                       name="newPassword"
                       label="Новый пароль"
-                      helperText="Допустимы латиница, цифры и спецсимволы."
+                      helperText={PASSWORD_REQUIREMENTS_HINT}
                       transformValue={sanitizePasswordInput}
                       inputProps={{
                         placeholder: 'Введите новый пароль',
@@ -512,9 +555,24 @@ export default function ProfileScreen() {
                       size="md"
                       action="primary"
                       onPress={handleChangePassword}
-                      disabled={passwordLoading || !newPasswordValue?.trim() || !passwordRepeatValue?.trim()}
+                      disabled={
+                        passwordLoading ||
+                        !currentPasswordValue?.trim() ||
+                        !newPasswordValue?.trim() ||
+                        !passwordRepeatValue?.trim()
+                      }
                     >
                       <ButtonText>{passwordLoading ? 'Сохраняем...' : 'Сменить пароль'}</ButtonText>
+                    </Button>
+
+                    <Button
+                      size="md"
+                      variant="outline"
+                      action="secondary"
+                      onPress={closePasswordChangeForm}
+                      disabled={passwordLoading}
+                    >
+                      <ButtonText>Отмена</ButtonText>
                     </Button>
                   </VStack>
                 ) : (
@@ -522,13 +580,7 @@ export default function ProfileScreen() {
                     size="md"
                     variant="outline"
                     action="primary"
-                    onPress={() => {
-                      resetPasswordForm({
-                        newPassword: '',
-                        passwordRepeat: '',
-                      });
-                      setIsChangingPassword(true);
-                    }}
+                    onPress={openPasswordChangeForm}
                     disabled={passwordLoading}
                   >
                     <ButtonText>Изменить пароль</ButtonText>

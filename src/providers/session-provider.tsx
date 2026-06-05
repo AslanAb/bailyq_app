@@ -36,15 +36,21 @@ export function SessionProvider({ children }: PropsWithChildren) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      const nextUserId = nextSession?.user.id ?? null;
+      setTimeout(() => {
+        if (!isMounted) {
+          return;
+        }
 
-      if (lastUserId !== nextUserId) {
-        queryClient.clear();
-      }
+        const nextUserId = nextSession?.user.id ?? null;
 
-      lastUserId = nextUserId;
-      setSession(nextSession);
-      setIsLoading(false);
+        if (lastUserId !== nextUserId) {
+          queryClient.clear();
+        }
+
+        lastUserId = nextUserId;
+        setSession(nextSession);
+        setIsLoading(false);
+      }, 0);
     });
 
     return () => {

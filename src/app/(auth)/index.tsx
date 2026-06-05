@@ -15,6 +15,7 @@ import { FormInputField } from '@/src/components/form-input-field';
 import { emailSchema } from '@/src/lib/form-validation';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
+import { getUserFacingErrorMessage } from '@/src/lib/user-facing-errors';
 
 const loginSchema = yup
   .object({
@@ -45,9 +46,25 @@ export default function LoginScreen() {
       });
 
       if (error) {
+        const message = getUserFacingErrorMessage(error) ?? error.message;
+
+        if (message.toLowerCase().includes('email not confirmed')) {
+          router.push({
+            pathname: '/verify-email',
+            params: {
+              email: email.trim(),
+            },
+          });
+          showErrorToast({
+            text1: 'Подтвердите email',
+            text2: 'Введите код из письма, чтобы войти в приложение.',
+          });
+          return;
+        }
+
         showErrorToast({
           text1: 'Ошибка входа',
-          text2: error.message,
+          text2: message,
         });
         return;
       }

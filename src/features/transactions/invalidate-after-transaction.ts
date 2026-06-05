@@ -57,18 +57,31 @@ function resolveIncomeScopedPeriodId(
 
 async function invalidateExpensesOverview(
   queryClient: QueryClient,
-  expensesPeriodId: string | null | undefined
+  expensesPeriodId: string | null | undefined,
+  options?: { allPeriods?: boolean; refetchType?: 'active' | 'all' | 'inactive' }
 ) {
+  if (options?.allPeriods) {
+    await queryClient.invalidateQueries({
+      queryKey: expensesQueryKeys.overviewRoot,
+      refetchType: options.refetchType ?? 'all',
+    });
+    return;
+  }
+
   const scopedPeriodId = resolveExpensesScopedPeriodId(expensesPeriodId);
 
   if (scopedPeriodId !== undefined) {
     await queryClient.invalidateQueries({
       queryKey: expensesQueryKeys.overview(scopedPeriodId ?? undefined),
+      refetchType: options?.refetchType,
     });
     return;
   }
 
-  await queryClient.invalidateQueries({ queryKey: expensesQueryKeys.overviewRoot });
+  await queryClient.invalidateQueries({
+    queryKey: expensesQueryKeys.overviewRoot,
+    refetchType: options?.refetchType,
+  });
 }
 
 async function invalidateIncomeOverview(
@@ -186,9 +199,13 @@ export async function invalidateAfterExpensesChange(
   meta?: InvalidateAfterExpensesMeta
 ) {
   const expensesPeriodId = resolveExpensesScopedPeriodId(meta?.expensesPeriodId);
+  const refreshCatalog = meta?.refreshSettings || meta?.refreshObligationTypes;
 
   const tasks: Promise<void>[] = [
-    invalidateExpensesOverview(queryClient, expensesPeriodId),
+    invalidateExpensesOverview(queryClient, expensesPeriodId, {
+      allPeriods: refreshCatalog,
+      refetchType: refreshCatalog ? 'all' : undefined,
+    }),
     queryClient.invalidateQueries({
       queryKey: homeQueryKeys.dashboard,
     }),

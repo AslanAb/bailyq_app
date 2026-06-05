@@ -12,7 +12,7 @@ import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { FormInputField } from '@/src/components/form-input-field';
-import { emailSchema, passwordSchema } from '@/src/lib/form-validation';
+import { emailSchema, PASSWORD_REQUIREMENTS_HINT, passwordSchema, sanitizePasswordInput } from '@/src/lib/form-validation';
 import { supabase } from '@/src/lib/supabase';
 
 const registerSchema = yup
@@ -31,7 +31,6 @@ type RegisterFormValues = yup.InferType<typeof registerSchema>;
 export default function RegisterScreen() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
   const { control, handleSubmit } = useForm<RegisterFormValues>({
     defaultValues: {
       email: '',
@@ -45,7 +44,6 @@ export default function RegisterScreen() {
     try {
       setLoading(true);
       setErrorMessage('');
-      setSuccessMessage('');
 
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
@@ -57,14 +55,23 @@ export default function RegisterScreen() {
         return;
       }
 
+      if (data.user?.identities?.length === 0) {
+        setErrorMessage('Аккаунт с этим email уже зарегистрирован. Войдите или восстановите пароль.');
+        return;
+      }
+
       if (data.session) {
         router.replace('/transactions');
         return;
       }
 
-      setSuccessMessage(
-        'Аккаунт создан. Проверьте почту и подтвердите email, если подтверждение включено в Supabase.'
-      );
+      router.push({
+        pathname: '/verify-email',
+        params: {
+          email: email.trim(),
+          sent: '1',
+        },
+      });
     } finally {
       setLoading(false);
     }
@@ -104,11 +111,14 @@ export default function RegisterScreen() {
                 control={control}
                 name="password"
                 label="Пароль"
+                helperText={PASSWORD_REQUIREMENTS_HINT}
+                transformValue={sanitizePasswordInput}
                 inputProps={{
                   placeholder: 'Введите пароль',
                   secureTextEntry: true,
                   autoCapitalize: 'none',
                   autoCorrect: false,
+                  textContentType: 'newPassword',
                 }}
               />
 
@@ -116,6 +126,7 @@ export default function RegisterScreen() {
                 control={control}
                 name="passwordRepeat"
                 label="Повтор пароля"
+                transformValue={sanitizePasswordInput}
                 inputProps={{
                   placeholder: 'Повторите пароль',
                   secureTextEntry: true,
@@ -132,10 +143,6 @@ export default function RegisterScreen() {
 
               {!!errorMessage && (
                 <Text className="text-center text-error-600">{errorMessage}</Text>
-              )}
-
-              {!!successMessage && (
-                <Text className="text-center text-success-600">{successMessage}</Text>
               )}
 
               <Box className="items-center">

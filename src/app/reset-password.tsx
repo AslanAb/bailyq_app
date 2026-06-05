@@ -12,9 +12,11 @@ import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { FormInputField } from '@/src/components/form-input-field';
-import { emailSchema, passwordSchema, sanitizePasswordInput } from '@/src/lib/form-validation';
+import { emailSchema, PASSWORD_REQUIREMENTS_HINT, passwordSchema, sanitizePasswordInput } from '@/src/lib/form-validation';
+import { updateUserPassword } from '@/src/lib/auth-user-update';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
+import { getUserFacingErrorMessage } from '@/src/lib/user-facing-errors';
 
 const resetPasswordSchema = yup
   .object({
@@ -69,14 +71,12 @@ export default function ResetPasswordScreen() {
         return;
       }
 
-      const { error } = await supabase.auth.updateUser({
-        password: newPassword.trim(),
-      });
+      const { error } = await updateUserPassword(newPassword);
 
       if (error) {
         showErrorToast({
           text1: 'Ошибка',
-          text2: error.message,
+          text2: getUserFacingErrorMessage(error) ?? error.message,
         });
         return;
       }
@@ -92,6 +92,11 @@ export default function ResetPasswordScreen() {
         text2: 'Пароль обновлен. Теперь можно войти в приложение.',
       });
       router.replace('/transactions');
+    } catch (error) {
+      showErrorToast({
+        text1: 'Ошибка',
+        text2: getUserFacingErrorMessage(error) ?? 'Не удалось обновить пароль.',
+      });
     } finally {
       setPasswordLoading(false);
     }
@@ -145,7 +150,7 @@ export default function ResetPasswordScreen() {
                   control={control}
                   name="newPassword"
                   label="Новый пароль"
-                  helperText="Допустимы латиница, цифры и спецсимволы."
+                  helperText={PASSWORD_REQUIREMENTS_HINT}
                   transformValue={sanitizePasswordInput}
                   inputProps={{
                     placeholder: 'Введите новый пароль',

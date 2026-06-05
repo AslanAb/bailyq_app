@@ -37,6 +37,7 @@ import {
   useCreateExpenseTransactionMutation,
   useCreateIncomeTransactionMutation,
 } from '@/src/features/transactions/transactions.mutations';
+import { ACTIVE_REPORTING_PERIOD_REQUIRED_MESSAGE } from '@/src/features/transactions/transactions.repository';
 import { useTransactionsOverviewQuery } from '@/src/features/transactions/transactions.queries';
 import { TransactionType } from '@/src/features/transactions/transactions.types';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
@@ -174,6 +175,7 @@ export default function TransactionsScreen() {
   const { data, error, isLoading, refetch } = useTransactionsOverviewQuery();
   const { data: activePeriod } = useActiveReportingPeriodQuery();
   const activePeriodId = activePeriod?.id ?? null;
+  const hasActivePeriod = !!activePeriod || !!data?.hasActivePeriod;
 
   const [transactionType, setTransactionType] = useState<TransactionType>('expense');
   const [expenseKind, setExpenseKind] = useState<ExpenseKind>('category');
@@ -322,6 +324,14 @@ export default function TransactionsScreen() {
       return;
     }
 
+    if (!hasActivePeriod) {
+      showErrorToast({
+        text1: 'ОП не начат',
+        text2: ACTIVE_REPORTING_PERIOD_REQUIRED_MESSAGE,
+      });
+      return;
+    }
+
     if (transactionType === 'income') {
       if (!selectedCategoryId) {
         showErrorToast({ text1: 'Ошибка', text2: 'Выберите категорию.' });
@@ -337,14 +347,6 @@ export default function TransactionsScreen() {
     } else if (expenseKind === 'obligation') {
       if (!selectedObligationId) {
         showErrorToast({ text1: 'Ошибка', text2: 'Выберите обязательный платёж.' });
-        return;
-      }
-
-      if (!data?.hasActivePeriod) {
-        showErrorToast({
-          text1: 'Ошибка',
-          text2: 'Для оплаты обязательного платежа нужен активный отчётный период.',
-        });
         return;
       }
 
@@ -379,12 +381,11 @@ export default function TransactionsScreen() {
             : 'Расход сохранён.',
     });
   }, [
-    activePeriodId,
+    hasActivePeriod,
     amountDraft,
     commentDraft,
     createExpenseMutation,
     createIncomeMutation,
-    data?.hasActivePeriod,
     expenseKind,
     resetForm,
     selectedCategoryId,
@@ -427,13 +428,12 @@ export default function TransactionsScreen() {
               <Heading size="2xl" className="text-typography-900">
                 Новая операция
               </Heading>
-              {!isLoading && !data?.hasActivePeriod ? (
-                <Text className="text-sm text-typography-500">
-                  ОП не начат — операция сохранится без периода и привяжется при его старте на
-                  главной.
+              {!isLoading && !hasActivePeriod ? (
+                <Text className="text-sm text-warning-700">
+                  ОП не начат — новые операции недоступны. Начните отчётный период на главной.
                 </Text>
               ) : null}
-              {!isLoading && data?.hasActivePeriod && data.activePeriodStartDate ? (
+              {!isLoading && hasActivePeriod && data?.activePeriodStartDate ? (
                 <Text className="text-sm text-typography-500">
                   Текущий период с {formatReportingPeriodStartLabel(data.activePeriodStartDate)}
                 </Text>
@@ -660,6 +660,7 @@ export default function TransactionsScreen() {
                   }}
                   disabled={
                     isSubmitting ||
+                    !hasActivePeriod ||
                     (transactionType === 'income' &&
                       (isCategoryOptionsLoading || !categories.length)) ||
                     (transactionType === 'expense' &&
