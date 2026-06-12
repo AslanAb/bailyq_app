@@ -21,6 +21,7 @@ import { AvatarFullscreenModal } from '@/src/components/avatar-fullscreen-modal'
 import { ConfirmDialog } from '@/src/components/confirm-dialog';
 import { WebDateInput } from '@/src/components/web-date-input';
 import { useHomeDashboardQuery } from '@/src/features/home/home.queries';
+import { HomeSavingsSection } from '@/src/features/home/components/home-savings-section';
 import {
   HomeDashboard,
   HomeObligationStatus,
@@ -220,8 +221,70 @@ function PeriodMovementSkeleton() {
           <MetricCardSkeleton />
           <MetricCardSkeleton />
         </Box>
+
+        <Box className="flex-row gap-3">
+          <MetricCardSkeleton />
+          <MetricCardSkeleton />
+        </Box>
       </VStack>
     </Box>
+  );
+}
+
+function PiggyBankSectionSkeleton() {
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+      <VStack space="md">
+        <Box className="flex-row items-center">
+          <Box className="mr-3 h-11 w-11 rounded-2xl bg-background-100" />
+          <VStack space="xs" className="flex-1">
+            <Box className="h-4 w-16 rounded-full bg-background-100" />
+            <Box className="h-7 w-28 rounded-full bg-background-100" />
+            <Box className="h-3 w-40 rounded-full bg-background-100" />
+          </VStack>
+        </Box>
+        <Box className="flex-row gap-3">
+          <Box className="h-10 flex-1 rounded-xl bg-background-100" />
+          <Box className="h-10 flex-1 rounded-xl bg-background-100" />
+        </Box>
+      </VStack>
+    </Box>
+  );
+}
+
+function SavingsGoalCardSkeleton() {
+  return (
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+      <VStack space="md">
+        <Box className="flex-row items-start">
+          <Box className="mr-3 h-11 w-11 rounded-2xl bg-background-100" />
+          <VStack space="xs" className="flex-1">
+            <Box className="h-5 w-32 rounded-full bg-background-100" />
+            <Box className="h-4 w-28 rounded-full bg-background-100" />
+            <Box className="h-4 w-24 rounded-full bg-background-100" />
+            <Box className="mt-1 h-2 rounded-full bg-background-100" />
+            <Box className="h-3 w-10 rounded-full bg-background-100" />
+          </VStack>
+          <Box className="ml-2 h-10 w-10 rounded-full bg-background-100" />
+        </Box>
+        <Box className="flex-row gap-3">
+          <Box className="h-9 flex-1 rounded-xl bg-background-100" />
+          <Box className="h-9 flex-1 rounded-xl bg-background-100" />
+        </Box>
+      </VStack>
+    </Box>
+  );
+}
+
+function SavingsSectionSkeleton() {
+  return (
+    <VStack space="sm">
+      <Box className="flex-row items-center justify-between">
+        <Box className="h-6 w-28 rounded-full bg-background-100" />
+        <Box className="h-9 w-24 rounded-xl bg-background-100" />
+      </Box>
+      <SavingsGoalCardSkeleton />
+    </VStack>
   );
 }
 
@@ -258,7 +321,11 @@ function AnalyticsSectionSkeleton() {
         <MetricCardSkeleton />
       </Box>
 
+      <PiggyBankSectionSkeleton />
+
       <PeriodMovementSkeleton />
+
+      <SavingsSectionSkeleton />
 
       <VStack space="md">
         <VStack space="xs">
@@ -279,7 +346,15 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
   const unpaidObligations = data.obligations.filter(
     (item) => item.status === 'unpaid' || item.status === 'partial'
   ).length;
-  const totalExpenses = data.ordinaryExpensesTotal + data.obligationsPaidTotal;
+  const piggyBankNetExpenseTotal =
+    data.piggyBankDepositsTotal - data.piggyBankWithdrawalsTotal;
+  const savingsGoalsNetExpenseTotal =
+    data.savingsGoalsDepositsTotal - data.savingsGoalsWithdrawalsTotal;
+  const totalExpenses =
+    data.ordinaryExpensesTotal +
+    data.obligationsPaidTotal +
+    piggyBankNetExpenseTotal +
+    savingsGoalsNetExpenseTotal;
   const salaryDaysSubtitle = data.daysUntilNextSalary
     ? `${data.daysUntilNextSalary} дн. до ${data.nextSalaryDateLabel ?? `${data.salaryDayOfMonth} числа`}`
     : undefined;
@@ -328,6 +403,8 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
         />
       </Box>
 
+      <HomeSavingsSection data={data} sections={['piggy']} />
+
       <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
         <VStack space="md">
           <Heading size="md" className="text-typography-900">
@@ -359,8 +436,47 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
               subtitle={`Осталось ${formatCurrency(data.obligationsRemainingTotal)} из ${formatCurrency(data.obligationsPlannedTotal)}`}
             />
           </Box>
+
+          {piggyBankNetExpenseTotal !== 0 ? (
+            <Box className="flex-row gap-3">
+              <MetricCard
+                title="Копилка"
+                value={
+                  piggyBankNetExpenseTotal > 0
+                    ? `-${formatCurrency(piggyBankNetExpenseTotal)}`
+                    : `+${formatCurrency(Math.abs(piggyBankNetExpenseTotal))}`
+                }
+                subtitle={
+                  data.piggyBankDepositsTotal || data.piggyBankWithdrawalsTotal
+                    ? `Положено ${formatCurrency(data.piggyBankDepositsTotal)} · снято ${formatCurrency(data.piggyBankWithdrawalsTotal)}`
+                    : undefined
+                }
+              />
+              <MetricCard
+                title="Всего в копилке"
+                value={formatCurrency(data.piggyBankBalance)}
+                subtitle="Накопленный остаток"
+              />
+            </Box>
+          ) : null}
+
+          {data.savingsGoalsDepositsTotal || data.savingsGoalsWithdrawalsTotal ? (
+            <MetricCard
+              title="Накопить на"
+              value={
+                savingsGoalsNetExpenseTotal > 0
+                  ? `-${formatCurrency(savingsGoalsNetExpenseTotal)}`
+                  : savingsGoalsNetExpenseTotal < 0
+                    ? `+${formatCurrency(Math.abs(savingsGoalsNetExpenseTotal))}`
+                    : formatCurrency(0)
+              }
+              subtitle={`Положено ${formatCurrency(data.savingsGoalsDepositsTotal)} · снято ${formatCurrency(data.savingsGoalsWithdrawalsTotal)}`}
+            />
+          ) : null}
         </VStack>
       </Box>
+
+      <HomeSavingsSection data={data} sections={['goals']} />
 
       {data.obligations.length ? (
         <VStack space="md">
@@ -587,6 +703,8 @@ export default function HomeScreen() {
     updateActiveReportingPeriodStartDateMutation,
   ]);
 
+  const showAnalyticsSkeleton = !!data?.hasActivePeriod && isRefetching;
+
   return (
     <>
     <ConfirmDialog
@@ -706,10 +824,8 @@ export default function HomeScreen() {
                 </Box>
               </Box>
 
-              {isRefetching ? (
-                <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-5">
-                  <Text className="text-sm text-typography-500">Обновляем данные...</Text>
-                </Box>
+              {showAnalyticsSkeleton ? (
+                <AnalyticsSectionSkeleton />
               ) : data?.hasActivePeriod ? (
                 <AnalyticsSection data={data} />
               ) : (

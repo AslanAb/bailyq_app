@@ -4,6 +4,7 @@ import {
   ObligationStatus,
 } from '@/src/features/home/home.types';
 import { normalizeSalaryDayOfMonth } from '@/src/features/profile/profile.constants';
+import { listSavingsGoals } from '@/src/features/expenses/expenses.repository';
 import { ReportingPeriod } from '@/src/features/reporting-period/reporting-period.types';
 import { getAuthedUser } from '@/src/lib/authed-user';
 import { supabase } from '@/src/lib/supabase';
@@ -34,6 +35,11 @@ type ActivePeriodDashboardRow = {
   obligations_planned_total: number | string | null;
   obligations_remaining_total: number | string | null;
   ordinary_expenses_total: number | string | null;
+  piggy_bank_balance: number | string | null;
+  piggy_bank_deposits_total: number | string | null;
+  piggy_bank_withdrawals_total: number | string | null;
+  savings_goals_deposits_total: number | string | null;
+  savings_goals_withdrawals_total: number | string | null;
   period_id: string | null;
   period_start_date: string | null;
   period_title: string | null;
@@ -273,7 +279,13 @@ function buildEmptyDashboard(
     obligationsPlannedTotal: 0,
     obligationsRemainingTotal: 0,
     ordinaryExpensesTotal: 0,
+    piggyBankBalance: 0,
+    piggyBankDepositsTotal: 0,
+    piggyBankWithdrawalsTotal: 0,
     salaryDayOfMonth,
+    savingsGoals: [],
+    savingsGoalsDepositsTotal: 0,
+    savingsGoalsWithdrawalsTotal: 0,
     todaySpendable: 0,
   };
 }
@@ -287,6 +299,7 @@ export async function getHomeDashboard(): Promise<HomeDashboard> {
     periodResponse,
     dashboardResponse,
     obligationsResponse,
+    savingsGoals,
   ] =
     await Promise.all([
       supabase
@@ -302,6 +315,7 @@ export async function getHomeDashboard(): Promise<HomeDashboard> {
       supabase.rpc('get_active_reporting_period').maybeSingle<ReportingPeriodRow>(),
       supabase.rpc('get_active_period_dashboard').maybeSingle<ActivePeriodDashboardRow>(),
       supabase.rpc('get_active_period_obligation_status'),
+      listSavingsGoals(),
     ]);
 
   if (profileResponse.error) {
@@ -373,7 +387,13 @@ export async function getHomeDashboard(): Promise<HomeDashboard> {
     obligationsPlannedTotal: toNumber(dashboard.obligations_planned_total),
     obligationsRemainingTotal: toNumber(dashboard.obligations_remaining_total),
     ordinaryExpensesTotal: toNumber(dashboard.ordinary_expenses_total),
+    piggyBankBalance: toNumber(dashboard.piggy_bank_balance),
+    piggyBankDepositsTotal: toNumber(dashboard.piggy_bank_deposits_total),
+    piggyBankWithdrawalsTotal: toNumber(dashboard.piggy_bank_withdrawals_total),
     salaryDayOfMonth,
+    savingsGoals,
+    savingsGoalsDepositsTotal: toNumber(dashboard.savings_goals_deposits_total),
+    savingsGoalsWithdrawalsTotal: toNumber(dashboard.savings_goals_withdrawals_total),
     todaySpendable,
   };
 }

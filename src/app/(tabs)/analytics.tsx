@@ -22,6 +22,7 @@ import {
 import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { setAnalyticsInvalidateScope } from '@/src/lib/mutation-invalidate-scope';
+import { isValidPeriodId } from '@/src/lib/period-id';
 
 function AnalyticsSkeleton() {
   return (
@@ -83,8 +84,23 @@ export default function AnalyticsScreen() {
     [periods, selectedPeriodId]
   );
 
+  const canCompareExpensePeriods =
+    isValidPeriodId(comparisonBasePeriodId) &&
+    isValidPeriodId(comparisonComparePeriodId) &&
+    comparisonBasePeriodId !== comparisonComparePeriodId;
+
   const { isRefreshing, onRefresh } = useScreenRefresh(async () => {
-    await Promise.all([refetchPeriods(), refetchAnalytics(), refetchExpenseComparison()]);
+    const tasks: Promise<unknown>[] = [refetchPeriods()];
+
+    if (isValidPeriodId(selectedPeriodId)) {
+      tasks.push(refetchAnalytics());
+    }
+
+    if (canCompareExpensePeriods) {
+      tasks.push(refetchExpenseComparison());
+    }
+
+    await Promise.all(tasks);
   });
 
   useEffect(() => {
@@ -173,7 +189,11 @@ export default function AnalyticsScreen() {
                 comparePeriodTitle={expensePeriodComparison?.comparePeriodTitle}
                 isLoading={isExpenseComparisonLoading}
               />
-              <DailyExpensesChart series={analytics.dailySeries} />
+              <DailyExpensesChart
+                series={analytics.dailySeries}
+                piggyBankDepositsTotal={analytics.dashboard.piggyBankDepositsTotal}
+                savingsGoalsDepositsTotal={analytics.dashboard.savingsGoalsDepositsTotal}
+              />
               <CumulativeBalanceChart series={analytics.cumulativeSeries} />
               <ObligationsChart obligations={analytics.obligations} />
             </VStack>

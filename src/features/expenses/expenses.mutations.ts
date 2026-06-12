@@ -1,15 +1,21 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
+  adjustSavingsGoalAmount,
   archiveExpenseCategory,
   archiveObligation,
   archiveObligationType,
+  archiveSavingsGoal,
   createExpenseCategory,
   CreateExpenseCategoryInput,
   createObligation,
   CreateObligationInput,
   createObligationType,
   CreateObligationTypeInput,
+  createPiggyBankMovement,
+  CreatePiggyBankMovementInput,
+  createSavingsGoal,
+  CreateSavingsGoalInput,
   saveObligationPeriodPlans,
   SaveObligationPeriodPlansInput,
   updateExpenseCategory,
@@ -18,7 +24,10 @@ import {
   UpdateObligationInput,
   updateObligationType,
   UpdateObligationTypeInput,
+  updateSavingsGoal,
+  UpdateSavingsGoalInput,
 } from '@/src/features/expenses/expenses.repository';
+import { AdjustSavingsGoalAmountInput } from '@/src/features/expenses/expenses.types';
 import {
   invalidateAfterExpensesChange,
   type InvalidateAfterExpensesMeta,
@@ -159,5 +168,50 @@ export function useSaveObligationPeriodPlansMutation() {
       invalidateFromExpensesContext(queryClient, {
         obligationPlanObligationId: variables.obligationId,
       }),
+  });
+}
+
+export function useCreatePiggyBankMovementMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: CreatePiggyBankMovementInput) => createPiggyBankMovement(input),
+    onSuccess: () => invalidateFromExpensesContext(queryClient),
+  });
+}
+
+export function useCreateSavingsGoalMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: CreateSavingsGoalInput) => createSavingsGoal(input),
+    onSuccess: () => invalidateFromExpensesContext(queryClient),
+  });
+}
+
+export function useUpdateSavingsGoalMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: UpdateSavingsGoalInput) => updateSavingsGoal(input),
+    onSuccess: () => invalidateFromExpensesContext(queryClient),
+  });
+}
+
+export function useAdjustSavingsGoalAmountMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: AdjustSavingsGoalAmountInput) => adjustSavingsGoalAmount(input),
+    onSuccess: () => invalidateFromExpensesContext(queryClient),
+  });
+}
+
+export function useArchiveSavingsGoalMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (goalId: string) => archiveSavingsGoal(goalId),
+    onSuccess: () => invalidateFromExpensesContext(queryClient),
   });
 }

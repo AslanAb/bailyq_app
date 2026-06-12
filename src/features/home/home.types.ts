@@ -1,3 +1,4 @@
+import { SavingsGoal } from '@/src/features/expenses/expenses.types';
 import { ReportingPeriod } from '@/src/features/reporting-period/reporting-period.types';
 
 export type ObligationStatus = 'unpaid' | 'partial' | 'paid' | 'overpaid';
@@ -31,6 +32,12 @@ export type HomeDashboard = {
   obligationsPlannedTotal: number;
   obligationsRemainingTotal: number;
   ordinaryExpensesTotal: number;
+  piggyBankBalance: number;
+  piggyBankDepositsTotal: number;
+  piggyBankWithdrawalsTotal: number;
   salaryDayOfMonth: number;
+  savingsGoals: SavingsGoal[];
+  savingsGoalsDepositsTotal: number;
+  savingsGoalsWithdrawalsTotal: number;
   todaySpendable: number;
 };

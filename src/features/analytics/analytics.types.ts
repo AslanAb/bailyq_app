@@ -23,6 +23,13 @@ export type PeriodDashboard = {
   openingBalance: number;
   ordinaryExpensesTotal: number;
   period: ReportingPeriod;
+  piggyBankBalance: number;
+  piggyBankDepositsTotal: number;
+  piggyBankNetExpenseTotal: number;
+  piggyBankWithdrawalsTotal: number;
+  savingsGoalsDepositsTotal: number;
+  savingsGoalsNetExpenseTotal: number;
+  savingsGoalsWithdrawalsTotal: number;
   todayOrdinaryExpensesTotal: number;
   totalExpenses: number;
 };
@@ -56,6 +63,14 @@ export type DailySeriesPoint = {
   expenseTotal: number;
   incomeTotal: number;
   label: string;
+  piggyBankTotal: number;
+  savingsGoalsTotal: number;
+};
+
+export type PiggyBankMovementForChart = {
+  amount: number;
+  createdAt: string | null;
+  movementType: 'deposit' | 'withdrawal';
 };
 
 export type ExpenseDonutItem = {

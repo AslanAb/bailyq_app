@@ -7,6 +7,7 @@ import {
   listReportingPeriods,
 } from '@/src/features/analytics/analytics.repository';
 import { ExpensePeriodComparisonResult } from '@/src/features/analytics/analytics.types';
+import { isValidPeriodId } from '@/src/lib/period-id';
 
 export const analyticsQueryKeys = {
   comparison: ['analytics-comparison'] as const,
@@ -28,7 +29,7 @@ export function usePeriodAnalyticsQuery(periodId: string | null) {
   return useQuery({
     queryKey: analyticsQueryKeys.period(periodId ?? 'none'),
     queryFn: () => getPeriodAnalytics(periodId!),
-    enabled: !!periodId,
+    enabled: isValidPeriodId(periodId),
     staleTime: 1000 * 60 * 2,
   });
 }
@@ -45,13 +46,18 @@ export function useExpensePeriodComparisonQuery(
   basePeriodId: string | null,
   comparePeriodId: string | null
 ) {
+  const canCompare =
+    isValidPeriodId(basePeriodId) &&
+    isValidPeriodId(comparePeriodId) &&
+    basePeriodId !== comparePeriodId;
+
   return useQuery<ExpensePeriodComparisonResult>({
     queryKey: analyticsQueryKeys.expensePeriodComparison(
       basePeriodId ?? 'none',
       comparePeriodId ?? 'none'
     ),
     queryFn: () => getExpensePeriodComparison(basePeriodId!, comparePeriodId!),
-    enabled: !!basePeriodId && !!comparePeriodId && basePeriodId !== comparePeriodId,
+    enabled: canCompare,
     staleTime: 1000 * 60 * 2,
   });
 }

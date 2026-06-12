@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Dimensions, Platform, ScrollView, type ViewStyle } from 'react-native';
-import { LineChart, PieChart } from 'react-native-gifted-charts';
+import { PieChart } from 'react-native-gifted-charts';
+import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 
 import { Box } from '@/components/ui/box';
 import { Text } from '@/components/ui/text';
@@ -290,7 +291,7 @@ export function ExpenseDonutChart({
   return (
     <ChartSection
       title="Структура расходов"
-      subtitle="Обязательные и обычные расходы за отчётный период"
+      subtitle="Обычные расходы, обязательные платежи, копилка и цели «Накопить на» за отчётный период"
     >
       <VStack space="md">
         <Box className="items-center py-2">
@@ -360,6 +361,11 @@ function EmptyChartState({ message }: { message: string }) {
   );
 }
 
+type LineChartPoint = {
+  value: number;
+  label: string;
+};
+
 function buildLineChartData(series: DailySeriesPoint[], getValue: (point: DailySeriesPoint) => number) {
   const labelStep = Math.max(1, Math.ceil(series.length / 8));
 
@@ -370,15 +376,117 @@ function buildLineChartData(series: DailySeriesPoint[], getValue: (point: DailyS
   }));
 }
 
-function PeriodLineChart({
+function buildCurvedLinePath(points: Array<{ x: number; y: number }>) {
+  if (!points.length) {
+    return '';
+  }
+
+  if (points.length === 1) {
+    return `M ${points[0].x} ${points[0].y}`;
+  }
+
+  let path = `M ${points[0].x} ${points[0].y}`;
+
+  for (let index = 1; index < points.length; index += 1) {
+    const previous = points[index - 1];
+    const current = points[index];
+    const controlX = (previous.x + current.x) / 2;
+
+    path += ` C ${controlX} ${previous.y}, ${controlX} ${current.y}, ${current.x} ${current.y}`;
+  }
+
+  return path;
+}
+
+function WebPeriodLineChart({
   color,
   data,
   maxValue,
 }: {
   color: string;
-  data: ReturnType<typeof buildLineChartData>;
+  data: LineChartPoint[];
   maxValue: number;
 }) {
+  const chartHeight = 180;
+  const plotTop = 12;
+  const plotBottom = chartHeight - 28;
+  const plotHeight = plotBottom - plotTop;
+  const initialSpacing = 12;
+  const endSpacing = 12;
+  const chartWidth = Math.max(
+    VIEWPORT_WIDTH,
+    initialSpacing + endSpacing + POINT_SPACING * Math.max(data.length - 1, 1)
+  );
+  const safeMaxValue = Math.max(maxValue, 1);
+  const yTicks = [safeMaxValue, safeMaxValue / 2, 0];
+
+  const points = data.map((item, index) => ({
+    x: initialSpacing + index * POINT_SPACING,
+    y: plotTop + (1 - item.value / safeMaxValue) * plotHeight,
+    label: item.label,
+  }));
+
+  const linePath = buildCurvedLinePath(points);
+
+  return (
+    <Box className="flex-row">
+      <Box style={{ width: Y_AXIS_WIDTH, height: chartHeight }}>
+        {yTicks.map((tick) => {
+          const y = plotTop + (1 - tick / safeMaxValue) * plotHeight;
+
+          return (
+            <Text
+              key={tick}
+              className="absolute text-[9px] text-typography-500"
+              style={{
+                top: y - 6,
+                right: 6,
+              }}
+            >
+              {Math.round(tick).toLocaleString('ru-RU')}
+            </Text>
+          );
+        })}
+      </Box>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-1">
+        <Svg width={chartWidth} height={chartHeight}>
+          {points.map((point, index) =>
+            point.label ? (
+              <SvgText
+                key={`${point.label}-${index}`}
+                x={point.x}
+                y={chartHeight - 8}
+                fontSize={9}
+                fill="#6b7280"
+                textAnchor="middle"
+              >
+                {point.label}
+              </SvgText>
+            ) : null
+          )}
+
+          {linePath ? <Path d={linePath} stroke={color} strokeWidth={2} fill="none" /> : null}
+
+          {points.map((point, index) => (
+            <Circle key={`point-${index}`} cx={point.x} cy={point.y} r={3} fill={color} />
+          ))}
+        </Svg>
+      </ScrollView>
+    </Box>
+  );
+}
+
+function NativePeriodLineChart({
+  color,
+  data,
+  maxValue,
+}: {
+  color: string;
+  data: LineChartPoint[];
+  maxValue: number;
+}) {
+  const { LineChart } = require('react-native-gifted-charts') as typeof import('react-native-gifted-charts');
   const chartWidth = Math.max(VIEWPORT_WIDTH, POINT_SPACING * Math.max(data.length - 1, 1) + 24);
 
   return (
@@ -403,7 +511,31 @@ function PeriodLineChart({
   );
 }
 
-export function DailyExpensesChart({ series }: { series: DailySeriesPoint[] }) {
+function PeriodLineChart({
+  color,
+  data,
+  maxValue,
+}: {
+  color: string;
+  data: LineChartPoint[];
+  maxValue: number;
+}) {
+  if (Platform.OS === 'web') {
+    return <WebPeriodLineChart color={color} data={data} maxValue={maxValue} />;
+  }
+
+  return <NativePeriodLineChart color={color} data={data} maxValue={maxValue} />;
+}
+
+export function DailyExpensesChart({
+  piggyBankDepositsTotal = 0,
+  savingsGoalsDepositsTotal = 0,
+  series,
+}: {
+  piggyBankDepositsTotal?: number;
+  savingsGoalsDepositsTotal?: number;
+  series: DailySeriesPoint[];
+}) {
   if (!series.length) {
     return (
       <ChartSection title="Траты по дням">
@@ -414,12 +546,23 @@ export function DailyExpensesChart({ series }: { series: DailySeriesPoint[] }) {
 
   const data = buildLineChartData(series, (item) => item.expenseTotal);
   const maxValue = Math.max(...data.map((item) => item.value), 1) * 1.15;
+  const allocationParts: string[] = [];
+
+  if (piggyBankDepositsTotal > 0) {
+    allocationParts.push(`${formatCurrency(piggyBankDepositsTotal)} в копилку`);
+  }
+
+  if (savingsGoalsDepositsTotal > 0) {
+    allocationParts.push(`${formatCurrency(savingsGoalsDepositsTotal)} в «Накопить на»`);
+  }
+
+  const subtitle =
+    allocationParts.length > 0
+      ? `Включая ${allocationParts.join(' и ')} за отчётный период`
+      : 'Все дни отчётного периода до следующего ОП';
 
   return (
-    <ChartSection
-      title="Траты по дням"
-      subtitle="Все дни отчётного периода до следующего ОП"
-    >
+    <ChartSection title="Траты по дням" subtitle={subtitle}>
       <PeriodLineChart color="#dc2626" data={data} maxValue={maxValue} />
     </ChartSection>
   );

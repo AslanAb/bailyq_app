@@ -63,10 +63,59 @@ export type SaveObligationPeriodPlansInput = {
   obligationId: string;
 };
 
+export type PiggyBankMovement = {
+  amount: number;
+  createdAt: string | null;
+  id: string;
+  movementType: 'deposit' | 'withdrawal';
+  periodId: string;
+};
+
+export type PiggyBankOverview = {
+  balance: number;
+  periodDepositsTotal: number;
+  periodWithdrawalsTotal: number;
+  recentMovements: PiggyBankMovement[];
+};
+
+export type SavingsGoal = {
+  createdAt: string | null;
+  id: string;
+  isActive: boolean;
+  name: string;
+  remainingAmount: number;
+  savedAmount: number;
+  targetAmount: number;
+};
+
 export type ExpensesOverview = {
   expenses: ExpenseTransaction[];
   obligationTypes: ObligationType[];
   obligations: Obligation[];
+};
+
+export type CreatePiggyBankMovementInput = {
+  amount: number;
+  movementType: 'deposit' | 'withdrawal';
+  periodId: string;
+};
+
+export type CreateSavingsGoalInput = {
+  name: string;
+  targetAmount: number;
+};
+
+export type UpdateSavingsGoalInput = {
+  id: string;
+  name: string;
+  targetAmount: number;
+};
+
+export type AdjustSavingsGoalAmountInput = {
+  adjustmentType: 'deposit' | 'withdrawal';
+  amount: number;
+  id: string;
+  periodId: string;
 };
 
 export type ExpenseSettings = {

@@ -9,6 +9,7 @@ import {
   TopTransactionItem,
   ExpenseDonutItem,
   ExpensePeriodComparisonItem,
+  PiggyBankMovementForChart,
 } from '@/src/features/analytics/analytics.types';
 import { TransactionItem } from '@/src/features/transactions/transactions.types';
 import { normalizeSalaryDayOfMonth } from '@/src/features/profile/profile.constants';
@@ -288,9 +289,54 @@ function groupExpenseAmounts(transactions: TransactionItem[]) {
   return grouped;
 }
 
+export const PIGGY_BANK_COLOR = '#f59e0b';
+export const PIGGY_BANK_DONUT_ID = 'piggy-bank';
+export const SAVINGS_GOALS_COLOR = '#2563eb';
+export const SAVINGS_GOALS_DONUT_ID = 'savings-goals';
+
+export function buildPiggyBankDonutItem(
+  depositsTotal: number,
+  totalExpenses: number
+): ExpenseDonutItem | null {
+  if (depositsTotal <= 0) {
+    return null;
+  }
+
+  return {
+    id: PIGGY_BANK_DONUT_ID,
+    amount: depositsTotal,
+    color: PIGGY_BANK_COLOR,
+    icon: 'archive',
+    isObligation: false,
+    percentage: totalExpenses > 0 ? Math.round((depositsTotal / totalExpenses) * 1000) / 10 : 0,
+    title: 'Копилка',
+  };
+}
+
+export function buildSavingsGoalsDonutItem(
+  depositsTotal: number,
+  totalExpenses: number
+): ExpenseDonutItem | null {
+  if (depositsTotal <= 0) {
+    return null;
+  }
+
+  return {
+    id: SAVINGS_GOALS_DONUT_ID,
+    amount: depositsTotal,
+    color: SAVINGS_GOALS_COLOR,
+    icon: 'target',
+    isObligation: false,
+    percentage: totalExpenses > 0 ? Math.round((depositsTotal / totalExpenses) * 1000) / 10 : 0,
+    title: 'Накопить на',
+  };
+}
+
 export function buildExpenseDonutBreakdown(
   transactions: TransactionItem[],
-  totalExpenses: number
+  totalExpenses: number,
+  piggyBankDepositsTotal = 0,
+  savingsGoalsDepositsTotal = 0
 ): ExpenseDonutItem[] {
   const grouped = groupExpenseAmounts(transactions);
 
@@ -299,7 +345,7 @@ export function buildExpenseDonutBreakdown(
       ? totalExpenses
       : Array.from(grouped.values()).reduce((sum, item) => sum + item.amount, 0);
 
-  return Array.from(grouped.entries())
+  const items = Array.from(grouped.entries())
     .map(([id, item]) => ({
       id,
       amount: item.amount,
@@ -310,15 +356,47 @@ export function buildExpenseDonutBreakdown(
       percentage: total > 0 ? Math.round((item.amount / total) * 1000) / 10 : 0,
     }))
     .sort((left, right) => right.amount - left.amount);
+
+  const piggyBankItem = buildPiggyBankDonutItem(piggyBankDepositsTotal, total);
+  const savingsGoalsItem = buildSavingsGoalsDonutItem(savingsGoalsDepositsTotal, total);
+  const extraItems = [piggyBankItem, savingsGoalsItem].filter(
+    (item): item is ExpenseDonutItem => item !== null
+  );
+
+  if (!extraItems.length) {
+    return items;
+  }
+
+  return [...items, ...extraItems].sort((left, right) => right.amount - left.amount);
 }
 
 export function buildExpensePeriodComparison(
   currentTransactions: TransactionItem[],
-  previousTransactions: TransactionItem[]
+  previousTransactions: TransactionItem[],
+  currentPiggyBankNet = 0,
+  previousPiggyBankNet = 0
 ): ExpensePeriodComparisonItem[] {
   const currentGrouped = groupExpenseAmounts(currentTransactions);
   const previousGrouped = groupExpenseAmounts(previousTransactions);
   const allKeys = new Set([...currentGrouped.keys(), ...previousGrouped.keys()]);
+
+  if (currentPiggyBankNet > 0 || previousPiggyBankNet > 0) {
+    allKeys.add(PIGGY_BANK_DONUT_ID);
+    currentGrouped.set(PIGGY_BANK_DONUT_ID, {
+      amount: currentPiggyBankNet,
+      color: PIGGY_BANK_COLOR,
+      icon: 'archive',
+      isObligation: false,
+      title: 'Копилка',
+    });
+    previousGrouped.set(PIGGY_BANK_DONUT_ID, {
+      amount: previousPiggyBankNet,
+      color: PIGGY_BANK_COLOR,
+      icon: 'archive',
+      isObligation: false,
+      title: 'Копилка',
+    });
+  }
 
   return Array.from(allKeys)
     .map((id) => {
@@ -349,13 +427,17 @@ export function buildExpensePeriodComparison(
 export function buildDailySeries(
   transactions: TransactionItem[],
   dashboard: PeriodDashboard,
-  salaryDayOfMonth: number
+  salaryDayOfMonth: number,
+  piggyBankMovements: PiggyBankMovementForChart[] = [],
+  savingsGoalMovements: PiggyBankMovementForChart[] = []
 ): DailySeriesPoint[] {
   const endDate = getPeriodChartEndDate(dashboard, salaryDayOfMonth);
   const dates = enumerateDates(dashboard.period.startDate, endDate);
 
   const incomeByDate = new Map<string, number>();
   const expenseByDate = new Map<string, number>();
+  const piggyBankByDate = new Map<string, number>();
+  const savingsGoalsByDate = new Map<string, number>();
 
   transactions.forEach((item) => {
     const date = item.receivedDate?.slice(0, 10);
@@ -372,13 +454,49 @@ export function buildDailySeries(
     expenseByDate.set(date, (expenseByDate.get(date) ?? 0) + item.amount);
   });
 
-  return dates.map((date) => ({
-    date,
-    label: formatDayLabel(date),
-    incomeTotal: incomeByDate.get(date) ?? 0,
-    expenseTotal: expenseByDate.get(date) ?? 0,
-    cumulativeBalance: 0,
-  }));
+  piggyBankMovements.forEach((movement) => {
+    if (movement.movementType !== 'deposit') {
+      return;
+    }
+
+    const date = movement.createdAt?.slice(0, 10);
+
+    if (!date) {
+      return;
+    }
+
+    piggyBankByDate.set(date, (piggyBankByDate.get(date) ?? 0) + movement.amount);
+  });
+
+  savingsGoalMovements.forEach((movement) => {
+    if (movement.movementType !== 'deposit') {
+      return;
+    }
+
+    const date = movement.createdAt?.slice(0, 10);
+
+    if (!date) {
+      return;
+    }
+
+    savingsGoalsByDate.set(date, (savingsGoalsByDate.get(date) ?? 0) + movement.amount);
+  });
+
+  return dates.map((date) => {
+    const transactionExpenses = expenseByDate.get(date) ?? 0;
+    const piggyBankTotal = piggyBankByDate.get(date) ?? 0;
+    const savingsGoalsTotal = savingsGoalsByDate.get(date) ?? 0;
+
+    return {
+      date,
+      label: formatDayLabel(date),
+      incomeTotal: incomeByDate.get(date) ?? 0,
+      expenseTotal: transactionExpenses + piggyBankTotal + savingsGoalsTotal,
+      piggyBankTotal,
+      savingsGoalsTotal,
+      cumulativeBalance: 0,
+    };
+  });
 }
 
 export function buildCumulativeSeries(

@@ -1,6 +1,7 @@
 import {
   AnalyticsObligationRow,
   ExpensePeriodComparisonResult,
+  PiggyBankMovementForChart,
   PeriodAnalytics,
   PeriodComparisonRow,
   PeriodDashboard,
@@ -24,6 +25,7 @@ import { normalizeSalaryDayOfMonth } from '@/src/features/profile/profile.consta
 import { ReportingPeriod } from '@/src/features/reporting-period/reporting-period.types';
 import { TransactionItem } from '@/src/features/transactions/transactions.types';
 import { getAuthedUser } from '@/src/lib/authed-user';
+import { isValidPeriodId } from '@/src/lib/period-id';
 import { supabase } from '@/src/lib/supabase';
 
 type ReportingPeriodRow = {
@@ -43,6 +45,11 @@ type PeriodDashboardRow = {
   obligations_remaining_total: number | string | null;
   opening_balance: number | string | null;
   ordinary_expenses_total: number | string | null;
+  piggy_bank_balance: number | string | null;
+  piggy_bank_deposits_total: number | string | null;
+  piggy_bank_withdrawals_total: number | string | null;
+  savings_goals_deposits_total: number | string | null;
+  savings_goals_withdrawals_total: number | string | null;
   period_end_date: string | null;
   period_id: string;
   period_start_date: string;
@@ -185,6 +192,13 @@ function mapPeriodDashboard(row: PeriodDashboardRow): PeriodDashboard {
   });
   const ordinaryExpensesTotal = toNumber(row.ordinary_expenses_total);
   const obligationsPaidTotal = toNumber(row.obligations_paid_total);
+  const piggyBankDepositsTotal = toNumber(row.piggy_bank_deposits_total);
+  const piggyBankWithdrawalsTotal = toNumber(row.piggy_bank_withdrawals_total);
+  const piggyBankNetExpenseTotal = piggyBankDepositsTotal - piggyBankWithdrawalsTotal;
+  const savingsGoalsDepositsTotal = toNumber(row.savings_goals_deposits_total);
+  const savingsGoalsWithdrawalsTotal = toNumber(row.savings_goals_withdrawals_total);
+  const savingsGoalsNetExpenseTotal =
+    savingsGoalsDepositsTotal - savingsGoalsWithdrawalsTotal;
 
   return {
     period,
@@ -197,7 +211,18 @@ function mapPeriodDashboard(row: PeriodDashboardRow): PeriodDashboard {
     obligationsPaidTotal,
     obligationsRemainingTotal: toNumber(row.obligations_remaining_total),
     freeMoney: toNumber(row.free_money),
-    totalExpenses: ordinaryExpensesTotal + obligationsPaidTotal,
+    piggyBankBalance: toNumber(row.piggy_bank_balance),
+    piggyBankDepositsTotal,
+    piggyBankWithdrawalsTotal,
+    piggyBankNetExpenseTotal,
+    savingsGoalsDepositsTotal,
+    savingsGoalsWithdrawalsTotal,
+    savingsGoalsNetExpenseTotal,
+    totalExpenses:
+      ordinaryExpensesTotal +
+      obligationsPaidTotal +
+      piggyBankNetExpenseTotal +
+      savingsGoalsNetExpenseTotal,
   };
 }
 
@@ -242,6 +267,10 @@ export async function getPeriodsComparison(limit = 12): Promise<PeriodComparison
 }
 
 async function getPeriodDashboard(periodId: string): Promise<PeriodDashboard | null> {
+  if (!isValidPeriodId(periodId)) {
+    return null;
+  }
+
   const { data, error } = await supabase
     .rpc('get_period_dashboard', { p_period_id: periodId })
     .maybeSingle<PeriodDashboardRow>();
@@ -254,6 +283,10 @@ async function getPeriodDashboard(periodId: string): Promise<PeriodDashboard | n
 }
 
 async function getPeriodObligations(periodId: string): Promise<AnalyticsObligationRow[]> {
+  if (!isValidPeriodId(periodId)) {
+    return [];
+  }
+
   const { data, error } = await supabase.rpc('get_period_obligation_status', {
     p_period_id: periodId,
   });
@@ -269,6 +302,10 @@ async function getTransactionsForPeriod(
   periodId: string,
   userId?: string
 ): Promise<TransactionItem[]> {
+  if (!isValidPeriodId(periodId)) {
+    return [];
+  }
+
   const resolvedUserId = userId ?? (await getAuthedUser()).id;
   const { data, error } = await supabase
     .from('transactions')
@@ -286,6 +323,66 @@ async function getTransactionsForPeriod(
   return (data ?? []).map(mapTransactionRow);
 }
 
+type PiggyBankMovementRow = {
+  amount: number | string | null;
+  created_at: string | null;
+  movement_type: string | null;
+};
+
+async function getPiggyBankMovementsForPeriod(
+  periodId: string,
+  userId: string
+): Promise<PiggyBankMovementForChart[]> {
+  if (!isValidPeriodId(periodId)) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from('piggy_bank_movements')
+    .select('amount, movement_type, created_at')
+    .eq('user_id', userId)
+    .eq('period_id', periodId)
+    .order('created_at', { ascending: true })
+    .returns<PiggyBankMovementRow[]>();
+
+  if (error) {
+    throw error;
+  }
+
+  return (data ?? []).map((row) => ({
+    amount: toNumber(row.amount),
+    createdAt: row.created_at,
+    movementType: row.movement_type === 'withdrawal' ? 'withdrawal' : 'deposit',
+  }));
+}
+
+async function getSavingsGoalMovementsForPeriod(
+  periodId: string,
+  userId: string
+): Promise<PiggyBankMovementForChart[]> {
+  if (!isValidPeriodId(periodId)) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from('savings_goal_movements')
+    .select('amount, movement_type, created_at')
+    .eq('user_id', userId)
+    .eq('period_id', periodId)
+    .order('created_at', { ascending: true })
+    .returns<PiggyBankMovementRow[]>();
+
+  if (error) {
+    throw error;
+  }
+
+  return (data ?? []).map((row) => ({
+    amount: toNumber(row.amount),
+    createdAt: row.created_at,
+    movementType: row.movement_type === 'withdrawal' ? 'withdrawal' : 'deposit',
+  }));
+}
+
 function getPeriodDisplayTitle(period: ReportingPeriodListItem) {
   return period.status === 'active' ? 'Текущий ОП' : period.title;
 }
@@ -294,7 +391,11 @@ export async function getExpensePeriodComparison(
   basePeriodId: string,
   comparePeriodId: string
 ): Promise<ExpensePeriodComparisonResult> {
-  if (basePeriodId === comparePeriodId) {
+  if (
+    !isValidPeriodId(basePeriodId) ||
+    !isValidPeriodId(comparePeriodId) ||
+    basePeriodId === comparePeriodId
+  ) {
     return {
       basePeriodTitle: null,
       comparePeriodTitle: null,
@@ -303,11 +404,14 @@ export async function getExpensePeriodComparison(
   }
 
   const user = await getAuthedUser();
-  const [baseTransactions, compareTransactions, periods] = await Promise.all([
-    getTransactionsForPeriod(basePeriodId, user.id),
-    getTransactionsForPeriod(comparePeriodId, user.id),
-    listReportingPeriods(24),
-  ]);
+  const [baseTransactions, compareTransactions, baseDashboard, compareDashboard, periods] =
+    await Promise.all([
+      getTransactionsForPeriod(basePeriodId, user.id),
+      getTransactionsForPeriod(comparePeriodId, user.id),
+      getPeriodDashboard(basePeriodId),
+      getPeriodDashboard(comparePeriodId),
+      listReportingPeriods(24),
+    ]);
 
   const basePeriod = periods.find((item) => item.id === basePeriodId) ?? null;
   const comparePeriod = periods.find((item) => item.id === comparePeriodId) ?? null;
@@ -315,11 +419,20 @@ export async function getExpensePeriodComparison(
   return {
     basePeriodTitle: basePeriod ? getPeriodDisplayTitle(basePeriod) : null,
     comparePeriodTitle: comparePeriod ? getPeriodDisplayTitle(comparePeriod) : null,
-    items: buildExpensePeriodComparison(compareTransactions, baseTransactions),
+    items: buildExpensePeriodComparison(
+      compareTransactions,
+      baseTransactions,
+      compareDashboard?.piggyBankNetExpenseTotal ?? 0,
+      baseDashboard?.piggyBankNetExpenseTotal ?? 0
+    ),
   };
 }
 
 export async function getPeriodAnalytics(periodId: string): Promise<PeriodAnalytics | null> {
+  if (!isValidPeriodId(periodId)) {
+    return null;
+  }
+
   const user = await getAuthedUser();
   const [dashboard, comparison, financialSettingsResponse] = await Promise.all([
     getPeriodDashboard(periodId),
@@ -342,9 +455,11 @@ export async function getPeriodAnalytics(periodId: string): Promise<PeriodAnalyt
   const currentIndex = comparison.findIndex((item) => item.id === periodId);
   const previousComparison = currentIndex >= 0 ? comparison[currentIndex + 1] ?? null : null;
 
-  const [transactions, obligations] = await Promise.all([
+  const [transactions, obligations, piggyBankMovements, savingsGoalMovements] = await Promise.all([
     getTransactionsForPeriod(periodId, user.id),
     getPeriodObligations(periodId),
+    getPiggyBankMovementsForPeriod(periodId, user.id),
+    getSavingsGoalMovementsForPeriod(periodId, user.id),
   ]);
 
   const salaryDayOfMonth = normalizeSalaryDayOfMonth(
@@ -352,10 +467,21 @@ export async function getPeriodAnalytics(periodId: string): Promise<PeriodAnalyt
   );
   const categoryExpenses = buildCategoryExpenses(transactions);
   const categoryIncomes = buildCategoryIncomes(transactions);
-  const dailySeries = buildDailySeries(transactions, dashboard, salaryDayOfMonth);
+  const dailySeries = buildDailySeries(
+    transactions,
+    dashboard,
+    salaryDayOfMonth,
+    piggyBankMovements,
+    savingsGoalMovements
+  );
   const cumulativeSeries = buildCumulativeSeries(dailySeries, dashboard.openingBalance);
   const obligationExpensesTotal = dashboard.obligationsPaidTotal;
-  const expenseDonutBreakdown = buildExpenseDonutBreakdown(transactions, dashboard.totalExpenses);
+  const expenseDonutBreakdown = buildExpenseDonutBreakdown(
+    transactions,
+    dashboard.totalExpenses,
+    dashboard.piggyBankDepositsTotal,
+    dashboard.savingsGoalsDepositsTotal
+  );
   const currentComparison = comparison.find((item) => item.id === periodId) ?? null;
 
   return {

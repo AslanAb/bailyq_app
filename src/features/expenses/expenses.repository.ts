@@ -1,4 +1,7 @@
 import {
+  AdjustSavingsGoalAmountInput,
+  CreatePiggyBankMovementInput,
+  CreateSavingsGoalInput,
   ExpenseCategory,
   ExpensesOverview,
   ExpenseSettings,
@@ -6,12 +9,17 @@ import {
   ObligationPeriodPlan,
   ObligationType,
   ObligationTypeSettings,
+  PiggyBankMovement,
+  PiggyBankOverview,
   SaveObligationPeriodPlansInput,
+  SavingsGoal,
+  UpdateSavingsGoalInput,
 } from '@/src/features/expenses/expenses.types';
 import { getActiveReportingPeriod } from '@/src/features/reporting-period/reporting-period.repository';
 import { getScopedExpenseTransactions } from '@/src/features/transactions/transactions.repository';
 import { getAuthedUser } from '@/src/lib/authed-user';
 import { formatCurrency } from '@/src/lib/formatters';
+import { isValidPeriodId } from '@/src/lib/period-id';
 import { supabase } from '@/src/lib/supabase';
 
 type CategoryRow = {
@@ -109,6 +117,23 @@ type TransactionRow = {
   user_id: string;
 };
 
+type PiggyBankMovementRow = {
+  amount: number | string | null;
+  created_at: string | null;
+  id: string;
+  movement_type: string | null;
+  period_id: string;
+};
+
+type SavingsGoalRow = {
+  created_at: string | null;
+  id: string;
+  is_active: boolean | null;
+  name: string | null;
+  saved_amount: number | string | null;
+  target_amount: number | string | null;
+};
+
 export type CreateExpenseCategoryInput = {
   color: string;
   icon: string;
@@ -139,7 +164,12 @@ export type UpdateObligationInput = CreateObligationInput & {
   id: string;
 };
 
-export type { SaveObligationPeriodPlansInput };
+export type {
+  CreatePiggyBankMovementInput,
+  CreateSavingsGoalInput,
+  SaveObligationPeriodPlansInput,
+  UpdateSavingsGoalInput,
+};
 
 function isNoDataError(message: string) {
   const normalizedMessage = message.toLowerCase();
@@ -197,6 +227,67 @@ function mapObligationType(row: ObligationTypeRow): ObligationType {
     name: row.name?.trim() || 'Без названия',
     sortOrder: row.sort_order ?? null,
     systemKey: row.system_key ?? null,
+  };
+}
+
+function mapSavingsGoal(row: SavingsGoalRow): SavingsGoal {
+  const targetAmount = toNumber(row.target_amount);
+  const savedAmount = toNumber(row.saved_amount);
+
+  return {
+    createdAt: row.created_at ?? null,
+    id: row.id,
+    isActive: row.is_active ?? true,
+    name: row.name?.trim() || 'Без названия',
+    remainingAmount: Math.max(targetAmount - savedAmount, 0),
+    savedAmount,
+    targetAmount,
+  };
+}
+
+function mapPiggyBankMovement(row: PiggyBankMovementRow): PiggyBankMovement {
+  return {
+    amount: toNumber(row.amount),
+    createdAt: row.created_at ?? null,
+    id: row.id,
+    movementType: row.movement_type === 'withdrawal' ? 'withdrawal' : 'deposit',
+    periodId: row.period_id,
+  };
+}
+
+function buildPiggyBankOverview(
+  movements: PiggyBankMovementRow[],
+  activePeriodId: string | null
+): PiggyBankOverview {
+  let balance = 0;
+  let periodDepositsTotal = 0;
+  let periodWithdrawalsTotal = 0;
+
+  for (const row of movements) {
+    const amount = toNumber(row.amount);
+    const isDeposit = row.movement_type === 'deposit';
+
+    balance += isDeposit ? amount : -amount;
+
+    if (activePeriodId && row.period_id === activePeriodId) {
+      if (isDeposit) {
+        periodDepositsTotal += amount;
+      } else {
+        periodWithdrawalsTotal += amount;
+      }
+    }
+  }
+
+  const recentMovements = movements
+    .filter((row) => !activePeriodId || row.period_id === activePeriodId)
+    .slice(0, 5)
+    .map(mapPiggyBankMovement);
+
+  return {
+    balance: Math.max(balance, 0),
+    periodDepositsTotal,
+    periodWithdrawalsTotal,
+    recentMovements,
   };
 }
 
@@ -278,18 +369,20 @@ export async function getExpensesOverview(periodId?: string): Promise<ExpensesOv
 
   const obligationRows = obligationsResponse.data ?? [];
   const scopePeriodId = periodId ?? resolvedPeriodId;
-  const amountsPeriodId = resolvedPeriodId;
+  const activePeriodId = periodId
+    ? await getActiveReportingPeriod().then((period) => period?.id ?? null)
+    : resolvedPeriodId;
 
   const [expenseTransactions, activePeriodAmountsByObligationId] = await Promise.all([
-    scopePeriodId
-      ? getScopedExpenseTransactions(scopePeriodId, user.id)
-      : Promise.resolve([]),
-    getObligationPeriodAmounts(
-      user.id,
-      amountsPeriodId,
-      obligationRows.map((item) => item.id)
-    ),
-  ]);
+      scopePeriodId
+        ? getScopedExpenseTransactions(scopePeriodId, user.id)
+        : Promise.resolve([]),
+      getObligationPeriodAmounts(
+        user.id,
+        resolvedPeriodId,
+        obligationRows.map((item) => item.id)
+      ),
+    ]);
 
   const expenses = expenseTransactions.map((item) => ({
     amount: item.amount,
@@ -310,6 +403,23 @@ export async function getExpensesOverview(periodId?: string): Promise<ExpensesOv
       mapObligation(item, activePeriodAmountsByObligationId.get(item.id) ?? null)
     ),
   };
+}
+
+export async function listSavingsGoals(): Promise<SavingsGoal[]> {
+  const user = await getAuthedUser();
+  const { data, error } = await supabase
+    .from('savings_goals')
+    .select('id, name, target_amount, saved_amount, is_active, created_at')
+    .eq('user_id', user.id)
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+    .returns<SavingsGoalRow[]>();
+
+  if (error && !isNoDataError(error.message)) {
+    throw error;
+  }
+
+  return (data ?? []).map(mapSavingsGoal);
 }
 
 export async function getExpenseSettings(): Promise<ExpenseSettings> {
@@ -839,5 +949,249 @@ export async function saveObligationPeriodPlans(input: SaveObligationPeriodPlans
     if (upsertAmountError) {
       throw upsertAmountError;
     }
+  }
+}
+
+export async function createPiggyBankMovement(input: CreatePiggyBankMovementInput) {
+  const user = await getAuthedUser();
+
+  if (!isValidPeriodId(input.periodId)) {
+    throw new Error('Не удалось определить отчётный период. Обновите экран и попробуйте снова.');
+  }
+
+  if (input.amount <= 0) {
+    throw new Error('Сумма должна быть больше нуля.');
+  }
+
+  if (input.movementType === 'withdrawal') {
+    const { data: movements, error: movementsError } = await supabase
+      .from('piggy_bank_movements')
+      .select('amount, movement_type')
+      .eq('user_id', user.id)
+      .returns<Array<{ amount: number | string | null; movement_type: string | null }>>();
+
+    if (movementsError && !isNoDataError(movementsError.message)) {
+      throw movementsError;
+    }
+
+    let balance = 0;
+
+    for (const movement of movements ?? []) {
+      const amount = toNumber(movement.amount);
+      balance += movement.movement_type === 'withdrawal' ? -amount : amount;
+    }
+
+    if (input.amount > balance) {
+      throw new Error(
+        `Нельзя снять больше, чем есть в копилке. Доступно: ${formatCurrency(Math.max(balance, 0))}.`
+      );
+    }
+  }
+
+  const { error } = await supabase.from('piggy_bank_movements').insert({
+    user_id: user.id,
+    period_id: input.periodId,
+    amount: input.amount,
+    movement_type: input.movementType,
+  });
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function createSavingsGoal(input: CreateSavingsGoalInput) {
+  const user = await getAuthedUser();
+  const trimmedName = input.name.trim();
+  const normalizedName = trimmedName.toLowerCase();
+
+  const { data: existingGoals, error: existingGoalsError } = await supabase
+    .from('savings_goals')
+    .select('id, name, is_active')
+    .eq('user_id', user.id)
+    .returns<Array<{ id: string; is_active: boolean | null; name: string | null }>>();
+
+  if (existingGoalsError && !isNoDataError(existingGoalsError.message)) {
+    throw existingGoalsError;
+  }
+
+  const matchingGoal = (existingGoals ?? []).find(
+    (item) => item.name?.trim().toLowerCase() === normalizedName
+  );
+
+  if (matchingGoal?.is_active) {
+    throw new Error('Цель накопления с таким названием уже существует.');
+  }
+
+  if (input.targetAmount <= 0) {
+    throw new Error('Целевая сумма должна быть больше нуля.');
+  }
+
+  const response = matchingGoal
+    ? await supabase
+        .from('savings_goals')
+        .update({
+          is_active: true,
+          name: trimmedName,
+          saved_amount: 0,
+          target_amount: input.targetAmount,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', matchingGoal.id)
+        .eq('user_id', user.id)
+        .select('id')
+        .single<{ id: string }>()
+    : await supabase
+        .from('savings_goals')
+        .insert({
+          user_id: user.id,
+          name: trimmedName,
+          target_amount: input.targetAmount,
+          saved_amount: 0,
+          is_active: true,
+        })
+        .select('id')
+        .single<{ id: string }>();
+
+  const { data, error } = response;
+
+  if (error) {
+    throw error;
+  }
+
+  return data.id;
+}
+
+export async function updateSavingsGoal(input: UpdateSavingsGoalInput) {
+  const user = await getAuthedUser();
+  const trimmedName = input.name.trim();
+
+  if (input.targetAmount <= 0) {
+    throw new Error('Целевая сумма должна быть больше нуля.');
+  }
+
+  const { data: existingGoal, error: existingGoalError } = await supabase
+    .from('savings_goals')
+    .select('saved_amount')
+    .eq('id', input.id)
+    .eq('user_id', user.id)
+    .eq('is_active', true)
+    .maybeSingle<{ saved_amount: number | string | null }>();
+
+  if (existingGoalError && !isNoDataError(existingGoalError.message)) {
+    throw existingGoalError;
+  }
+
+  if (!existingGoal) {
+    throw new Error('Цель накопления не найдена.');
+  }
+
+  const savedAmount = toNumber(existingGoal.saved_amount);
+
+  if (input.targetAmount < savedAmount) {
+    throw new Error('Целевая сумма не может быть меньше уже накопленной.');
+  }
+
+  const { error } = await supabase
+    .from('savings_goals')
+    .update({
+      name: trimmedName,
+      target_amount: input.targetAmount,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', input.id)
+    .eq('user_id', user.id);
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function adjustSavingsGoalAmount(input: AdjustSavingsGoalAmountInput) {
+  const user = await getAuthedUser();
+
+  if (!isValidPeriodId(input.periodId)) {
+    throw new Error('Не удалось определить отчётный период. Обновите экран и попробуйте снова.');
+  }
+
+  if (input.amount <= 0) {
+    throw new Error('Сумма должна быть больше нуля.');
+  }
+
+  const { data: goal, error: goalError } = await supabase
+    .from('savings_goals')
+    .select('id, saved_amount, target_amount')
+    .eq('id', input.id)
+    .eq('user_id', user.id)
+    .eq('is_active', true)
+    .maybeSingle<{ id: string; saved_amount: number | string | null; target_amount: number | string | null }>();
+
+  if (goalError && !isNoDataError(goalError.message)) {
+    throw goalError;
+  }
+
+  if (!goal) {
+    throw new Error('Цель накопления не найдена.');
+  }
+
+  const currentSavedAmount = toNumber(goal.saved_amount);
+  const targetAmount = toNumber(goal.target_amount);
+  let nextSavedAmount = currentSavedAmount;
+
+  if (input.adjustmentType === 'deposit') {
+    nextSavedAmount = currentSavedAmount + input.amount;
+
+    if (nextSavedAmount > targetAmount) {
+      throw new Error(
+        `Нельзя накопить больше цели. Осталось: ${formatCurrency(Math.max(targetAmount - currentSavedAmount, 0))}.`
+      );
+    }
+  } else if (input.amount > currentSavedAmount) {
+    throw new Error(
+      `Нельзя снять больше, чем накоплено. Доступно: ${formatCurrency(currentSavedAmount)}.`
+    );
+  } else {
+    nextSavedAmount = currentSavedAmount - input.amount;
+  }
+
+  const { error } = await supabase
+    .from('savings_goals')
+    .update({
+      saved_amount: nextSavedAmount,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', input.id)
+    .eq('user_id', user.id);
+
+  if (error) {
+    throw error;
+  }
+
+  const { error: movementError } = await supabase.from('savings_goal_movements').insert({
+    user_id: user.id,
+    goal_id: input.id,
+    period_id: input.periodId,
+    amount: input.amount,
+    movement_type: input.adjustmentType,
+  });
+
+  if (movementError) {
+    throw movementError;
+  }
+}
+
+export async function archiveSavingsGoal(goalId: string) {
+  const user = await getAuthedUser();
+  const { error } = await supabase
+    .from('savings_goals')
+    .update({
+      is_active: false,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', goalId)
+    .eq('user_id', user.id);
+
+  if (error) {
+    throw error;
   }
 }

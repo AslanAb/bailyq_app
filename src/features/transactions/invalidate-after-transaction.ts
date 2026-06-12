@@ -7,6 +7,7 @@ import { incomeQueryKeys } from '@/src/features/income/income.queries';
 import { reportingPeriodQueryKeys } from '@/src/features/reporting-period/reporting-period.queries';
 import { ReportingPeriod } from '@/src/features/reporting-period/reporting-period.types';
 import { transactionsQueryKeys } from '@/src/features/transactions/transactions.queries';
+import { isValidPeriodId } from '@/src/lib/period-id';
 import { mutationInvalidateScope } from '@/src/lib/mutation-invalidate-scope';
 
 export type InvalidateAfterTransactionMeta = {
@@ -99,7 +100,7 @@ async function invalidateIncomeOverview(
 }
 
 function addPeriodId(target: Set<string>, periodId: string | null | undefined, queryClient: QueryClient) {
-  if (typeof periodId === 'string') {
+  if (isValidPeriodId(periodId)) {
     target.add(periodId);
     return;
   }
