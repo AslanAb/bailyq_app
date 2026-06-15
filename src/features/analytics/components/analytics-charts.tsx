@@ -529,11 +529,15 @@ function PeriodLineChart({
 
 export function DailyExpensesChart({
   piggyBankDepositsTotal = 0,
+  piggyBankWithdrawalsTotal = 0,
   savingsGoalsDepositsTotal = 0,
+  savingsGoalsWithdrawalsTotal = 0,
   series,
 }: {
   piggyBankDepositsTotal?: number;
+  piggyBankWithdrawalsTotal?: number;
   savingsGoalsDepositsTotal?: number;
+  savingsGoalsWithdrawalsTotal?: number;
   series: DailySeriesPoint[];
 }) {
   if (!series.length) {
@@ -546,14 +550,24 @@ export function DailyExpensesChart({
 
   const data = buildLineChartData(series, (item) => item.expenseTotal);
   const maxValue = Math.max(...data.map((item) => item.value), 1) * 1.15;
+  const piggyBankNetExpenseTotal = piggyBankDepositsTotal - piggyBankWithdrawalsTotal;
+  const savingsGoalsNetExpenseTotal = savingsGoalsDepositsTotal - savingsGoalsWithdrawalsTotal;
   const allocationParts: string[] = [];
 
-  if (piggyBankDepositsTotal > 0) {
-    allocationParts.push(`${formatCurrency(piggyBankDepositsTotal)} в копилку`);
+  if (piggyBankNetExpenseTotal > 0) {
+    allocationParts.push(`${formatCurrency(piggyBankNetExpenseTotal)} в копилку`);
+  } else if (piggyBankDepositsTotal > 0 || piggyBankWithdrawalsTotal > 0) {
+    allocationParts.push(
+      `копилка: +${formatCurrency(piggyBankDepositsTotal)} / -${formatCurrency(piggyBankWithdrawalsTotal)}`
+    );
   }
 
-  if (savingsGoalsDepositsTotal > 0) {
-    allocationParts.push(`${formatCurrency(savingsGoalsDepositsTotal)} в «Накопить на»`);
+  if (savingsGoalsNetExpenseTotal > 0) {
+    allocationParts.push(`${formatCurrency(savingsGoalsNetExpenseTotal)} в «Накопить на»`);
+  } else if (savingsGoalsDepositsTotal > 0 || savingsGoalsWithdrawalsTotal > 0) {
+    allocationParts.push(
+      `«Накопить на»: +${formatCurrency(savingsGoalsDepositsTotal)} / -${formatCurrency(savingsGoalsWithdrawalsTotal)}`
+    );
   }
 
   const subtitle =

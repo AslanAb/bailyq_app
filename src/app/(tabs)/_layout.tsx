@@ -101,6 +101,16 @@ export default function TabsLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="ai"
+        options={{
+          title: 'AI',
+          tabBarLabel: 'AI',
+          tabBarIcon: ({ color, size }) => (
+            <FontAwesome6 name="robot" size={size} color={color} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }

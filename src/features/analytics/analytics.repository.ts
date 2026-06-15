@@ -480,7 +480,9 @@ export async function getPeriodAnalytics(periodId: string): Promise<PeriodAnalyt
     transactions,
     dashboard.totalExpenses,
     dashboard.piggyBankDepositsTotal,
-    dashboard.savingsGoalsDepositsTotal
+    dashboard.piggyBankWithdrawalsTotal,
+    dashboard.savingsGoalsDepositsTotal,
+    dashboard.savingsGoalsWithdrawalsTotal
   );
   const currentComparison = comparison.find((item) => item.id === periodId) ?? null;
 

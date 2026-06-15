@@ -176,7 +176,10 @@ export function useCreatePiggyBankMovementMutation() {
 
   return useMutation({
     mutationFn: (input: CreatePiggyBankMovementInput) => createPiggyBankMovement(input),
-    onSuccess: () => invalidateFromExpensesContext(queryClient),
+    onSuccess: (_data, variables) =>
+      invalidateFromExpensesContext(queryClient, {
+        expensesPeriodId: variables.periodId,
+      }),
   });
 }
 
@@ -203,7 +206,10 @@ export function useAdjustSavingsGoalAmountMutation() {
 
   return useMutation({
     mutationFn: (input: AdjustSavingsGoalAmountInput) => adjustSavingsGoalAmount(input),
-    onSuccess: () => invalidateFromExpensesContext(queryClient),
+    onSuccess: (_data, variables) =>
+      invalidateFromExpensesContext(queryClient, {
+        expensesPeriodId: variables.periodId,
+      }),
   });
 }
 

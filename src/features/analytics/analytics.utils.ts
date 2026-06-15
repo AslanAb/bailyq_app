@@ -296,38 +296,44 @@ export const SAVINGS_GOALS_DONUT_ID = 'savings-goals';
 
 export function buildPiggyBankDonutItem(
   depositsTotal: number,
+  withdrawalsTotal: number,
   totalExpenses: number
 ): ExpenseDonutItem | null {
-  if (depositsTotal <= 0) {
+  const netAmount = depositsTotal - withdrawalsTotal;
+
+  if (netAmount <= 0) {
     return null;
   }
 
   return {
     id: PIGGY_BANK_DONUT_ID,
-    amount: depositsTotal,
+    amount: netAmount,
     color: PIGGY_BANK_COLOR,
     icon: 'archive',
     isObligation: false,
-    percentage: totalExpenses > 0 ? Math.round((depositsTotal / totalExpenses) * 1000) / 10 : 0,
+    percentage: totalExpenses > 0 ? Math.round((netAmount / totalExpenses) * 1000) / 10 : 0,
     title: 'Копилка',
   };
 }
 
 export function buildSavingsGoalsDonutItem(
   depositsTotal: number,
+  withdrawalsTotal: number,
   totalExpenses: number
 ): ExpenseDonutItem | null {
-  if (depositsTotal <= 0) {
+  const netAmount = depositsTotal - withdrawalsTotal;
+
+  if (netAmount <= 0) {
     return null;
   }
 
   return {
     id: SAVINGS_GOALS_DONUT_ID,
-    amount: depositsTotal,
+    amount: netAmount,
     color: SAVINGS_GOALS_COLOR,
     icon: 'target',
     isObligation: false,
-    percentage: totalExpenses > 0 ? Math.round((depositsTotal / totalExpenses) * 1000) / 10 : 0,
+    percentage: totalExpenses > 0 ? Math.round((netAmount / totalExpenses) * 1000) / 10 : 0,
     title: 'Накопить на',
   };
 }
@@ -336,7 +342,9 @@ export function buildExpenseDonutBreakdown(
   transactions: TransactionItem[],
   totalExpenses: number,
   piggyBankDepositsTotal = 0,
-  savingsGoalsDepositsTotal = 0
+  piggyBankWithdrawalsTotal = 0,
+  savingsGoalsDepositsTotal = 0,
+  savingsGoalsWithdrawalsTotal = 0
 ): ExpenseDonutItem[] {
   const grouped = groupExpenseAmounts(transactions);
 
@@ -357,8 +365,16 @@ export function buildExpenseDonutBreakdown(
     }))
     .sort((left, right) => right.amount - left.amount);
 
-  const piggyBankItem = buildPiggyBankDonutItem(piggyBankDepositsTotal, total);
-  const savingsGoalsItem = buildSavingsGoalsDonutItem(savingsGoalsDepositsTotal, total);
+  const piggyBankItem = buildPiggyBankDonutItem(
+    piggyBankDepositsTotal,
+    piggyBankWithdrawalsTotal,
+    total
+  );
+  const savingsGoalsItem = buildSavingsGoalsDonutItem(
+    savingsGoalsDepositsTotal,
+    savingsGoalsWithdrawalsTotal,
+    total
+  );
   const extraItems = [piggyBankItem, savingsGoalsItem].filter(
     (item): item is ExpenseDonutItem => item !== null
   );
@@ -380,7 +396,7 @@ export function buildExpensePeriodComparison(
   const previousGrouped = groupExpenseAmounts(previousTransactions);
   const allKeys = new Set([...currentGrouped.keys(), ...previousGrouped.keys()]);
 
-  if (currentPiggyBankNet > 0 || previousPiggyBankNet > 0) {
+  if (currentPiggyBankNet !== 0 || previousPiggyBankNet !== 0) {
     allKeys.add(PIGGY_BANK_DONUT_ID);
     currentGrouped.set(PIGGY_BANK_DONUT_ID, {
       amount: currentPiggyBankNet,
@@ -455,31 +471,25 @@ export function buildDailySeries(
   });
 
   piggyBankMovements.forEach((movement) => {
-    if (movement.movementType !== 'deposit') {
-      return;
-    }
-
     const date = movement.createdAt?.slice(0, 10);
 
     if (!date) {
       return;
     }
 
-    piggyBankByDate.set(date, (piggyBankByDate.get(date) ?? 0) + movement.amount);
+    const delta = movement.movementType === 'deposit' ? movement.amount : -movement.amount;
+    piggyBankByDate.set(date, (piggyBankByDate.get(date) ?? 0) + delta);
   });
 
   savingsGoalMovements.forEach((movement) => {
-    if (movement.movementType !== 'deposit') {
-      return;
-    }
-
     const date = movement.createdAt?.slice(0, 10);
 
     if (!date) {
       return;
     }
 
-    savingsGoalsByDate.set(date, (savingsGoalsByDate.get(date) ?? 0) + movement.amount);
+    const delta = movement.movementType === 'deposit' ? movement.amount : -movement.amount;
+    savingsGoalsByDate.set(date, (savingsGoalsByDate.get(date) ?? 0) + delta);
   });
 
   return dates.map((date) => {

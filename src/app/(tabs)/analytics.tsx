@@ -192,7 +192,9 @@ export default function AnalyticsScreen() {
               <DailyExpensesChart
                 series={analytics.dailySeries}
                 piggyBankDepositsTotal={analytics.dashboard.piggyBankDepositsTotal}
+                piggyBankWithdrawalsTotal={analytics.dashboard.piggyBankWithdrawalsTotal}
                 savingsGoalsDepositsTotal={analytics.dashboard.savingsGoalsDepositsTotal}
+                savingsGoalsWithdrawalsTotal={analytics.dashboard.savingsGoalsWithdrawalsTotal}
               />
               <CumulativeBalanceChart series={analytics.cumulativeSeries} />
               <ObligationsChart obligations={analytics.obligations} />
