@@ -22,10 +22,12 @@ export function GluestackUIProvider({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
+  const themeMode = mode === 'system' ? (colorScheme ?? 'dark') : mode;
+
   return (
     <View
       style={[
-        config[colorScheme!],
+        config[themeMode],
         { flex: 1, height: '100%', width: '100%' },
         props.style,
       ]}

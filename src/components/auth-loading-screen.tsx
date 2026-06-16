@@ -5,6 +5,7 @@ import { Box } from '@/components/ui/box';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 export function AuthLoadingScreen() {
   return (
@@ -12,7 +13,7 @@ export function AuthLoadingScreen() {
       <Box className="flex-1 items-center justify-center px-6">
         <VStack space="md">
           <Box className="items-center">
-            <ActivityIndicator size="large" color="#2563eb" />
+            <ActivityIndicator size="large" color={ZhanekoColors.text} />
           </Box>
           <VStack space="xs">
             <Heading size="xl" className="text-center text-typography-900">

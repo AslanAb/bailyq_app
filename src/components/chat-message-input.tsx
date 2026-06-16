@@ -36,6 +36,7 @@ export function ChatMessageInput({
     >
       <TextInput
         {...props}
+        keyboardAppearance="dark"
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}

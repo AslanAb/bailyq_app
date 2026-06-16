@@ -4,13 +4,16 @@ import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthLoadingScreen } from '@/src/components/auth-loading-screen';
+import { useAppLaunch } from '@/src/providers/app-launch-provider';
 import { useSession } from '@/src/providers/session-provider';
+import { ZhanekoColors } from '@/src/theme/colors';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import Fontisto from '@expo/vector-icons/Fontisto';
 
 const TAB_BAR_CONTENT_HEIGHT = 52;
 
 export default function TabsLayout() {
+  const { isLaunchVisible } = useAppLaunch();
   const { isLoading, session } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -21,6 +24,10 @@ export default function TabsLayout() {
       router.replace('/');
     }
   }, [isLoading, router, session]);
+
+  if (isLaunchVisible) {
+    return null;
+  }
 
   if (isLoading) {
     return <AuthLoadingScreen />;
@@ -36,9 +43,12 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         lazy: true,
-        tabBarActiveTintColor: '#2563eb',
-        tabBarInactiveTintColor: '#6b7280',
+        tabBarActiveTintColor: ZhanekoColors.text,
+        tabBarInactiveTintColor: ZhanekoColors.textMuted,
         tabBarStyle: {
+          backgroundColor: ZhanekoColors.background,
+          borderTopColor: ZhanekoColors.border,
+          borderTopWidth: 1,
           height: TAB_BAR_CONTENT_HEIGHT + tabBarBottomInset,
           paddingTop: 6,
           paddingBottom: tabBarBottomInset,

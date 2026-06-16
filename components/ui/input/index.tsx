@@ -12,6 +12,7 @@ import {
 import { cssInterop } from 'nativewind';
 import { PrimitiveIcon, UIIcon } from '@gluestack-ui/core/icon/creator';
 import { useBottomSheetInput } from '@/src/components/bottom-sheet-input-context';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 const SCOPE = 'INPUT';
 
@@ -36,7 +37,7 @@ cssInterop(PrimitiveIcon, {
 });
 
 const inputStyle = tva({
-  base: 'border-background-300 flex-row overflow-hidden content-center data-[hover=true]:border-outline-400 data-[focus=true]:border-primary-700 data-[focus=true]:hover:border-primary-700 data-[disabled=true]:opacity-40 data-[disabled=true]:hover:border-background-300 items-center',
+  base: 'border-outline-200 flex-row overflow-hidden content-center data-[hover=true]:border-outline-300 data-[focus=true]:border-outline-400 data-[focus=true]:hover:border-outline-400 data-[disabled=true]:opacity-40 data-[disabled=true]:hover:border-outline-200 items-center',
 
   variants: {
     size: {
@@ -78,7 +79,7 @@ const inputSlotStyle = tva({
 });
 
 const inputFieldStyle = tva({
-  base: 'flex-1 text-typography-900 py-0 px-3 placeholder:text-typography-500 h-full ios:leading-[0px] web:cursor-text web:data-[disabled=true]:cursor-not-allowed',
+  base: 'flex-1 text-typography-900 py-0 px-3 placeholder:text-typography-600 h-full ios:leading-[0px] web:cursor-text web:data-[disabled=true]:cursor-not-allowed',
 
   parentVariants: {
     variant: {
@@ -210,7 +211,8 @@ const InputField = React.forwardRef<
         ref={ref as React.Ref<React.ComponentRef<typeof TextInput>>}
         {...props}
         className={fieldClassName}
-        style={[{ flex: 1, minHeight: 44 }, style]}
+        keyboardAppearance="dark"
+        style={[{ flex: 1, minHeight: 44, color: ZhanekoColors.text }, style]}
       />
     );
   }
@@ -219,7 +221,8 @@ const InputField = React.forwardRef<
     <UIInput.Input
       ref={ref}
       {...props}
-      style={style}
+      keyboardAppearance="dark"
+      style={[{ color: ZhanekoColors.text }, style]}
       className={fieldClassName}
     />
   );

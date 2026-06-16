@@ -1,4 +1,4 @@
-# Bailyq
+# Zhaneko
 
 Мобильное приложение для личных финансов на **Expo (React Native) + Supabase**.
 

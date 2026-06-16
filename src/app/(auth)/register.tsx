@@ -1,18 +1,22 @@
 import { yupResolver } from '@hookform/resolvers/yup';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import * as yup from 'yup';
 
-import { Box } from '@/components/ui/box';
-import { Button, ButtonText } from '@/components/ui/button';
-import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { FormInputField } from '@/src/components/form-input-field';
-import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
-import { emailSchema, PASSWORD_REQUIREMENTS_HINT, passwordSchema, sanitizePasswordInput } from '@/src/lib/form-validation';
+import { AuthButton } from '@/src/components/auth/auth-button';
+import { AuthField } from '@/src/components/auth/auth-field';
+import { RegisterDialogueHeader } from '@/src/components/auth/register-dialogue-header';
+import { AuthScreen } from '@/src/components/auth/auth-screen';
+import {
+  emailSchema,
+  PASSWORD_REQUIREMENTS_HINT,
+  passwordSchema,
+  sanitizePasswordInput,
+} from '@/src/lib/form-validation';
 import { supabase } from '@/src/lib/supabase';
 
 const registerSchema = yup
@@ -31,7 +35,7 @@ type RegisterFormValues = yup.InferType<typeof registerSchema>;
 export default function RegisterScreen() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const { control, handleSubmit } = useForm<RegisterFormValues>({
+  const { control, handleSubmit, watch } = useForm<RegisterFormValues>({
     defaultValues: {
       email: '',
       password: '',
@@ -39,6 +43,8 @@ export default function RegisterScreen() {
     },
     resolver: yupResolver(registerSchema),
   });
+
+  const emailValue = watch('email');
 
   const handleRegister = handleSubmit(async ({ email, password }) => {
     try {
@@ -77,81 +83,76 @@ export default function RegisterScreen() {
     }
   });
 
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.replace('/');
+  };
+
   return (
-    <SafeAreaView className="flex-1 bg-background-0">
-      <KeyboardAwareScreen centerContent contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 32 }}>
-        <Box className="w-full self-center rounded-2xl border border-outline-200 bg-background-50 p-6">
-            <VStack space="lg">
-              <VStack space="xs">
-                <Heading size="2xl" className="text-typography-900">
-                  Регистрация
-                </Heading>
-                <Text className="text-typography-500">
-                  Создайте аккаунт, чтобы начать пользоваться приложением.
-                </Text>
-              </VStack>
+    <AuthScreen
+      scrollable
+      onBack={handleBack}
+      footer={
+        <AuthButton
+          label={loading ? 'Создаём аккаунт...' : 'Создать аккаунт'}
+          loading={loading}
+          onPress={handleRegister}
+        />
+      }
+    >
+      <View style={{ paddingBottom: 16 }}>
+        <RegisterDialogueHeader emailValue={emailValue} />
 
-              <FormInputField
-                control={control}
-                name="email"
-                label="Email"
-                inputProps={{
-                  placeholder: 'you@example.com',
-                  keyboardType: 'email-address',
-                  autoCapitalize: 'none',
-                  autoCorrect: false,
-                }}
-              />
+        <VStack space="xl">
+        <AuthField
+          control={control}
+          name="email"
+          showLabel={false}
+          inputProps={{
+            placeholder: 'Email',
+            keyboardType: 'email-address',
+            autoCapitalize: 'none',
+            autoCorrect: false,
+            textContentType: 'emailAddress',
+          }}
+        />
 
-              <FormInputField
-                control={control}
-                name="password"
-                label="Пароль"
-                helperText={PASSWORD_REQUIREMENTS_HINT}
-                transformValue={sanitizePasswordInput}
-                inputProps={{
-                  placeholder: 'Введите пароль',
-                  secureTextEntry: true,
-                  autoCapitalize: 'none',
-                  autoCorrect: false,
-                  textContentType: 'newPassword',
-                }}
-              />
+        <AuthField
+          control={control}
+          name="password"
+          label="Пароль"
+          helperText={PASSWORD_REQUIREMENTS_HINT}
+          transformValue={sanitizePasswordInput}
+          inputProps={{
+            placeholder: 'Password',
+            secureTextEntry: true,
+            autoCapitalize: 'none',
+            autoCorrect: false,
+            textContentType: 'newPassword',
+          }}
+        />
 
-              <FormInputField
-                control={control}
-                name="passwordRepeat"
-                label="Повтор пароля"
-                transformValue={sanitizePasswordInput}
-                inputProps={{
-                  placeholder: 'Повторите пароль',
-                  secureTextEntry: true,
-                  autoCapitalize: 'none',
-                  autoCorrect: false,
-                }}
-              />
+        <AuthField
+          control={control}
+          name="passwordRepeat"
+          label="Повторите пароль"
+          transformValue={sanitizePasswordInput}
+          inputProps={{
+            placeholder: 'Password',
+            secureTextEntry: true,
+            autoCapitalize: 'none',
+            autoCorrect: false,
+            textContentType: 'password',
+          }}
+        />
 
-              <Button size="lg" action="primary" onPress={handleRegister} disabled={loading}>
-                <ButtonText>
-                  {loading ? 'Создаём аккаунт...' : 'Зарегистрироваться'}
-                </ButtonText>
-              </Button>
-
-              {!!errorMessage && (
-                <Text className="text-center text-error-600">{errorMessage}</Text>
-              )}
-
-              <Box className="items-center">
-                <Text className="text-typography-500">
-                  Уже есть аккаунт?{' '}
-                  <Link href="/" asChild>
-                    <Text className="text-primary-600">Войти</Text>
-                  </Link>
-                </Text>
-              </Box>
-            </VStack>
-          </Box>
-      </KeyboardAwareScreen>
-    </SafeAreaView>
+        {!!errorMessage && <Text className="text-sm text-error-500">{errorMessage}</Text>}
+        </VStack>
+      </View>
+    </AuthScreen>
   );
 }

@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
     );
   }
 
-  let userMessage = 'Скажи одним предложением на русском, что ты финансовый ассистент Bailyq.';
+  let userMessage = 'Скажи одним предложением на русском, что ты финансовый ассистент Zhaneko.';
 
   try {
     const body = await req.json();
@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
       messages: [
         {
           role: 'system',
-          content: 'Ты краткий финансовый ассистент приложения Bailyq. Отвечай на русском.',
+          content: 'Ты краткий финансовый ассистент приложения Zhaneko. Отвечай на русском.',
         },
         {
           role: 'user',

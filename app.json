@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Bailyq",
+    "name": "Zhaneko",
     "slug": "bailyq",
     "version": "1.1.0",
     "runtimeVersion": {
@@ -11,16 +11,18 @@
     },
     "orientation": "portrait",
     "scheme": "bailyq",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/images/ios-icon.png",
       "bundleIdentifier": "com.bailyq.app",
+      "userInterfaceStyle": "dark",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
       "package": "com.bailyq.app",
+      "userInterfaceStyle": "dark",
       "icon": "./assets/images/icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -34,22 +36,22 @@
       "bundler": "metro",
       "output": "static",
       "favicon": "./assets/images/icon.png",
-      "name": "Bailyq",
-      "themeColor": "#208AEF",
-      "backgroundColor": "#208AEF"
+      "name": "Zhaneko",
+
+      "themeColor": "#000000",
+      "backgroundColor": "#000000"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200
+          "backgroundColor": "#000000"
         }
       ],
       "expo-image",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

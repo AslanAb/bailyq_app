@@ -11,11 +11,11 @@ export default function Root({ children }: PropsWithChildren) {
           name="viewport"
           content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
         />
-        <meta name="theme-color" content="#208AEF" />
+        <meta name="theme-color" content="#000000" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="description" content="Bailyq — личные финансы и безопасный дневной лимит трат" />
+        <meta name="description" content="Zhaneko — личные финансы и безопасный дневной лимит трат" />
         <ScrollViewStyleReset />
       </head>
       <body>{children}</body>

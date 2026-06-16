@@ -1,17 +1,15 @@
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 
-import { Box } from '@/components/ui/box';
-import { Button, ButtonText } from '@/components/ui/button';
-import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { FormInputField } from '@/src/components/form-input-field';
-import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
+import { AuthButton } from '@/src/components/auth/auth-button';
+import { AuthField } from '@/src/components/auth/auth-field';
+import { AuthScreen } from '@/src/components/auth/auth-screen';
 import { emailSchema } from '@/src/lib/form-validation';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
@@ -50,7 +48,7 @@ export default function ForgotPasswordScreen() {
         return;
       }
 
-      const message = 'Мы отправили ссылку для сброса пароля на вашу почту.';
+      const message = 'Мы отправили код для сброса пароля на вашу почту.';
       setSuccessMessage(message);
       showSuccessToast({
         text1: 'Письмо отправлено',
@@ -67,51 +65,49 @@ export default function ForgotPasswordScreen() {
     }
   });
 
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.replace('/login');
+  };
+
   return (
-    <SafeAreaView className="flex-1 bg-background-0">
-      <KeyboardAwareScreen centerContent contentContainerStyle={{ paddingHorizontal: 24 }}>
-        <Box className="w-full self-center rounded-2xl border border-outline-200 bg-background-50 p-6">
-            <VStack space="lg">
-              <VStack space="xs">
-                <Heading size="2xl" className="text-typography-900">
-                  Забыли пароль?
-                </Heading>
-                <Text className="text-typography-500">
-                  Введите email, и мы отправим код для создания нового пароля.
-                </Text>
-              </VStack>
+    <AuthScreen
+      scrollable
+      onBack={handleBack}
+      footer={
+        <AuthButton
+          label={loading ? 'Отправляем...' : 'Отправить код'}
+          loading={loading}
+          onPress={handleResetPassword}
+        />
+      }
+    >
+      <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 16 }}>
+        <VStack space="xl">
+        <Text className="text-sm text-typography-600">
+          Введите email, и мы отправим код для создания нового пароля.
+        </Text>
 
-              <FormInputField
-                control={control}
-                name="email"
-                label="Email"
-                inputProps={{
-                  placeholder: 'you@example.com',
-                  keyboardType: 'email-address',
-                  autoCapitalize: 'none',
-                  autoCorrect: false,
-                }}
-              />
+        <AuthField
+          control={control}
+          name="email"
+          label="Email"
+          inputProps={{
+            placeholder: 'Email',
+            keyboardType: 'email-address',
+            autoCapitalize: 'none',
+            autoCorrect: false,
+            textContentType: 'emailAddress',
+          }}
+        />
 
-              <Button size="lg" action="primary" onPress={handleResetPassword} disabled={loading}>
-                <ButtonText>{loading ? 'Отправляем...' : 'Отправить код'}</ButtonText>
-              </Button>
-
-              {!!successMessage && (
-                <Text className="text-center text-success-600">{successMessage}</Text>
-              )}
-
-              <Box className="items-center">
-                <Text className="text-typography-500">
-                  Вспомнили пароль?{' '}
-                  <Link href="/" asChild>
-                    <Text className="text-primary-600">Вернуться ко входу</Text>
-                  </Link>
-                </Text>
-              </Box>
-            </VStack>
-          </Box>
-      </KeyboardAwareScreen>
-    </SafeAreaView>
+        {!!successMessage && <Text className="text-sm text-success-500">{successMessage}</Text>}
+        </VStack>
+      </View>
+    </AuthScreen>
   );
 }

@@ -34,3 +34,23 @@ export function getUserFacingErrorMessage(input: unknown) {
 
   return MESSAGE_MAP[normalizedKey] ?? rawMessage;
 }
+
+function getRawErrorMessage(input: unknown) {
+  if (!input) {
+    return '';
+  }
+
+  if (typeof input === 'string') {
+    return input.trim();
+  }
+
+  if (typeof input === 'object' && input !== null && 'message' in input) {
+    return String((input as { message?: unknown }).message ?? '').trim();
+  }
+
+  return String(input).trim();
+}
+
+export function isInvalidLoginCredentialsError(input: unknown) {
+  return getRawErrorMessage(input).toLowerCase() === 'invalid login credentials';
+}

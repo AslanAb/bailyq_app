@@ -1,17 +1,17 @@
-import { Link, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 
-import { Box } from '@/components/ui/box';
-import { Button, ButtonText } from '@/components/ui/button';
-import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { FormInputField } from '@/src/components/form-input-field';
-import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
+import { AuthButton } from '@/src/components/auth/auth-button';
+import { AuthField } from '@/src/components/auth/auth-field';
+import { AuthOtpInput } from '@/src/components/auth/auth-otp-input';
+import { AuthScreen } from '@/src/components/auth/auth-screen';
+import { useResendCooldown } from '@/src/hooks/use-resend-cooldown';
 import { emailOtpCodeSchema, emailSchema } from '@/src/lib/form-validation';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
@@ -26,15 +26,13 @@ const verifyEmailSchema = yup
 
 type VerifyEmailFormValues = yup.InferType<typeof verifyEmailSchema>;
 
-const RESEND_COOLDOWN_SECONDS = 60;
-
 export default function VerifyEmailScreen() {
   const params = useLocalSearchParams<{ email?: string; sent?: string }>();
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
-  const [resendCooldown, setResendCooldown] = useState(() =>
-    params.sent === '1' ? RESEND_COOLDOWN_SECONDS : 0
-  );
+  const { isResendDisabled, restartCooldown, getResendLabel } = useResendCooldown({
+    startImmediately: true,
+  });
   const { control, handleSubmit, watch } = useForm<VerifyEmailFormValues>({
     defaultValues: {
       email: typeof params.email === 'string' ? params.email : '',
@@ -44,18 +42,6 @@ export default function VerifyEmailScreen() {
   });
   const emailValue = watch('email');
   const codeValue = watch('code');
-
-  useEffect(() => {
-    if (resendCooldown <= 0) {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      setResendCooldown((seconds) => seconds - 1);
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, [resendCooldown]);
 
   const handleVerifyEmail = handleSubmit(async ({ email, code }) => {
     try {
@@ -97,7 +83,7 @@ export default function VerifyEmailScreen() {
       return;
     }
 
-    if (resendCooldown > 0) {
+    if (isResendDisabled) {
       return;
     }
 
@@ -121,87 +107,70 @@ export default function VerifyEmailScreen() {
         text1: 'Код отправлен',
         text2: 'Проверьте почту и введите новый код.',
       });
-      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      restartCooldown();
     } finally {
       setResendLoading(false);
     }
   };
 
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.replace('/register');
+  };
+
   return (
-    <SafeAreaView className="flex-1 bg-background-0">
-      <KeyboardAwareScreen centerContent contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 32 }}>
-        <Box className="w-full self-center rounded-2xl border border-outline-200 bg-background-50 p-6">
-            <VStack space="lg">
-              <VStack space="xs">
-                <Heading size="2xl" className="text-typography-900">
-                  Подтверждение email
-                </Heading>
-                <Text className="text-typography-500">
-                  Мы отправили код на вашу почту. Введите его, чтобы завершить регистрацию.
-                </Text>
-              </VStack>
+    <AuthScreen
+      scrollable
+      centerContent
+      onBack={handleBack}
+      footer={
+        <>
+          <AuthButton
+            label={loading ? 'Проверяем...' : 'Подтвердить email'}
+            loading={loading}
+            disabled={!emailValue?.trim() || codeValue.trim().length < 6}
+            onPress={handleVerifyEmail}
+          />
+          <AuthButton
+            label={getResendLabel({
+              idleLabel: 'Отправить код снова',
+              loadingLabel: 'Отправляем...',
+              loading: resendLoading,
+            })}
+            variant="secondary"
+            loading={resendLoading}
+            disabled={isResendDisabled || !emailValue?.trim()}
+            onPress={handleResendCode}
+          />
+        </>
+      }
+    >
+      <View style={{ paddingBottom: 16 }}>
+        <VStack space="xl">
+        <Text className="text-sm text-typography-600">
+          Мы отправили код на вашу почту. Введите его, чтобы завершить регистрацию.
+        </Text>
 
-              <FormInputField
-                control={control}
-                name="email"
-                label="Email"
-                inputProps={{
-                  placeholder: 'you@example.com',
-                  keyboardType: 'email-address',
-                  autoCapitalize: 'none',
-                  autoCorrect: false,
-                }}
-              />
+        <AuthField
+          control={control}
+          name="email"
+          label="Email"
+          inputProps={{
+            placeholder: 'Email',
+            keyboardType: 'email-address',
+            autoCapitalize: 'none',
+            autoCorrect: false,
+            textContentType: 'emailAddress',
+          }}
+        />
 
-              <FormInputField
-                control={control}
-                name="code"
-                label="Код из письма"
-                inputProps={{
-                  placeholder: 'Введите код',
-                  keyboardType: 'number-pad',
-                  autoCapitalize: 'none',
-                  autoCorrect: false,
-                  maxLength: 8,
-                }}
-              />
-
-              <Button
-                size="lg"
-                action="primary"
-                onPress={handleVerifyEmail}
-                disabled={loading || !emailValue?.trim() || !codeValue?.trim()}
-              >
-                <ButtonText>{loading ? 'Проверяем...' : 'Подтвердить email'}</ButtonText>
-              </Button>
-
-              <Button
-                size="lg"
-                variant="outline"
-                action="secondary"
-                onPress={handleResendCode}
-                disabled={resendLoading || resendCooldown > 0 || !emailValue?.trim()}
-              >
-                <ButtonText>
-                  {resendLoading
-                    ? 'Отправляем...'
-                    : resendCooldown > 0
-                      ? `Отправить снова (${resendCooldown} с)`
-                      : 'Отправить код снова'}
-                </ButtonText>
-              </Button>
-
-              <Box className="items-center">
-                <Text className="text-typography-500">
-                  Уже подтвердили?{' '}
-                  <Link href="/" asChild>
-                    <Text className="text-primary-600">Войти</Text>
-                  </Link>
-                </Text>
-              </Box>
-            </VStack>
-          </Box>
-      </KeyboardAwareScreen>
-    </SafeAreaView>
+        <AuthOtpInput control={control} name="code" label="Код из письма" />
+        </VStack>
+      </View>
+    </AuthScreen>
   );
 }
