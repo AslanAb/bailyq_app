@@ -1,7 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import {
   BottomSheetBackdrop,
-  BottomSheetModal,
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
@@ -11,6 +10,7 @@ import { useForm } from 'react-hook-form';
 import { Alert, Pressable } from 'react-native';
 import * as yup from 'yup';
 
+import { AppBottomSheetModal, type AppBottomSheetModalRef } from '@/src/components/app-bottom-sheet-modal';
 import { FormInputField } from '@/src/components/form-input-field';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
@@ -59,9 +59,9 @@ export function HomeSavingsSection({
   data: HomeDashboard;
   sections?: Array<'piggy' | 'goals'>;
 }) {
-  const piggyBankSheetRef = useRef<BottomSheetModal>(null);
-  const savingsGoalSheetRef = useRef<BottomSheetModal>(null);
-  const savingsGoalAmountSheetRef = useRef<BottomSheetModal>(null);
+  const piggyBankSheetRef = useRef<AppBottomSheetModalRef>(null);
+  const savingsGoalSheetRef = useRef<AppBottomSheetModalRef>(null);
+  const savingsGoalAmountSheetRef = useRef<AppBottomSheetModalRef>(null);
 
   const editingSavingsGoalRef = useRef<SavingsGoal | null>(null);
   const adjustingSavingsGoalRef = useRef<SavingsGoal | null>(null);
@@ -474,7 +474,7 @@ export function HomeSavingsSection({
       ) : null}
 
       {showPiggy ? (
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={piggyBankSheetRef}
         snapPoints={piggyBankSheetSnapPoints}
         onDismiss={resetPiggyBankForm}
@@ -542,12 +542,12 @@ export function HomeSavingsSection({
             </Button>
           </VStack>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </AppBottomSheetModal>
       ) : null}
 
       {showGoals ? (
       <>
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={savingsGoalSheetRef}
         snapPoints={savingsGoalSheetSnapPoints}
         onDismiss={() => {
@@ -638,9 +638,9 @@ export function HomeSavingsSection({
             ) : null}
           </VStack>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </AppBottomSheetModal>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={savingsGoalAmountSheetRef}
         snapPoints={savingsGoalAmountSheetSnapPoints}
         onDismiss={resetSavingsGoalAmountForm}
@@ -713,7 +713,7 @@ export function HomeSavingsSection({
             </Button>
           </VStack>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </AppBottomSheetModal>
       </>
       ) : null}
     </>

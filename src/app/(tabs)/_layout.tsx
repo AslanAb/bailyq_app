@@ -43,6 +43,7 @@ export default function TabsLayout() {
           paddingTop: 6,
           paddingBottom: tabBarBottomInset,
         },
+        tabBarHideOnKeyboard: true,
         tabBarItemStyle: {
           paddingTop: 2,
         },

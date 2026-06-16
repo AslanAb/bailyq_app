@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { useFocusEffect } from 'expo-router';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
+import { Alert, Platform, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Box } from '@/components/ui/box';
@@ -12,6 +12,7 @@ import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { WebDateInput } from '@/src/components/web-date-input';
+import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
 import {
   getExpenseEntityBackgroundColor,
   getExpenseEntityColor,
@@ -398,19 +399,14 @@ export default function TransactionsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background-0">
-      <KeyboardAvoidingView
+      <KeyboardAwareScreen
         className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          className="flex-1"
-          contentContainerStyle={{
-            paddingHorizontal: 24,
-            paddingTop: 24,
-            paddingBottom: 32,
-          }}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
+        contentContainerStyle={{
+          paddingHorizontal: 24,
+          paddingTop: 24,
+          paddingBottom: 32,
+        }}
+        refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={() => {
@@ -679,8 +675,7 @@ export default function TransactionsScreen() {
             </Box>
 
           </VStack>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScreen>
     </SafeAreaView>
   );
 }

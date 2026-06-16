@@ -1,7 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import {
   BottomSheetBackdrop,
-  BottomSheetModal,
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
@@ -10,7 +9,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { router, useFocusEffect } from 'expo-router';
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
+import { Alert, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as yup from 'yup';
 
@@ -20,7 +19,9 @@ import { Heading } from '@/components/ui/heading';
 import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { AppBottomSheetModal, type AppBottomSheetModalRef } from '@/src/components/app-bottom-sheet-modal';
 import { FormInputField } from '@/src/components/form-input-field';
+import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
 import {
   TransactionEditSheet,
   type TransactionEditSheetRef,
@@ -207,9 +208,9 @@ export default function ExpensesScreen() {
   const createObligationMutation = useCreateObligationMutation();
   const updateObligationMutation = useUpdateObligationMutation();
   const saveObligationPeriodPlansMutation = useSaveObligationPeriodPlansMutation();
-  const obligationSheetRef = useRef<BottomSheetModal>(null);
-  const amountsSheetRef = useRef<BottomSheetModal>(null);
-  const typeSheetRef = useRef<BottomSheetModal>(null);
+  const obligationSheetRef = useRef<AppBottomSheetModalRef>(null);
+  const amountsSheetRef = useRef<AppBottomSheetModalRef>(null);
+  const typeSheetRef = useRef<AppBottomSheetModalRef>(null);
   const transactionEditSheetRef = useRef<TransactionEditSheetRef>(null);
   const obligationSheetSnapPoints = useMemo(() => ['78%'], []);
   const amountsSheetSnapPoints = useMemo(() => ['92%'], []);
@@ -508,18 +509,14 @@ export default function ExpensesScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background-0">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardAwareScreen
         className="flex-1"
-      >
-        <ScrollView
-          className="flex-1"
-          contentContainerStyle={{
-            paddingHorizontal: 24,
-            paddingTop: 24,
-            paddingBottom: 32,
-          }}
-          refreshControl={
+        contentContainerStyle={{
+          paddingHorizontal: 24,
+          paddingTop: 24,
+          paddingBottom: 32,
+        }}
+        refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={() => {
@@ -809,10 +806,9 @@ export default function ExpensesScreen() {
               )}
             </VStack>
           </VStack>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScreen>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={obligationSheetRef}
         snapPoints={obligationSheetSnapPoints}
         onDismiss={() => resetObligationForm()}
@@ -920,9 +916,9 @@ export default function ExpensesScreen() {
             ) : null}
           </VStack>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </AppBottomSheetModal>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={amountsSheetRef}
         snapPoints={amountsSheetSnapPoints}
         onDismiss={() => resetAmountsForm()}
@@ -1030,9 +1026,9 @@ export default function ExpensesScreen() {
             </Button>
           </VStack>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </AppBottomSheetModal>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={typeSheetRef}
         snapPoints={typeSheetSnapPoints}
         stackBehavior="push"
@@ -1073,7 +1069,7 @@ export default function ExpensesScreen() {
             ))}
           </VStack>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </AppBottomSheetModal>
 
       <TransactionEditSheet
         ref={transactionEditSheetRef}

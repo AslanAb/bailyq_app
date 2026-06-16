@@ -2,7 +2,6 @@ import Feather from '@expo/vector-icons/Feather';
 import {
   BottomSheetBackdrop,
   BottomSheetFlatList,
-  BottomSheetModal,
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
@@ -11,11 +10,10 @@ import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
+import { Alert, Platform, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ColorPicker, {
   HueSlider,
-  InputWidget,
   Panel1,
   Preview,
   type ColorPickerRef,
@@ -28,7 +26,10 @@ import { Heading } from '@/components/ui/heading';
 import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { AppBottomSheetModal, type AppBottomSheetModalRef } from '@/src/components/app-bottom-sheet-modal';
+import { ColorPickerHexField } from '@/src/components/color-picker-hex-field';
 import { FormInputField } from '@/src/components/form-input-field';
+import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
 import {
   defaultExpenseCategoryIcon,
   defaultObligationTypeIcon,
@@ -241,12 +242,12 @@ export default function ExpensesSettingsScreen() {
   const [typePendingColor, setTypePendingColor] = useState(expenseColorOptions[0] ?? '#2563EB');
   const categoryColorPickerRef = useRef<ColorPickerRef>(null);
   const typeColorPickerRef = useRef<ColorPickerRef>(null);
-  const categorySheetRef = useRef<BottomSheetModal>(null);
-  const categoryIconSheetRef = useRef<BottomSheetModal>(null);
-  const categoryColorSheetRef = useRef<BottomSheetModal>(null);
-  const typeSheetRef = useRef<BottomSheetModal>(null);
-  const typeIconSheetRef = useRef<BottomSheetModal>(null);
-  const typeColorSheetRef = useRef<BottomSheetModal>(null);
+  const categorySheetRef = useRef<AppBottomSheetModalRef>(null);
+  const categoryIconSheetRef = useRef<AppBottomSheetModalRef>(null);
+  const categoryColorSheetRef = useRef<AppBottomSheetModalRef>(null);
+  const typeSheetRef = useRef<AppBottomSheetModalRef>(null);
+  const typeIconSheetRef = useRef<AppBottomSheetModalRef>(null);
+  const typeColorSheetRef = useRef<AppBottomSheetModalRef>(null);
   const formSheetSnapPoints = useMemo(() => ['82%'], []);
   const iconSheetSnapPoints = useMemo(() => ['86%'], []);
   const colorSheetSnapPoints = useMemo(() => ['88%'], []);
@@ -738,21 +739,16 @@ export default function ExpensesSettingsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background-0">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardAwareScreen
         className="flex-1"
-      >
-        <ScrollView
-          className="flex-1"
-          contentContainerStyle={{
-            flexGrow: 1,
-            paddingHorizontal: 24,
-            paddingTop: 24,
-            paddingBottom: 96,
-          }}
-          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingHorizontal: 24,
+          paddingTop: 24,
+          paddingBottom: 96,
+        }}
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={() => {
@@ -860,10 +856,9 @@ export default function ExpensesSettingsScreen() {
               </VStack>
             </Box>
           </VStack>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScreen>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={categorySheetRef}
         snapPoints={formSheetSnapPoints}
         onDismiss={() => resetCategoryForm()}
@@ -1009,9 +1004,9 @@ export default function ExpensesSettingsScreen() {
             ) : null}
           </VStack>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </AppBottomSheetModal>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={categoryIconSheetRef}
         snapPoints={iconSheetSnapPoints}
         stackBehavior="push"
@@ -1037,9 +1032,9 @@ export default function ExpensesSettingsScreen() {
           windowSize={7}
           removeClippedSubviews
         />
-      </BottomSheetModal>
+      </AppBottomSheetModal>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={categoryColorSheetRef}
         snapPoints={colorSheetSnapPoints}
         stackBehavior="push"
@@ -1078,8 +1073,12 @@ export default function ExpensesSettingsScreen() {
               <Preview hideInitialColor />
               <Panel1 style={{ height: 180, borderRadius: 16 }} />
               <HueSlider />
-              <InputWidget defaultFormat="HEX" />
             </ColorPicker>
+            <ColorPickerHexField
+              value={categoryPendingColor}
+              onChange={setCategoryPendingColor}
+              colorPickerRef={categoryColorPickerRef}
+            />
 
             <Box className="flex-row flex-wrap">
               {expenseColorOptions.map((color) => {
@@ -1109,9 +1108,9 @@ export default function ExpensesSettingsScreen() {
             </Button>
           </VStack>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </AppBottomSheetModal>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={typeSheetRef}
         snapPoints={formSheetSnapPoints}
         onDismiss={() => resetObligationTypeForm()}
@@ -1257,9 +1256,9 @@ export default function ExpensesSettingsScreen() {
             ) : null}
           </VStack>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </AppBottomSheetModal>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={typeIconSheetRef}
         snapPoints={iconSheetSnapPoints}
         stackBehavior="push"
@@ -1285,9 +1284,9 @@ export default function ExpensesSettingsScreen() {
           windowSize={7}
           removeClippedSubviews
         />
-      </BottomSheetModal>
+      </AppBottomSheetModal>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={typeColorSheetRef}
         snapPoints={colorSheetSnapPoints}
         stackBehavior="push"
@@ -1326,8 +1325,12 @@ export default function ExpensesSettingsScreen() {
               <Preview hideInitialColor />
               <Panel1 style={{ height: 180, borderRadius: 16 }} />
               <HueSlider />
-              <InputWidget defaultFormat="HEX" />
             </ColorPicker>
+            <ColorPickerHexField
+              value={typePendingColor}
+              onChange={setTypePendingColor}
+              colorPickerRef={typeColorPickerRef}
+            />
 
             <Box className="flex-row flex-wrap">
               {expenseColorOptions.map((color) => {
@@ -1357,7 +1360,7 @@ export default function ExpensesSettingsScreen() {
             </Button>
           </VStack>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </AppBottomSheetModal>
     </SafeAreaView>
   );
 }

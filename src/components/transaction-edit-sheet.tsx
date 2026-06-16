@@ -1,7 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import {
   BottomSheetBackdrop,
-  BottomSheetModal,
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
@@ -9,6 +8,7 @@ import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/dat
 import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Alert, Platform, Pressable } from 'react-native';
 
+import { AppBottomSheetModal, type AppBottomSheetModalRef } from '@/src/components/app-bottom-sheet-modal';
 import { ConfirmDialog } from '@/src/components/confirm-dialog';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
@@ -167,7 +167,7 @@ type TransactionEditSheetProps = {
 
 export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, TransactionEditSheetProps>(
   function TransactionEditSheet({ expensesPeriodId = null, incomePeriodId = null }, ref) {
-  const sheetRef = useRef<BottomSheetModal>(null);
+  const sheetRef = useRef<AppBottomSheetModalRef>(null);
   const editingTransactionRef = useRef<EditableTransaction | null>(null);
   const snapPoints = useMemo(() => ['92%'], []);
   const applyInvalidateScope = useCallback(() => {
@@ -384,7 +384,7 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
         void confirmDeleteTransaction();
       }}
     />
-    <BottomSheetModal
+    <AppBottomSheetModal
       ref={sheetRef}
       snapPoints={snapPoints}
       onDismiss={resetForm}
@@ -583,7 +583,7 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
           </Button>
         </VStack>
       </BottomSheetScrollView>
-    </BottomSheetModal>
+    </AppBottomSheetModal>
     </>
   );
 });

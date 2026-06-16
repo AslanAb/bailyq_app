@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   RefreshControl,
@@ -18,14 +17,15 @@ import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
-import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { ChatMessageInput } from '@/src/components/chat-message-input';
 import { aiQueryKeys, useAiConversationsQuery, useAiMessagesQuery, usePrefetchAiFinancialSnapshot } from '@/src/features/ai/ai.queries';
 import { useDeleteAiConversationMutation } from '@/src/features/ai/ai.mutations';
 import { sendAiMessageStream } from '@/src/features/ai/ai.repository';
 import { AiConversation, AiMessage } from '@/src/features/ai/ai.types';
 import { ConfirmDialog } from '@/src/components/confirm-dialog';
+import { KeyboardAvoidingContainer, KeyboardStickyFooter } from '@/src/components/keyboard-aware-screen';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 
@@ -435,11 +435,7 @@ export default function AiScreen() {
         }}
       />
       <SafeAreaView className="flex-1 bg-background-0" edges={['top', 'left', 'right']}>
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
-      >
+      <KeyboardAvoidingContainer>
         <VStack className="flex-1">
           <Box className="border-b border-outline-100 px-6 pb-4 pt-2">
             <VStack space="md">
@@ -617,41 +613,36 @@ export default function AiScreen() {
             )}
           </Box>
 
-          <Box className="border-t border-outline-100 px-6 pb-4 pt-3">
-            <Box className="flex-row items-end gap-3">
-              <Input className="flex-1 rounded-2xl bg-background-50" size="lg">
-                <InputField
+          <KeyboardStickyFooter>
+            <Box className="border-t border-outline-100 bg-background-0 px-6 pb-4 pt-3">
+              <Box className="flex-row items-end gap-3">
+                <ChatMessageInput
                   value={draft}
                   onChangeText={setDraft}
-                  placeholder="Задайте вопрос..."
-                  multiline
-                  maxLength={2000}
                   editable={!isSending}
-                  onSubmitEditing={() => handleSendMessage(draft)}
-                  blurOnSubmit={false}
                 />
-              </Input>
-              <Pressable
-                disabled={!draft.trim() || isSending}
-                onPress={() => handleSendMessage(draft)}
-                className={`h-12 w-12 items-center justify-center rounded-full ${
-                  !draft.trim() || isSending ? 'bg-background-200' : 'bg-primary-600'
-                }`}
-              >
-                {isSending ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
-                ) : (
-                  <FontAwesome6
-                    name="paper-plane"
-                    size={16}
-                    color={!draft.trim() ? '#9ca3af' : '#ffffff'}
-                  />
-                )}
-              </Pressable>
+                <Pressable
+                  disabled={!draft.trim() || isSending}
+                  onPress={() => handleSendMessage(draft)}
+                  className={`h-12 w-12 items-center justify-center rounded-full ${
+                    !draft.trim() || isSending ? 'bg-background-200' : 'bg-primary-600'
+                  }`}
+                >
+                  {isSending ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <FontAwesome6
+                      name="paper-plane"
+                      size={16}
+                      color={!draft.trim() ? '#9ca3af' : '#ffffff'}
+                    />
+                  )}
+                </Pressable>
+              </Box>
             </Box>
-          </Box>
+          </KeyboardStickyFooter>
         </VStack>
-      </KeyboardAvoidingView>
+      </KeyboardAvoidingContainer>
     </SafeAreaView>
     </>
   );

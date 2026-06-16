@@ -1,6 +1,7 @@
 'use client';
 import React from 'react';
 import { createInput } from '@gluestack-ui/core/input/creator';
+import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { View, Pressable, TextInput } from 'react-native';
 import {
   tva,
@@ -10,6 +11,7 @@ import {
 } from '@gluestack-ui/utils/nativewind-utils';
 import { cssInterop } from 'nativewind';
 import { PrimitiveIcon, UIIcon } from '@gluestack-ui/core/icon/creator';
+import { useBottomSheetInput } from '@/src/components/bottom-sheet-input-context';
 
 const SCOPE = 'INPUT';
 
@@ -191,20 +193,34 @@ type IInputFieldProps = React.ComponentProps<typeof UIInput.Input> &
 const InputField = React.forwardRef<
   React.ComponentRef<typeof UIInput.Input>,
   IInputFieldProps
->(function InputField({ className, ...props }, ref) {
+>(function InputField({ className, style, ...props }, ref) {
+  const inBottomSheet = useBottomSheetInput();
   const { variant: parentVariant, size: parentSize } = useStyleContext(SCOPE);
+  const fieldClassName = inputFieldStyle({
+    parentVariants: {
+      variant: parentVariant,
+      size: parentSize,
+    },
+    class: className,
+  });
+
+  if (inBottomSheet) {
+    return (
+      <BottomSheetTextInput
+        ref={ref as React.Ref<React.ComponentRef<typeof TextInput>>}
+        {...props}
+        className={fieldClassName}
+        style={[{ flex: 1, minHeight: 44 }, style]}
+      />
+    );
+  }
 
   return (
     <UIInput.Input
       ref={ref}
       {...props}
-      className={inputFieldStyle({
-        parentVariants: {
-          variant: parentVariant,
-          size: parentSize,
-        },
-        class: className,
-      })}
+      style={style}
+      className={fieldClassName}
     />
   );
 });

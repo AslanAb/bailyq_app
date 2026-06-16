@@ -1,7 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import {
   BottomSheetBackdrop,
-  BottomSheetModal,
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
@@ -9,7 +8,7 @@ import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/dat
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
+import { Alert, Platform, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Box } from '@/components/ui/box';
@@ -17,10 +16,13 @@ import { Button, ButtonText } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { AppBottomSheetModal, type AppBottomSheetModalRef } from '@/src/components/app-bottom-sheet-modal';
 import { AvatarFullscreenModal } from '@/src/components/avatar-fullscreen-modal';
 import { ConfirmDialog } from '@/src/components/confirm-dialog';
+import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
 import { WebDateInput } from '@/src/components/web-date-input';
 import { useHomeDashboardQuery } from '@/src/features/home/home.queries';
+import { HomeDailyQuoteSection, HomeDailyQuoteSkeleton } from '@/src/features/home/components/home-daily-quote';
 import { HomeSavingsSection } from '@/src/features/home/components/home-savings-section';
 import {
   HomeDashboard,
@@ -532,7 +534,7 @@ export default function HomeScreen() {
   const updateActiveReportingPeriodStartDateMutation =
     useUpdateActiveReportingPeriodStartDateMutation();
   const deleteActiveReportingPeriodMutation = useDeleteActiveReportingPeriodMutation();
-  const periodSheetRef = useRef<BottomSheetModal>(null);
+  const periodSheetRef = useRef<AppBottomSheetModalRef>(null);
   const periodSheetSnapPoints = useMemo(() => ['72%'], []);
   const [selectedStartDate, setSelectedStartDate] = useState(new Date());
   const [isAndroidDatePickerVisible, setIsAndroidDatePickerVisible] = useState(false);
@@ -721,8 +723,7 @@ export default function HomeScreen() {
       }}
     />
     <SafeAreaView className="flex-1 bg-background-0">
-      <ScrollView
-        className="flex-1"
+      <KeyboardAwareScreen
         contentContainerStyle={{
           paddingHorizontal: 24,
           paddingTop: 24,
@@ -745,6 +746,7 @@ export default function HomeScreen() {
           {isLoading ? (
             <>
               <HomeHeaderSkeleton />
+              <HomeDailyQuoteSkeleton />
               <ActivePeriodSkeleton />
               <AnalyticsSectionSkeleton />
             </>
@@ -792,6 +794,8 @@ export default function HomeScreen() {
                   </Pressable>
                 </Box>
               </Box>
+
+              <HomeDailyQuoteSection />
 
               <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
                 <Box className="flex-row items-start justify-between">
@@ -845,9 +849,9 @@ export default function HomeScreen() {
             </>
           )}
         </VStack>
-      </ScrollView>
+      </KeyboardAwareScreen>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={periodSheetRef}
         snapPoints={periodSheetSnapPoints}
         backdropComponent={renderBackdrop}
@@ -987,7 +991,7 @@ export default function HomeScreen() {
             ) : null}
           </VStack>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </AppBottomSheetModal>
 
       <AvatarFullscreenModal
         avatarLetter={data?.avatarLetter ?? 'A'}

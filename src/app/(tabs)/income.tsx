@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView } from 'react-native';
+import { Alert, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Box } from '@/components/ui/box';
@@ -13,6 +13,7 @@ import {
   TransactionEditSheet,
   type TransactionEditSheetRef,
 } from '@/src/components/transaction-edit-sheet';
+import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
 import { useReportingPeriodsQuery } from '@/src/features/analytics/analytics.queries';
 import { PeriodSelector } from '@/src/features/analytics/components/analytics-ui';
 import { useIncomeOverviewQuery } from '@/src/features/income/income.queries';
@@ -134,8 +135,7 @@ export default function IncomeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background-0">
-      <ScrollView
-        className="flex-1"
+      <KeyboardAwareScreen
         contentContainerStyle={{
           paddingHorizontal: 24,
           paddingTop: 24,
@@ -298,7 +298,7 @@ export default function IncomeScreen() {
             )}
           </VStack>
         </VStack>
-      </ScrollView>
+      </KeyboardAwareScreen>
 
       <TransactionEditSheet ref={editSheetRef} incomePeriodId={selectedIncomePeriodId} />
     </SafeAreaView>

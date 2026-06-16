@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
+import { Platform, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as yup from 'yup';
 
@@ -14,6 +14,7 @@ import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { FormInputField } from '@/src/components/form-input-field';
+import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
 import { AvatarFullscreenModal } from '@/src/components/avatar-fullscreen-modal';
 import {
   useRemoveProfileAvatarMutation,
@@ -296,21 +297,16 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background-0">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardAwareScreen
         className="flex-1"
-      >
-        <ScrollView
-          className="flex-1"
-          contentContainerStyle={{
-            flexGrow: 1,
-            paddingHorizontal: 24,
-            paddingTop: 24,
-            paddingBottom: 96,
-          }}
-          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingHorizontal: 24,
+          paddingTop: 24,
+          paddingBottom: 96,
+        }}
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={() => {
@@ -593,8 +589,7 @@ export default function ProfileScreen() {
               <ButtonText>{signOutLoading ? 'Выходим...' : 'Выйти'}</ButtonText>
             </Button>
           </VStack>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScreen>
 
       <AvatarFullscreenModal
         avatarLetter={data?.avatarLetter ?? 'A'}

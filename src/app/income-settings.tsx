@@ -2,7 +2,6 @@ import Feather from '@expo/vector-icons/Feather';
 import {
   BottomSheetBackdrop,
   BottomSheetFlatList,
-  BottomSheetModal,
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
@@ -11,11 +10,10 @@ import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView } from 'react-native';
+import { Alert, Platform, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ColorPicker, {
   HueSlider,
-  InputWidget,
   Panel1,
   Preview,
   type ColorPickerRef,
@@ -28,7 +26,10 @@ import { Heading } from '@/components/ui/heading';
 import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { AppBottomSheetModal, type AppBottomSheetModalRef } from '@/src/components/app-bottom-sheet-modal';
+import { ColorPickerHexField } from '@/src/components/color-picker-hex-field';
 import { FormInputField } from '@/src/components/form-input-field';
+import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
 import {
   defaultIncomeCategoryIcon,
   getIncomeCategoryBackgroundColor,
@@ -134,9 +135,9 @@ export default function IncomeSettingsScreen() {
   const [iconSearchQuery, setIconSearchQuery] = useState('');
   const [pendingColor, setPendingColor] = useState(incomeCategoryColorOptions[0] ?? '#2563EB');
   const colorPickerRef = useRef<ColorPickerRef>(null);
-  const createSheetRef = useRef<BottomSheetModal>(null);
-  const iconSheetRef = useRef<BottomSheetModal>(null);
-  const colorSheetRef = useRef<BottomSheetModal>(null);
+  const createSheetRef = useRef<AppBottomSheetModalRef>(null);
+  const iconSheetRef = useRef<AppBottomSheetModalRef>(null);
+  const colorSheetRef = useRef<AppBottomSheetModalRef>(null);
   const createSheetSnapPoints = useMemo(() => ['82%'], []);
   const iconSheetSnapPoints = useMemo(() => ['86%'], []);
   const colorSheetSnapPoints = useMemo(() => ['88%'], []);
@@ -392,21 +393,16 @@ export default function IncomeSettingsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background-0">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardAwareScreen
         className="flex-1"
-      >
-        <ScrollView
-          className="flex-1"
-          contentContainerStyle={{
-            flexGrow: 1,
-            paddingHorizontal: 24,
-            paddingTop: 24,
-            paddingBottom: 96,
-          }}
-          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingHorizontal: 24,
+          paddingTop: 24,
+          paddingBottom: 96,
+        }}
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={() => {
@@ -471,10 +467,9 @@ export default function IncomeSettingsScreen() {
               </VStack>
             </Box>
           </VStack>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScreen>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={createSheetRef}
         snapPoints={createSheetSnapPoints}
         onDismiss={() => resetCategoryForm()}
@@ -620,9 +615,9 @@ export default function IncomeSettingsScreen() {
             ) : null}
           </VStack>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </AppBottomSheetModal>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={iconSheetRef}
         snapPoints={iconSheetSnapPoints}
         stackBehavior="push"
@@ -648,9 +643,9 @@ export default function IncomeSettingsScreen() {
           windowSize={7}
           removeClippedSubviews
         />
-      </BottomSheetModal>
+      </AppBottomSheetModal>
 
-      <BottomSheetModal
+      <AppBottomSheetModal
         ref={colorSheetRef}
         snapPoints={colorSheetSnapPoints}
         stackBehavior="push"
@@ -689,8 +684,12 @@ export default function IncomeSettingsScreen() {
               <Preview hideInitialColor />
               <Panel1 style={{ height: 180, borderRadius: 16 }} />
               <HueSlider />
-              <InputWidget defaultFormat="HEX" />
             </ColorPicker>
+            <ColorPickerHexField
+              value={pendingColor}
+              onChange={setPendingColor}
+              colorPickerRef={colorPickerRef}
+            />
 
             <Box className="flex-row flex-wrap">
               {incomeCategoryColorOptions.map((color) => {
@@ -720,7 +719,7 @@ export default function IncomeSettingsScreen() {
             </Button>
           </VStack>
         </BottomSheetScrollView>
-      </BottomSheetModal>
+      </AppBottomSheetModal>
     </SafeAreaView>
   );
 }
