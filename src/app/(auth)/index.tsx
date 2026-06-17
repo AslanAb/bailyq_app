@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { AuthButton } from '@/src/components/auth/auth-button';
 import { AuthScreen } from '@/src/components/auth/auth-screen';
 
-const mascot = require('@/assets/images/zhaneko-mascot.png');
+const mascot = require('@/assets/images/zhaneko/liked.png');
 
 export default function GetStartedScreen() {
   return (

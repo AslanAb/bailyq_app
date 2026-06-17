@@ -5,9 +5,9 @@ import { View } from 'react-native';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 
-import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { AuthButton } from '@/src/components/auth/auth-button';
+import { AuthDialogueHeader } from '@/src/components/auth/auth-dialogue-header';
 import { AuthField } from '@/src/components/auth/auth-field';
 import { AuthOtpInput } from '@/src/components/auth/auth-otp-input';
 import { AuthScreen } from '@/src/components/auth/auth-screen';
@@ -22,6 +22,8 @@ import { updateUserPassword } from '@/src/lib/auth-user-update';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { getUserFacingErrorMessage } from '@/src/lib/user-facing-errors';
+
+const zhanekoUpset = require('@/assets/images/zhaneko/upset.png');
 
 const RESET_CODE_LENGTH = 8;
 
@@ -170,7 +172,6 @@ export default function ResetPasswordScreen() {
   return (
     <AuthScreen
       scrollable
-      centerContent
       onBack={handleBack}
       footer={
         <>
@@ -183,23 +184,25 @@ export default function ResetPasswordScreen() {
           <AuthButton
             label={getResendLabel({
               idleLabel: 'Отправить код снова',
+              cooldownLabel: 'Отправить снова через',
               loadingLabel: 'Отправляем...',
               loading: resendLoading,
             })}
             variant="secondary"
             loading={resendLoading}
-            disabled={isResendDisabled || !emailValue?.trim()}
+            disabled={isResendDisabled || resendLoading || !emailValue?.trim()}
             onPress={handleResendCode}
           />
         </>
       }
     >
       <View style={{ paddingBottom: 16 }}>
-        <VStack space="xl">
-          <Text className="text-sm text-typography-600">
-            Введите email, код из письма и создайте новый пароль.
-          </Text>
+        <AuthDialogueHeader
+          question="Я отправила код на твою почту. Введи его и придумай новый пароль."
+          characterImage={zhanekoUpset}
+        />
 
+        <VStack space="xl">
           <AuthField
             control={control}
             name="email"

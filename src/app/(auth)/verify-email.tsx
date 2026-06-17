@@ -1,13 +1,13 @@
+import { yupResolver } from '@hookform/resolvers/yup';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
-import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 
-import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { AuthButton } from '@/src/components/auth/auth-button';
+import { AuthDialogueHeader } from '@/src/components/auth/auth-dialogue-header';
 import { AuthField } from '@/src/components/auth/auth-field';
 import { AuthOtpInput } from '@/src/components/auth/auth-otp-input';
 import { AuthScreen } from '@/src/components/auth/auth-screen';
@@ -27,11 +27,13 @@ const verifyEmailSchema = yup
 type VerifyEmailFormValues = yup.InferType<typeof verifyEmailSchema>;
 
 export default function VerifyEmailScreen() {
-  const params = useLocalSearchParams<{ email?: string; sent?: string }>();
+  const params = useLocalSearchParams<{ email?: string; sent?: string | string[] }>();
+  const sentParam = Array.isArray(params.sent) ? params.sent[0] : params.sent;
+  const wasCodeJustSent = sentParam === '1';
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
-  const { isResendDisabled, restartCooldown, getResendLabel } = useResendCooldown({
-    startImmediately: true,
+  const { cooldown, isResendDisabled, restartCooldown, getResendLabel } = useResendCooldown({
+    startImmediately: wasCodeJustSent,
   });
   const { control, handleSubmit, watch } = useForm<VerifyEmailFormValues>({
     defaultValues: {
@@ -83,7 +85,7 @@ export default function VerifyEmailScreen() {
       return;
     }
 
-    if (isResendDisabled) {
+    if (cooldown > 0 || resendLoading) {
       return;
     }
 
@@ -125,7 +127,6 @@ export default function VerifyEmailScreen() {
   return (
     <AuthScreen
       scrollable
-      centerContent
       onBack={handleBack}
       footer={
         <>
@@ -138,37 +139,36 @@ export default function VerifyEmailScreen() {
           <AuthButton
             label={getResendLabel({
               idleLabel: 'Отправить код снова',
+              cooldownLabel: 'Отправить снова через',
               loadingLabel: 'Отправляем...',
               loading: resendLoading,
             })}
             variant="secondary"
             loading={resendLoading}
-            disabled={isResendDisabled || !emailValue?.trim()}
+            disabled={isResendDisabled || resendLoading || !emailValue?.trim()}
             onPress={handleResendCode}
           />
         </>
       }
     >
       <View style={{ paddingBottom: 16 }}>
+        <AuthDialogueHeader question="Я отправила код на твою почту. Введи его, чтобы завершить регистрацию." />
+
         <VStack space="xl">
-        <Text className="text-sm text-typography-600">
-          Мы отправили код на вашу почту. Введите его, чтобы завершить регистрацию.
-        </Text>
+          <AuthField
+            control={control}
+            name="email"
+            label="Email"
+            inputProps={{
+              placeholder: 'Email',
+              keyboardType: 'email-address',
+              autoCapitalize: 'none',
+              autoCorrect: false,
+              textContentType: 'emailAddress',
+            }}
+          />
 
-        <AuthField
-          control={control}
-          name="email"
-          label="Email"
-          inputProps={{
-            placeholder: 'Email',
-            keyboardType: 'email-address',
-            autoCapitalize: 'none',
-            autoCorrect: false,
-            textContentType: 'emailAddress',
-          }}
-        />
-
-        <AuthOtpInput control={control} name="code" label="Код из письма" />
+          <AuthOtpInput control={control} name="code" label="Код из письма" />
         </VStack>
       </View>
     </AuthScreen>

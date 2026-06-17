@@ -20,14 +20,15 @@ import {
   resolveExpenseCategoryIcon,
 } from '@/src/features/expenses/expenses-category-ui';
 import { formatCurrency } from '@/src/lib/formatters';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 const VIEWPORT_WIDTH = Dimensions.get('window').width - 88;
 const POINT_SPACING = 28;
 const Y_AXIS_WIDTH = 46;
 const DONUT_RADIUS = 118;
 const DONUT_INNER_RADIUS = 82;
-const PREVIOUS_PERIOD_BAR_COLOR = '#94a3b8';
-const CURRENT_PERIOD_BAR_COLOR = '#dc2626';
+const PREVIOUS_PERIOD_BAR_COLOR = ZhanekoColors.textMutedLight;
+const CURRENT_PERIOD_BAR_COLOR = ZhanekoColors.expense;
 
 function resolveExpenseItemIcon(item: { color: string; icon: string | null; isObligation: boolean }) {
   if (item.isObligation) {
@@ -114,18 +115,18 @@ export function ExpensePeriodComparisonChart({
           onSelect={onBasePeriodSelect}
           periods={periods}
           selectedPeriodId={basePeriodId}
-          selectedBackgroundColor="#f1f5f9"
-          selectedBorderColor="#64748b"
-          selectedTextColor="#334155"
+          selectedBackgroundColor={ZhanekoColors.grayOverlayStrong}
+          selectedBorderColor={ZhanekoColors.textMutedLight}
+          selectedTextColor={ZhanekoColors.text}
         />
         <LabeledPeriodSelector
           label="Второй период (красный)"
           onSelect={onComparePeriodSelect}
           periods={periods}
           selectedPeriodId={comparePeriodId}
-          selectedBackgroundColor="#fee2e2"
-          selectedBorderColor="#dc2626"
-          selectedTextColor="#b91c1c"
+          selectedBackgroundColor={`${ZhanekoColors.expense}26`}
+          selectedBorderColor={ZhanekoColors.expense}
+          selectedTextColor={ZhanekoColors.expense}
         />
 
         {isLoading ? (
@@ -160,7 +161,11 @@ export function ExpensePeriodComparisonChart({
                 const iconName = resolveExpenseItemIcon(item);
                 const diff = item.currentAmount - item.previousAmount;
                 const diffColor =
-                  diff > 0 ? '#dc2626' : diff < 0 ? '#16a34a' : '#6b7280';
+                  diff > 0
+                    ? ZhanekoColors.expense
+                    : diff < 0
+                      ? ZhanekoColors.income
+                      : ZhanekoColors.textMuted;
 
                 return (
                   <Box
@@ -244,7 +249,7 @@ function WebExpenseDonut({
     <Box className="items-center py-2">
       <Box className="items-center justify-center" style={donutStyle}>
         <Box
-          className="items-center justify-center rounded-full bg-background-0"
+          className="items-center justify-center rounded-full bg-background-50"
           style={{
             width: DONUT_INNER_RADIUS * 2,
             height: DONUT_INNER_RADIUS * 2,
@@ -303,8 +308,8 @@ export function ExpenseDonutChart({
               donut
               radius={DONUT_RADIUS}
               innerRadius={DONUT_INNER_RADIUS}
-              innerCircleColor="#ffffff"
-              strokeColor="#ffffff"
+              innerCircleColor={ZhanekoColors.surface}
+              strokeColor={ZhanekoColors.surface}
               strokeWidth={3}
               showText={false}
               showValuesAsLabels={false}
@@ -458,7 +463,7 @@ function WebPeriodLineChart({
                 x={point.x}
                 y={chartHeight - 8}
                 fontSize={9}
-                fill="#6b7280"
+                fill={ZhanekoColors.textMuted}
                 textAnchor="middle"
               >
                 {point.label}
@@ -504,8 +509,8 @@ function NativePeriodLineChart({
         endSpacing={12}
         yAxisLabelWidth={Y_AXIS_WIDTH}
         maxValue={maxValue}
-        yAxisTextStyle={{ color: '#6b7280', fontSize: 9 }}
-        xAxisLabelTextStyle={{ color: '#6b7280', fontSize: 9 }}
+        yAxisTextStyle={{ color: ZhanekoColors.textMuted, fontSize: 9 }}
+        xAxisLabelTextStyle={{ color: ZhanekoColors.textMuted, fontSize: 9 }}
       />
     </ScrollView>
   );
@@ -577,7 +582,7 @@ export function DailyExpensesChart({
 
   return (
     <ChartSection title="Траты по дням" subtitle={subtitle}>
-      <PeriodLineChart color="#dc2626" data={data} maxValue={maxValue} />
+      <PeriodLineChart color={ZhanekoColors.expense} data={data} maxValue={maxValue} />
     </ChartSection>
   );
 }
@@ -602,7 +607,7 @@ export function CumulativeBalanceChart({ series }: { series: DailySeriesPoint[] 
       title="Накопительный баланс"
       subtitle="Все дни отчётного периода до следующего ОП"
     >
-      <PeriodLineChart color="#2563eb" data={data} maxValue={maxValue + range * 0.1} />
+      <PeriodLineChart color={ZhanekoColors.income} data={data} maxValue={maxValue + range * 0.1} />
     </ChartSection>
   );
 }

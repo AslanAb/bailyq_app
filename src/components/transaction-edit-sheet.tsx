@@ -4,7 +4,8 @@ import {
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { AppDateTimePicker } from '@/src/components/app-date-time-picker';
 import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Alert, Platform, Pressable } from 'react-native';
 
@@ -47,6 +48,7 @@ import {
   setIncomeInvalidateScope,
 } from '@/src/lib/mutation-invalidate-scope';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 export type EditableTransaction = {
   amount: number;
@@ -100,8 +102,8 @@ function CategoryOption({
       onPress={onPress}
       className="rounded-2xl border px-4 py-4"
       style={{
-        borderColor: isSelected ? '#2563eb' : '#e5e7eb',
-        backgroundColor: isSelected ? '#dbeafe' : '#ffffff',
+        borderColor: isSelected ? ZhanekoColors.text : ZhanekoColors.inputBorder,
+        backgroundColor: isSelected ? ZhanekoColors.segmentSelectedBg : 'transparent',
       }}
     >
       <Box className="flex-row items-center">
@@ -112,7 +114,7 @@ function CategoryOption({
           <Feather name={iconName} size={18} color={color} />
         </Box>
         <Text className="flex-1 text-base text-typography-900">{title}</Text>
-        {isSelected ? <Feather name="check" size={18} color="#2563eb" /> : null}
+        {isSelected ? <Feather name="check" size={18} color={ZhanekoColors.icon} /> : null}
       </Box>
     </Pressable>
   );
@@ -137,8 +139,8 @@ function ObligationOption({
       onPress={onPress}
       className="rounded-2xl border px-4 py-4"
       style={{
-        borderColor: isSelected ? '#2563eb' : '#e5e7eb',
-        backgroundColor: isSelected ? '#dbeafe' : '#ffffff',
+        borderColor: isSelected ? ZhanekoColors.text : ZhanekoColors.inputBorder,
+        backgroundColor: isSelected ? ZhanekoColors.segmentSelectedBg : 'transparent',
       }}
     >
       <Box className="flex-row items-center">
@@ -154,7 +156,7 @@ function ObligationOption({
             {obligationType?.name || 'Обязательный платёж'}
           </Text>
         </VStack>
-        {isSelected ? <Feather name="check" size={18} color="#2563eb" /> : null}
+        {isSelected ? <Feather name="check" size={18} color={ZhanekoColors.icon} /> : null}
       </Box>
     </Pressable>
   );
@@ -389,8 +391,8 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
       snapPoints={snapPoints}
       onDismiss={resetForm}
       backdropComponent={renderBackdrop}
-      handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-      backgroundStyle={{ backgroundColor: '#ffffff' }}
+      handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+      backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
     >
       <BottomSheetScrollView
         keyboardShouldPersistTaps="handled"
@@ -410,7 +412,7 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
               onPress={() => sheetRef.current?.dismiss()}
               className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
             >
-              <Feather name="x" size={18} color="#111827" />
+              <Feather name="x" size={18} color={ZhanekoColors.icon} />
             </Pressable>
           </Box>
 
@@ -451,8 +453,8 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
           <VStack space="xs">
             <Text className="text-sm text-typography-500">Дата</Text>
             {Platform.OS === 'ios' ? (
-              <Box className="rounded-2xl border border-outline-200 bg-background-0 px-2 py-2">
-                <DateTimePicker
+              <Box className="rounded-2xl border border-outline-200 bg-background-50 px-2 py-2">
+                <AppDateTimePicker
                   value={selectedDate}
                   mode="date"
                   display="spinner"
@@ -477,12 +479,12 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
                     <Text className="text-base text-typography-900">
                       {formatReportingPeriodStartLabel(toIsoDate(selectedDate))}
                     </Text>
-                    <Feather name="calendar" size={18} color="#2563eb" />
+                    <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
                   </Box>
                 </Pressable>
 
                 {isAndroidDatePickerVisible ? (
-                  <DateTimePicker
+                  <AppDateTimePicker
                     value={selectedDate}
                     mode="date"
                     display="default"

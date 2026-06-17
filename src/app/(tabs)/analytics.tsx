@@ -23,6 +23,7 @@ import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { setAnalyticsInvalidateScope } from '@/src/lib/mutation-invalidate-scope';
 import { isValidPeriodId } from '@/src/lib/period-id';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 function AnalyticsSkeleton() {
   return (
@@ -128,8 +129,8 @@ export default function AnalyticsScreen() {
             onRefresh={() => {
               void onRefresh();
             }}
-            tintColor="#2563eb"
-            colors={['#2563eb']}
+            tintColor={ZhanekoColors.icon}
+            colors={[ZhanekoColors.icon]}
             progressViewOffset={12}
           />
         }

@@ -57,6 +57,7 @@ import { useCreateExpenseTransactionMutation } from '@/src/features/transactions
 import { Obligation, ObligationType } from '@/src/features/expenses/expenses.types';
 import { formatCurrency } from '@/src/lib/formatters';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 const obligationSchema = yup
   .object({
@@ -126,8 +127,8 @@ function ObligationTypeOption({
       onPress={onPress}
       className="rounded-2xl border px-4 py-4"
       style={{
-        borderColor: isSelected ? '#2563eb' : '#e5e7eb',
-        backgroundColor: isSelected ? '#dbeafe' : '#ffffff',
+        borderColor: isSelected ? ZhanekoColors.text : ZhanekoColors.inputBorder,
+        backgroundColor: isSelected ? ZhanekoColors.segmentSelectedBg : 'transparent',
       }}
     >
       <Box className="flex-row items-center">
@@ -138,7 +139,7 @@ function ObligationTypeOption({
           <Feather name={iconName} size={18} color={iconColor} />
         </Box>
         <Text className="flex-1 text-base text-typography-900">{type.name}</Text>
-        {isSelected ? <Feather name="check" size={18} color="#2563eb" /> : null}
+        {isSelected ? <Feather name="check" size={18} color={ZhanekoColors.icon} /> : null}
       </Box>
     </Pressable>
   );
@@ -522,8 +523,8 @@ export default function ExpensesScreen() {
               onRefresh={() => {
                 void onRefresh();
               }}
-              tintColor="#2563eb"
-              colors={['#2563eb']}
+              tintColor={ZhanekoColors.icon}
+              colors={[ZhanekoColors.icon]}
               progressViewOffset={12}
             />
           }
@@ -539,7 +540,7 @@ export default function ExpensesScreen() {
                   onPress={() => router.push('/expenses-settings')}
                   className="h-10 w-10 items-center justify-center rounded-full bg-background-100"
                 >
-                  <Feather name="settings" size={18} color="#111827" />
+                  <Feather name="settings" size={18} color={ZhanekoColors.icon} />
                 </Pressable>
               </Box>
               {isLoading ? (
@@ -628,14 +629,14 @@ export default function ExpensesScreen() {
                               className="mr-2 h-10 w-10 items-center justify-center rounded-full bg-background-100"
                               accessibilityLabel="Добавить суммы по месяцам"
                             >
-                              <Feather name="calendar" size={18} color="#2563eb" />
+                              <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
                             </Pressable>
                             <Pressable
                               onPress={() => openEditObligationSheet(item)}
                               className="h-10 w-10 items-center justify-center rounded-full bg-background-100"
                               accessibilityLabel="Редактировать нагрузку"
                             >
-                              <Feather name="edit-2" size={18} color="#111827" />
+                              <Feather name="edit-2" size={18} color={ZhanekoColors.icon} />
                             </Pressable>
                           </Box>
                         </Box>
@@ -755,7 +756,7 @@ export default function ExpensesScreen() {
                           className="ml-2 h-10 w-10 items-center justify-center rounded-full bg-background-100"
                           accessibilityLabel="Редактировать расход"
                         >
-                          <Feather name="edit-2" size={18} color="#111827" />
+                          <Feather name="edit-2" size={18} color={ZhanekoColors.icon} />
                         </Pressable>
                       </Box>
                     </Box>
@@ -813,8 +814,8 @@ export default function ExpensesScreen() {
         snapPoints={obligationSheetSnapPoints}
         onDismiss={() => resetObligationForm()}
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetScrollView
           keyboardShouldPersistTaps="handled"
@@ -834,7 +835,7 @@ export default function ExpensesScreen() {
                 onPress={() => obligationSheetRef.current?.dismiss()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
               >
-                <Feather name="x" size={18} color="#111827" />
+                <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 
@@ -866,7 +867,7 @@ export default function ExpensesScreen() {
                         : 'Выберите один из доступных типов.'}
                     </Text>
                   </VStack>
-                  <Feather name="chevron-right" size={18} color="#6b7280" />
+                  <Feather name="chevron-right" size={18} color={ZhanekoColors.textMuted} />
                 </Box>
               </Pressable>
               {!!errors.obligationTypeId?.message && (
@@ -923,8 +924,8 @@ export default function ExpensesScreen() {
         snapPoints={amountsSheetSnapPoints}
         onDismiss={() => resetAmountsForm()}
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetScrollView
           keyboardShouldPersistTaps="handled"
@@ -944,7 +945,7 @@ export default function ExpensesScreen() {
                 onPress={() => amountsSheetRef.current?.dismiss()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
               >
-                <Feather name="x" size={18} color="#111827" />
+                <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 
@@ -1033,8 +1034,8 @@ export default function ExpensesScreen() {
         snapPoints={typeSheetSnapPoints}
         stackBehavior="push"
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetScrollView
           keyboardShouldPersistTaps="handled"
@@ -1055,7 +1056,7 @@ export default function ExpensesScreen() {
                 onPress={() => typeSheetRef.current?.dismiss()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
               >
-                <Feather name="x" size={18} color="#111827" />
+                <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 

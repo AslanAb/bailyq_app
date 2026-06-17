@@ -47,6 +47,7 @@ import { useIncomeSettingsQuery } from '@/src/features/income/income.queries';
 import { IncomeCategory } from '@/src/features/income/income.types';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 const ICON_GRID_COLUMNS = 3;
 
@@ -102,7 +103,7 @@ function AddCategoryCard({ onPress }: { onPress: () => void }) {
       <Box style={{ width: 92 }}>
         <Box className="items-center">
           <Box className="mb-2 h-16 w-16 items-center justify-center rounded-2xl border border-dashed border-outline-300 bg-background-0">
-            <Feather name="plus" size={24} color="#2563eb" />
+            <Feather name="plus" size={24} color={ZhanekoColors.icon} />
           </Box>
           <Text className="text-center text-sm text-primary-700">Добавить</Text>
         </Box>
@@ -183,7 +184,7 @@ export default function IncomeSettingsScreen() {
             onPress={() => iconSheetRef.current?.dismiss()}
             className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
           >
-            <Feather name="x" size={18} color="#111827" />
+            <Feather name="x" size={18} color={ZhanekoColors.icon} />
           </Pressable>
         </Box>
 
@@ -318,12 +319,12 @@ export default function IncomeSettingsScreen() {
             className="rounded-2xl border px-3 py-3"
             style={{
               minHeight: 76,
-              borderColor: isSelected ? '#2563eb' : '#e5e7eb',
-              backgroundColor: isSelected ? '#dbeafe' : '#ffffff',
+              borderColor: isSelected ? ZhanekoColors.text : ZhanekoColors.inputBorder,
+              backgroundColor: isSelected ? ZhanekoColors.segmentSelectedBg : 'transparent',
             }}
           >
             <VStack space="xs" className="items-center">
-              <Feather name={item.name} size={18} color="#111827" />
+              <Feather name={item.name} size={18} color={ZhanekoColors.icon} />
               <Text className="text-center text-[11px] text-typography-900">{item.name}</Text>
             </VStack>
           </Pressable>
@@ -408,8 +409,8 @@ export default function IncomeSettingsScreen() {
               onRefresh={() => {
                 void onRefresh();
               }}
-              tintColor="#2563eb"
-              colors={['#2563eb']}
+              tintColor={ZhanekoColors.icon}
+              colors={[ZhanekoColors.icon]}
               progressViewOffset={12}
             />
           }
@@ -418,7 +419,7 @@ export default function IncomeSettingsScreen() {
           <VStack space="lg">
             <Box className="flex-row items-center justify-between">
               <Pressable onPress={() => router.back()} className="h-10 w-10 items-center justify-center">
-                <Feather name="arrow-left" size={20} color="#111827" />
+                <Feather name="arrow-left" size={20} color={ZhanekoColors.icon} />
               </Pressable>
 
               <Heading size="lg" className="text-typography-900">
@@ -474,8 +475,8 @@ export default function IncomeSettingsScreen() {
         snapPoints={createSheetSnapPoints}
         onDismiss={() => resetCategoryForm()}
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetScrollView
           keyboardShouldPersistTaps="handled"
@@ -495,7 +496,7 @@ export default function IncomeSettingsScreen() {
                 onPress={() => createSheetRef.current?.dismiss()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
               >
-                <Feather name="x" size={18} color="#111827" />
+                <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 
@@ -522,7 +523,7 @@ export default function IncomeSettingsScreen() {
                       <Feather
                         name={selectedIcon as ComponentProps<typeof Feather>['name']}
                         size={18}
-                        color="#111827"
+                        color={ZhanekoColors.icon}
                       />
                     </Box>
                     <VStack space="xs">
@@ -530,7 +531,7 @@ export default function IncomeSettingsScreen() {
                       <Text className="text-xs text-typography-500">{selectedIcon}</Text>
                     </VStack>
                   </Box>
-                  <Feather name="chevron-right" size={18} color="#6b7280" />
+                  <Feather name="chevron-right" size={18} color={ZhanekoColors.textMuted} />
                 </Box>
               </Pressable>
               {!!errors.icon?.message && (
@@ -555,7 +556,7 @@ export default function IncomeSettingsScreen() {
                       <Text className="text-xs text-typography-500">{selectedColor}</Text>
                     </VStack>
                   </Box>
-                  <Feather name="chevron-right" size={18} color="#6b7280" />
+                  <Feather name="chevron-right" size={18} color={ZhanekoColors.textMuted} />
                 </Box>
               </Pressable>
               {!!errors.color?.message && (
@@ -622,8 +623,8 @@ export default function IncomeSettingsScreen() {
         snapPoints={iconSheetSnapPoints}
         stackBehavior="push"
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetFlatList
           data={filteredIconOptions}
@@ -650,8 +651,8 @@ export default function IncomeSettingsScreen() {
         snapPoints={colorSheetSnapPoints}
         stackBehavior="push"
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetScrollView
           keyboardShouldPersistTaps="handled"
@@ -671,7 +672,7 @@ export default function IncomeSettingsScreen() {
                 onPress={() => colorSheetRef.current?.dismiss()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
               >
-                <Feather name="x" size={18} color="#111827" />
+                <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 
@@ -705,10 +706,10 @@ export default function IncomeSettingsScreen() {
                     className="mr-3 mb-3 h-11 w-11 items-center justify-center rounded-full border-2"
                     style={{
                       backgroundColor: color,
-                      borderColor: isSelected ? '#111827' : '#ffffff',
+                      borderColor: isSelected ? ZhanekoColors.text : ZhanekoColors.surface,
                     }}
                   >
-                    {isSelected ? <Feather name="check" size={16} color="#ffffff" /> : null}
+                    {isSelected ? <Feather name="check" size={16} color={ZhanekoColors.text} /> : null}
                   </Pressable>
                 );
               })}

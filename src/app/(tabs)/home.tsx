@@ -4,7 +4,8 @@ import {
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { AppDateTimePicker } from '@/src/components/app-date-time-picker';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -42,6 +43,7 @@ import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { getAvatarPublicUrl } from '@/src/lib/avatar-url';
 import { formatCurrency } from '@/src/lib/formatters';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 function toIsoDate(date: Date) {
   const year = date.getFullYear();
@@ -59,10 +61,10 @@ const OBLIGATION_STATUS_LABELS: Record<ObligationStatus, string> = {
 };
 
 const OBLIGATION_STATUS_COLORS: Record<ObligationStatus, { background: string; text: string }> = {
-  unpaid: { background: '#fef3c7', text: '#92400e' },
-  partial: { background: '#dbeafe', text: '#1d4ed8' },
-  paid: { background: '#dcfce7', text: '#166534' },
-  overpaid: { background: '#fee2e2', text: '#b91c1c' },
+  unpaid: { background: ZhanekoColors.grayOverlay, text: ZhanekoColors.textMutedLight },
+  partial: { background: ZhanekoColors.grayOverlayStrong, text: ZhanekoColors.textMutedLight },
+  paid: { background: `${ZhanekoColors.income}26`, text: ZhanekoColors.income },
+  overpaid: { background: `${ZhanekoColors.expense}26`, text: ZhanekoColors.expense },
 };
 
 const OBLIGATION_VISIBLE_COUNT = 3;
@@ -81,7 +83,11 @@ function MetricCard({
   value: string;
 }) {
   const valueColor =
-    accent === 'success' ? '#16a34a' : accent === 'error' ? '#dc2626' : '#111827';
+    accent === 'success'
+      ? ZhanekoColors.income
+      : accent === 'error'
+        ? ZhanekoColors.expense
+        : ZhanekoColors.text;
 
   return (
     <Box className="flex-1 rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
@@ -145,18 +151,18 @@ function ObligationAnalyticsRow({ item }: { item: HomeObligationStatus }) {
 
 function HomeHeaderSkeleton() {
   return (
-    <Box className="rounded-3xl bg-primary-500 px-5 py-5">
+    <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-5">
       <Box className="flex-row items-center justify-between">
         <Box className="flex-row items-center">
-          <Box className="mr-4 h-14 w-14 rounded-full bg-background-0/25" />
+          <Box className="mr-4 h-14 w-14 rounded-full bg-background-100" />
 
           <VStack space="xs">
-            <Box className="h-4 w-28 rounded-full bg-background-0/25" />
-            <Box className="h-7 w-32 rounded-full bg-background-0/25" />
+            <Box className="h-4 w-28 rounded-full bg-background-100" />
+            <Box className="h-7 w-32 rounded-full bg-background-100" />
           </VStack>
         </Box>
 
-        <Box className="h-10 w-10 rounded-full bg-background-0/15" />
+        <Box className="h-10 w-10 rounded-full bg-background-100" />
       </Box>
     </Box>
   );
@@ -192,16 +198,16 @@ function MetricCardSkeleton() {
 
 function MainAnalyticsSkeleton() {
   return (
-    <Box className="rounded-3xl bg-primary-500 px-5 py-6">
+    <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-6">
       <Box className="flex-row justify-between gap-6">
         <VStack space="sm" className="flex-1">
-          <Box className="h-4 w-28 rounded-full bg-background-0/25" />
-          <Box className="h-9 w-24 rounded-full bg-background-0/25" />
+          <Box className="h-4 w-28 rounded-full bg-background-100" />
+          <Box className="h-9 w-24 rounded-full bg-background-100" />
         </VStack>
 
         <VStack space="sm" className="flex-1 items-end">
-          <Box className="h-4 w-20 rounded-full bg-background-0/25" />
-          <Box className="h-9 w-24 rounded-full bg-background-0/25" />
+          <Box className="h-4 w-20 rounded-full bg-background-100" />
+          <Box className="h-9 w-24 rounded-full bg-background-100" />
         </VStack>
       </Box>
     </Box>
@@ -367,18 +373,18 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
 
   return (
     <VStack space="md">
-      <Box className="rounded-3xl bg-primary-500 px-5 py-6">
+      <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-6">
         <Box className="flex-row justify-between gap-6">
           <VStack space="sm" className="flex-1">
-            <Text className="text-sm text-primary-100">Можно сегодня</Text>
-            <Heading size="2xl" className="text-typography-0">
+            <Text className="text-sm text-typography-500">Можно сегодня</Text>
+            <Heading size="2xl" className="text-typography-900">
               {formatCurrency(data.todaySpendable)}
             </Heading>
           </VStack>
 
           <VStack space="sm" className="flex-1 items-end">
-            <Text className="text-sm text-primary-100">В след. дни</Text>
-            <Heading size="2xl" className="text-typography-0">
+            <Text className="text-sm text-typography-500">В след. дни</Text>
+            <Heading size="2xl" className="text-typography-900">
               {formatCurrency(data.nextDaysSpendable)}
             </Heading>
           </VStack>
@@ -735,8 +741,8 @@ export default function HomeScreen() {
             onRefresh={() => {
               void onRefresh();
             }}
-            tintColor="#2563eb"
-            colors={['#2563eb']}
+            tintColor={ZhanekoColors.icon}
+            colors={[ZhanekoColors.icon]}
             progressViewOffset={12}
           />
         }
@@ -752,7 +758,7 @@ export default function HomeScreen() {
             </>
           ) : (
             <>
-              <Box className="rounded-3xl bg-primary-500 px-5 py-5">
+              <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-5">
                 <Box className="flex-row items-center justify-between">
                   <Box className="flex-row items-center">
                     <Pressable
@@ -760,7 +766,7 @@ export default function HomeScreen() {
                         setIsAvatarFullscreenVisible(true);
                       }}
                       accessibilityLabel="Открыть аватар"
-                      className="mr-4 h-14 w-14 overflow-hidden rounded-full bg-background-0"
+                      className="mr-4 h-14 w-14 overflow-hidden rounded-full bg-background-100"
                     >
                       <Box className="h-full w-full items-center justify-center">
                         {avatarUrl ? (
@@ -771,7 +777,7 @@ export default function HomeScreen() {
                             style={{ width: '100%', height: '100%' }}
                           />
                         ) : (
-                          <Text className="text-lg font-bold text-primary-600">
+                          <Text className="text-lg font-bold text-typography-900">
                             {data?.avatarLetter ?? 'A'}
                           </Text>
                         )}
@@ -779,8 +785,8 @@ export default function HomeScreen() {
                     </Pressable>
 
                     <VStack space="xs">
-                      <Text className="text-sm text-typography-100">Добро пожаловать</Text>
-                      <Heading size="lg" className="text-typography-0">
+                      <Text className="text-sm text-typography-500">Добро пожаловать</Text>
+                      <Heading size="lg" className="text-typography-900">
                         {data?.nickname ?? 'Пользователь'}
                       </Heading>
                     </VStack>
@@ -788,9 +794,9 @@ export default function HomeScreen() {
 
                   <Pressable
                     onPress={() => router.push('../profile')}
-                    className="h-10 w-10 items-center justify-center rounded-full bg-background-0/20"
+                    className="h-10 w-10 items-center justify-center rounded-full bg-background-100"
                   >
-                    <Feather name="settings" size={20} color="#ffffff" />
+                    <Feather name="settings" size={20} color={ZhanekoColors.icon} />
                   </Pressable>
                 </Box>
               </Box>
@@ -823,7 +829,7 @@ export default function HomeScreen() {
                     className="h-10 w-10 items-center justify-center rounded-full bg-background-100"
                     accessibilityLabel="Настройки отчётного периода"
                   >
-                    <Feather name="calendar" size={18} color="#111827" />
+                    <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
                   </Pressable>
                 </Box>
               </Box>
@@ -855,8 +861,8 @@ export default function HomeScreen() {
         ref={periodSheetRef}
         snapPoints={periodSheetSnapPoints}
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetScrollView
           keyboardShouldPersistTaps="handled"
@@ -876,7 +882,7 @@ export default function HomeScreen() {
                 onPress={() => periodSheetRef.current?.dismiss()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
               >
-                <Feather name="x" size={18} color="#111827" />
+                <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 
@@ -899,8 +905,8 @@ export default function HomeScreen() {
             </Box>
 
             {Platform.OS === 'ios' ? (
-              <Box className="rounded-2xl border border-outline-200 bg-background-0 px-2 py-2">
-                <DateTimePicker
+              <Box className="rounded-2xl border border-outline-200 bg-background-50 px-2 py-2">
+                <AppDateTimePicker
                   value={selectedStartDate}
                   mode="date"
                   display="spinner"
@@ -928,12 +934,12 @@ export default function HomeScreen() {
                         {formatReportingPeriodStartLabel(toIsoDate(selectedStartDate))}
                       </Text>
                     </VStack>
-                    <Feather name="calendar" size={18} color="#2563eb" />
+                    <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
                   </Box>
                 </Pressable>
 
                 {isAndroidDatePickerVisible ? (
-                  <DateTimePicker
+                  <AppDateTimePicker
                     value={selectedStartDate}
                     mode="date"
                     display="default"

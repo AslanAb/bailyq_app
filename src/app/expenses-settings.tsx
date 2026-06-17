@@ -55,6 +55,7 @@ import {
 import { ExpenseCategory, ObligationType } from '@/src/features/expenses/expenses.types';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 const ICON_GRID_COLUMNS = 3;
 
@@ -156,7 +157,7 @@ function AddCategoryCard({ onPress }: { onPress: () => void }) {
       <Box style={{ width: 92 }}>
         <Box className="items-center">
           <Box className="mb-2 h-16 w-16 items-center justify-center rounded-2xl border border-dashed border-outline-300 bg-background-0">
-            <Feather name="plus" size={24} color="#2563eb" />
+            <Feather name="plus" size={24} color={ZhanekoColors.icon} />
           </Box>
           <Text className="text-center text-sm text-primary-700">Добавить</Text>
         </Box>
@@ -185,7 +186,7 @@ function AddObligationTypeCard({ onPress }: { onPress: () => void }) {
       <Box style={{ width: 104 }}>
         <Box className="items-center">
           <Box className="mb-2 h-16 w-16 items-center justify-center rounded-2xl border border-dashed border-outline-300 bg-background-0">
-            <Feather name="plus" size={24} color="#2563eb" />
+            <Feather name="plus" size={24} color={ZhanekoColors.icon} />
           </Box>
           <Text className="text-center text-sm text-primary-700">Добавить</Text>
         </Box>
@@ -318,7 +319,7 @@ export default function ExpensesSettingsScreen() {
             onPress={() => categoryIconSheetRef.current?.dismiss()}
             className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
           >
-            <Feather name="x" size={18} color="#111827" />
+            <Feather name="x" size={18} color={ZhanekoColors.icon} />
           </Pressable>
         </Box>
 
@@ -346,7 +347,7 @@ export default function ExpensesSettingsScreen() {
             onPress={() => typeIconSheetRef.current?.dismiss()}
             className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
           >
-            <Feather name="x" size={18} color="#111827" />
+            <Feather name="x" size={18} color={ZhanekoColors.icon} />
           </Pressable>
         </Box>
 
@@ -571,12 +572,12 @@ export default function ExpensesSettingsScreen() {
             className="rounded-2xl border px-3 py-3"
             style={{
               minHeight: 76,
-              borderColor: isSelected ? '#2563eb' : '#e5e7eb',
-              backgroundColor: isSelected ? '#dbeafe' : '#ffffff',
+              borderColor: isSelected ? ZhanekoColors.text : ZhanekoColors.inputBorder,
+              backgroundColor: isSelected ? ZhanekoColors.segmentSelectedBg : 'transparent',
             }}
           >
             <VStack space="xs" className="items-center">
-              <Feather name={item.name} size={18} color="#111827" />
+              <Feather name={item.name} size={18} color={ZhanekoColors.icon} />
               <Text className="text-center text-[11px] text-typography-900">{item.name}</Text>
             </VStack>
           </Pressable>
@@ -601,12 +602,12 @@ export default function ExpensesSettingsScreen() {
             className="rounded-2xl border px-3 py-3"
             style={{
               minHeight: 76,
-              borderColor: isSelected ? '#2563eb' : '#e5e7eb',
-              backgroundColor: isSelected ? '#dbeafe' : '#ffffff',
+              borderColor: isSelected ? ZhanekoColors.text : ZhanekoColors.inputBorder,
+              backgroundColor: isSelected ? ZhanekoColors.segmentSelectedBg : 'transparent',
             }}
           >
             <VStack space="xs" className="items-center">
-              <Feather name={item.name} size={18} color="#111827" />
+              <Feather name={item.name} size={18} color={ZhanekoColors.icon} />
               <Text className="text-center text-[11px] text-typography-900">{item.name}</Text>
             </VStack>
           </Pressable>
@@ -754,8 +755,8 @@ export default function ExpensesSettingsScreen() {
               onRefresh={() => {
                 void onRefresh();
               }}
-              tintColor="#2563eb"
-              colors={['#2563eb']}
+              tintColor={ZhanekoColors.icon}
+              colors={[ZhanekoColors.icon]}
               progressViewOffset={12}
             />
           }
@@ -764,7 +765,7 @@ export default function ExpensesSettingsScreen() {
           <VStack space="lg">
             <Box className="flex-row items-center justify-between">
               <Pressable onPress={() => router.back()} className="h-10 w-10 items-center justify-center">
-                <Feather name="arrow-left" size={20} color="#111827" />
+                <Feather name="arrow-left" size={20} color={ZhanekoColors.icon} />
               </Pressable>
 
               <Heading size="lg" className="text-typography-900">
@@ -863,8 +864,8 @@ export default function ExpensesSettingsScreen() {
         snapPoints={formSheetSnapPoints}
         onDismiss={() => resetCategoryForm()}
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetScrollView
           keyboardShouldPersistTaps="handled"
@@ -884,7 +885,7 @@ export default function ExpensesSettingsScreen() {
                 onPress={() => categorySheetRef.current?.dismiss()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
               >
-                <Feather name="x" size={18} color="#111827" />
+                <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 
@@ -911,7 +912,7 @@ export default function ExpensesSettingsScreen() {
                       <Feather
                         name={selectedCategoryIcon as ComponentProps<typeof Feather>['name']}
                         size={18}
-                        color="#111827"
+                        color={ZhanekoColors.icon}
                       />
                     </Box>
                     <VStack space="xs">
@@ -919,7 +920,7 @@ export default function ExpensesSettingsScreen() {
                       <Text className="text-xs text-typography-500">{selectedCategoryIcon}</Text>
                     </VStack>
                   </Box>
-                  <Feather name="chevron-right" size={18} color="#6b7280" />
+                  <Feather name="chevron-right" size={18} color={ZhanekoColors.textMuted} />
                 </Box>
               </Pressable>
               {!!categoryErrors.icon?.message && (
@@ -944,7 +945,7 @@ export default function ExpensesSettingsScreen() {
                       <Text className="text-xs text-typography-500">{selectedCategoryColor}</Text>
                     </VStack>
                   </Box>
-                  <Feather name="chevron-right" size={18} color="#6b7280" />
+                  <Feather name="chevron-right" size={18} color={ZhanekoColors.textMuted} />
                 </Box>
               </Pressable>
               {!!categoryErrors.color?.message && (
@@ -1011,8 +1012,8 @@ export default function ExpensesSettingsScreen() {
         snapPoints={iconSheetSnapPoints}
         stackBehavior="push"
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetFlatList
           data={filteredCategoryIconOptions}
@@ -1039,8 +1040,8 @@ export default function ExpensesSettingsScreen() {
         snapPoints={colorSheetSnapPoints}
         stackBehavior="push"
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetScrollView
           keyboardShouldPersistTaps="handled"
@@ -1060,7 +1061,7 @@ export default function ExpensesSettingsScreen() {
                 onPress={() => categoryColorSheetRef.current?.dismiss()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
               >
-                <Feather name="x" size={18} color="#111827" />
+                <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 
@@ -1094,10 +1095,10 @@ export default function ExpensesSettingsScreen() {
                     className="mr-3 mb-3 h-11 w-11 items-center justify-center rounded-full border-2"
                     style={{
                       backgroundColor: color,
-                      borderColor: isSelected ? '#111827' : '#ffffff',
+                      borderColor: isSelected ? ZhanekoColors.text : ZhanekoColors.surface,
                     }}
                   >
-                    {isSelected ? <Feather name="check" size={16} color="#ffffff" /> : null}
+                    {isSelected ? <Feather name="check" size={16} color={ZhanekoColors.text} /> : null}
                   </Pressable>
                 );
               })}
@@ -1115,8 +1116,8 @@ export default function ExpensesSettingsScreen() {
         snapPoints={formSheetSnapPoints}
         onDismiss={() => resetObligationTypeForm()}
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetScrollView
           keyboardShouldPersistTaps="handled"
@@ -1136,7 +1137,7 @@ export default function ExpensesSettingsScreen() {
                 onPress={() => typeSheetRef.current?.dismiss()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
               >
-                <Feather name="x" size={18} color="#111827" />
+                <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 
@@ -1163,7 +1164,7 @@ export default function ExpensesSettingsScreen() {
                       <Feather
                         name={selectedObligationTypeIcon as ComponentProps<typeof Feather>['name']}
                         size={18}
-                        color="#111827"
+                        color={ZhanekoColors.icon}
                       />
                     </Box>
                     <VStack space="xs">
@@ -1171,7 +1172,7 @@ export default function ExpensesSettingsScreen() {
                       <Text className="text-xs text-typography-500">{selectedObligationTypeIcon}</Text>
                     </VStack>
                   </Box>
-                  <Feather name="chevron-right" size={18} color="#6b7280" />
+                  <Feather name="chevron-right" size={18} color={ZhanekoColors.textMuted} />
                 </Box>
               </Pressable>
               {!!obligationTypeErrors.icon?.message && (
@@ -1196,7 +1197,7 @@ export default function ExpensesSettingsScreen() {
                       <Text className="text-xs text-typography-500">{selectedObligationTypeColor}</Text>
                     </VStack>
                   </Box>
-                  <Feather name="chevron-right" size={18} color="#6b7280" />
+                  <Feather name="chevron-right" size={18} color={ZhanekoColors.textMuted} />
                 </Box>
               </Pressable>
               {!!obligationTypeErrors.color?.message && (
@@ -1263,8 +1264,8 @@ export default function ExpensesSettingsScreen() {
         snapPoints={iconSheetSnapPoints}
         stackBehavior="push"
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetFlatList
           data={filteredTypeIconOptions}
@@ -1291,8 +1292,8 @@ export default function ExpensesSettingsScreen() {
         snapPoints={colorSheetSnapPoints}
         stackBehavior="push"
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetScrollView
           keyboardShouldPersistTaps="handled"
@@ -1312,7 +1313,7 @@ export default function ExpensesSettingsScreen() {
                 onPress={() => typeColorSheetRef.current?.dismiss()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
               >
-                <Feather name="x" size={18} color="#111827" />
+                <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 
@@ -1346,10 +1347,10 @@ export default function ExpensesSettingsScreen() {
                     className="mr-3 mb-3 h-11 w-11 items-center justify-center rounded-full border-2"
                     style={{
                       backgroundColor: color,
-                      borderColor: isSelected ? '#111827' : '#ffffff',
+                      borderColor: isSelected ? ZhanekoColors.text : ZhanekoColors.surface,
                     }}
                   >
-                    {isSelected ? <Feather name="check" size={16} color="#ffffff" /> : null}
+                    {isSelected ? <Feather name="check" size={16} color={ZhanekoColors.text} /> : null}
                   </Pressable>
                 );
               })}

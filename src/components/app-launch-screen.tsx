@@ -1,6 +1,6 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   LAUNCH_SPLASH_BACKGROUND,
@@ -9,18 +9,24 @@ import {
 } from '@/src/features/app-launch/app-launch.constants';
 
 type AppLaunchScreenProps = {
+  canSkip?: boolean;
   onNativeSplashHandoff: () => void;
   onPlaybackFinished: () => void;
+  onSkip?: () => void;
 };
 
 function LaunchVideo({
   source,
+  canSkip,
   onNativeSplashHandoff,
   onPlaybackFinished,
+  onSkip,
 }: {
   source: number;
+  canSkip?: boolean;
   onNativeSplashHandoff: () => void;
   onPlaybackFinished: () => void;
+  onSkip?: () => void;
 }) {
   const player = useVideoPlayer(source, (nextPlayer) => {
     nextPlayer.loop = false;
@@ -39,14 +45,19 @@ function LaunchVideo({
   }, [onPlaybackFinished, player]);
 
   return (
-    <View style={styles.root} onLayout={onNativeSplashHandoff}>
+    <Pressable
+      style={styles.root}
+      onLayout={onNativeSplashHandoff}
+      disabled={!canSkip}
+      onPress={canSkip ? onSkip : undefined}
+    >
       <VideoView
         player={player}
         style={styles.video}
         contentFit="cover"
         nativeControls={false}
       />
-    </View>
+    </Pressable>
   );
 }
 
@@ -68,13 +79,20 @@ function LaunchStaticSplash({
   return <View style={styles.root} onLayout={onNativeSplashHandoff} />;
 }
 
-export function AppLaunchScreen({ onNativeSplashHandoff, onPlaybackFinished }: AppLaunchScreenProps) {
+export function AppLaunchScreen({
+  canSkip = false,
+  onNativeSplashHandoff,
+  onPlaybackFinished,
+  onSkip,
+}: AppLaunchScreenProps) {
   if (LAUNCH_VIDEO_SOURCE) {
     return (
       <LaunchVideo
         source={LAUNCH_VIDEO_SOURCE}
+        canSkip={canSkip}
         onNativeSplashHandoff={onNativeSplashHandoff}
         onPlaybackFinished={onPlaybackFinished}
+        onSkip={onSkip}
       />
     );
   }

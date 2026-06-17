@@ -34,6 +34,7 @@ import {
 import { HomeDashboard } from '@/src/features/home/home.types';
 import { formatCurrency } from '@/src/lib/formatters';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 const savingsGoalSchema = yup
   .object({
@@ -357,17 +358,18 @@ export function HomeSavingsSection({
             <Box className="flex-row gap-3">
               <Button
                 size="md"
-                action="primary"
-                className="flex-1"
+                action="secondary"
+                className="flex-1 border-0"
+                style={{ backgroundColor: ZhanekoColors.grayOverlay }}
                 onPress={() => openPiggyBankSheet('deposit')}
               >
                 <ButtonText>Положить</ButtonText>
               </Button>
               <Button
                 size="md"
-                variant="outline"
                 action="secondary"
-                className="flex-1"
+                className="flex-1 border-0"
+                style={{ backgroundColor: ZhanekoColors.grayOverlay }}
                 onPress={() => openPiggyBankSheet('withdrawal')}
               >
                 <ButtonText>Снять</ButtonText>
@@ -383,7 +385,13 @@ export function HomeSavingsSection({
             <Heading size="md" className="text-typography-900">
               Накопить на
             </Heading>
-            <Button size="sm" action="primary" onPress={openCreateSavingsGoalSheet}>
+            <Button
+              size="sm"
+              action="secondary"
+              className="border-0"
+              style={{ backgroundColor: ZhanekoColors.grayOverlay }}
+              onPress={openCreateSavingsGoalSheet}
+            >
               <ButtonText>Новая цель</ButtonText>
             </Button>
           </Box>
@@ -401,7 +409,7 @@ export function HomeSavingsSection({
                   <VStack space="md">
                     <Box className="flex-row items-start">
                       <Box className="mr-3 h-11 w-11 items-center justify-center rounded-2xl bg-primary-100">
-                        <Feather name="target" size={18} color="#2563eb" />
+                        <Feather name="target" size={18} color={ZhanekoColors.icon} />
                       </Box>
                       <VStack space="xs" className="flex-1">
                         <Text className="text-base font-medium text-typography-900">
@@ -431,7 +439,7 @@ export function HomeSavingsSection({
                         className="ml-2 h-10 w-10 items-center justify-center rounded-full bg-background-100"
                         accessibilityLabel="Редактировать цель"
                       >
-                        <Feather name="edit-2" size={18} color="#111827" />
+                        <Feather name="edit-2" size={18} color={ZhanekoColors.icon} />
                       </Pressable>
                     </Box>
 
@@ -479,8 +487,8 @@ export function HomeSavingsSection({
         snapPoints={piggyBankSheetSnapPoints}
         onDismiss={resetPiggyBankForm}
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetScrollView
           keyboardShouldPersistTaps="handled"
@@ -500,7 +508,7 @@ export function HomeSavingsSection({
                 onPress={() => piggyBankSheetRef.current?.dismiss()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
               >
-                <Feather name="x" size={18} color="#111827" />
+                <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 
@@ -555,8 +563,8 @@ export function HomeSavingsSection({
           resetSavingsGoalForm({ name: '', targetAmount: '' });
         }}
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetScrollView
           keyboardShouldPersistTaps="handled"
@@ -576,7 +584,7 @@ export function HomeSavingsSection({
                 onPress={() => savingsGoalSheetRef.current?.dismiss()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
               >
-                <Feather name="x" size={18} color="#111827" />
+                <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 
@@ -645,8 +653,8 @@ export function HomeSavingsSection({
         snapPoints={savingsGoalAmountSheetSnapPoints}
         onDismiss={resetSavingsGoalAmountForm}
         backdropComponent={renderBackdrop}
-        handleIndicatorStyle={{ backgroundColor: '#d1d5db' }}
-        backgroundStyle={{ backgroundColor: '#ffffff' }}
+        handleIndicatorStyle={{ backgroundColor: ZhanekoColors.textMuted }}
+        backgroundStyle={{ backgroundColor: ZhanekoColors.bottomSheetBg }}
       >
         <BottomSheetScrollView
           keyboardShouldPersistTaps="handled"
@@ -666,7 +674,7 @@ export function HomeSavingsSection({
                 onPress={() => savingsGoalAmountSheetRef.current?.dismiss()}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
               >
-                <Feather name="x" size={18} color="#111827" />
+                <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 

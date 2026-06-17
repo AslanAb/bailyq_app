@@ -39,10 +39,12 @@ export function useResendCooldown({
   const getResendLabel = useCallback(
     ({
       idleLabel,
+      cooldownLabel,
       loadingLabel,
       loading,
     }: {
       idleLabel: string;
+      cooldownLabel: string;
       loadingLabel: string;
       loading: boolean;
     }) => {
@@ -51,7 +53,7 @@ export function useResendCooldown({
       }
 
       if (cooldown > 0) {
-        return `${idleLabel} (${formatCooldown(cooldown)})`;
+        return `${cooldownLabel} ${formatCooldown(cooldown)}`;
       }
 
       return idleLabel;

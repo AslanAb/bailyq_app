@@ -45,7 +45,7 @@ export function ConfirmDialog({
       <SafeAreaView className="flex-1 bg-black/50" edges={['top', 'right', 'bottom', 'left']}>
         <Pressable className="flex-1 items-center justify-center px-6" onPress={onCancel}>
           <Pressable className="w-full max-w-md" onPress={(event) => event.stopPropagation()}>
-            <Box className="rounded-3xl bg-background-0 px-6 py-6">
+            <Box className="rounded-3xl border border-outline-200 bg-background-50 px-6 py-6">
               <VStack space="lg">
                 <VStack space="sm">
                   <Heading size="lg" className="text-typography-900">

@@ -146,8 +146,10 @@ export function AppLaunchProvider({ children }: PropsWithChildren) {
       {isOverlayMounted ? (
         <Animated.View pointerEvents="auto" style={[styles.overlay, overlayAnimatedStyle]}>
           <AppLaunchScreen
+            canSkip={!isLoading}
             onNativeSplashHandoff={handleNativeSplashHandoff}
             onPlaybackFinished={handlePlaybackFinished}
+            onSkip={dismissLaunch}
           />
         </Animated.View>
       ) : null}

@@ -46,11 +46,70 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#000000"
+          "backgroundColor": "#000000",
+          "image": "./assets/images/splash-icon.png"
         }
       ],
       "expo-image",
-      "@react-native-community/datetimepicker",
+      [
+        "@react-native-community/datetimepicker",
+        {
+          "android": {
+            "datePicker": {
+              "colorAccent": {
+                "light": "#141414",
+                "dark": "#141414"
+              },
+              "colorControlActivated": {
+                "light": "#FFFFFF",
+                "dark": "#FFFFFF"
+              },
+              "colorControlHighlight": {
+                "light": "#FFFFFF1A",
+                "dark": "#FFFFFF1A"
+              },
+              "textColor": {
+                "light": "#FFFFFF",
+                "dark": "#FFFFFF"
+              },
+              "textColorPrimary": {
+                "light": "#FFFFFF",
+                "dark": "#FFFFFF"
+              },
+              "textColorSecondary": {
+                "light": "#FFFFFF99",
+                "dark": "#FFFFFF99"
+              },
+              "windowBackground": {
+                "light": "#141414",
+                "dark": "#141414"
+              }
+            },
+            "timePicker": {
+              "background": {
+                "light": "#141414",
+                "dark": "#141414"
+              },
+              "headerBackground": {
+                "light": "#141414",
+                "dark": "#141414"
+              },
+              "numbersBackgroundColor": {
+                "light": "#141414",
+                "dark": "#141414"
+              },
+              "numbersTextColor": {
+                "light": "#FFFFFF",
+                "dark": "#FFFFFF"
+              },
+              "numbersSelectorColor": {
+                "light": "#FFFFFF1A",
+                "dark": "#FFFFFF1A"
+              }
+            }
+          }
+        }
+      ],
       "expo-video"
     ],
     "experiments": {

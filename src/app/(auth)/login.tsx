@@ -17,7 +17,7 @@ import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { getUserFacingErrorMessage, isInvalidLoginCredentialsError } from '@/src/lib/user-facing-errors';
 
-const zhanekoUpset = require('@/assets/images/zhaneko-upset.png');
+const zhanekoUpset = require('@/assets/images/zhaneko/upset.png');
 
 const loginSchema = yup
   .object({

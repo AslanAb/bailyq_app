@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
 import { Box } from '@/components/ui/box';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 type WebDateInputProps = {
   maximumDate?: Date;
@@ -22,7 +23,7 @@ export function WebDateInput({ value, onChange, maximumDate = new Date() }: WebD
   }
 
   return (
-    <Box className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-3">
+    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-3">
       <input
         type="date"
         value={toIsoDate(value)}
@@ -39,7 +40,8 @@ export function WebDateInput({ value, onChange, maximumDate = new Date() }: WebD
           border: 'none',
           background: 'transparent',
           fontSize: 16,
-          color: '#111827',
+          color: ZhanekoColors.text,
+          colorScheme: 'dark',
         }}
       />
     </Box>

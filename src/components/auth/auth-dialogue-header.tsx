@@ -1,13 +1,15 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
+import { DIALOGUE_TEXT_CLASS } from '@/src/components/auth/dialogue-text-styles';
 import { TypewriterText } from '@/src/components/auth/typewriter-text';
 import { useTypewriterText } from '@/src/hooks/use-typewriter-text';
 import { ZhanekoColors } from '@/src/theme/colors';
 
-const zhanekoAsking = require('@/assets/images/zhaneko-asking.png');
+const zhanekoAsking = require('@/assets/images/zhaneko/interested.png');
 
 type AuthDialogueHeaderProps = {
   question: string;
@@ -15,6 +17,9 @@ type AuthDialogueHeaderProps = {
   userReply?: string;
   userReplySuffix?: string;
   characterImage?: number;
+  animated?: boolean;
+  fitContent?: boolean;
+  topAction?: ReactNode;
 };
 
 function SpeechBubble({
@@ -24,6 +29,7 @@ function SpeechBubble({
   showCursor = false,
   visibleCount,
   layoutText,
+  animated = true,
 }: {
   children: string;
   tail?: 'left' | 'right';
@@ -31,6 +37,7 @@ function SpeechBubble({
   showCursor?: boolean;
   visibleCount: number;
   layoutText?: string;
+  animated?: boolean;
 }) {
   const tailElement =
     tail === 'left' ? <View style={styles.bubbleTailLeft} /> : <View style={styles.bubbleTailRight} />;
@@ -39,12 +46,18 @@ function SpeechBubble({
     <View style={[styles.bubbleRow, align === 'end' ? styles.bubbleRowEnd : styles.bubbleRowStart]}>
       {tail === 'left' ? tailElement : null}
       <View style={styles.bubble}>
-        <TypewriterText
-          text={children}
-          visibleCount={visibleCount}
-          showCursor={showCursor}
-          layoutText={layoutText}
-        />
+        {animated ? (
+          <TypewriterText
+            text={children}
+            visibleCount={visibleCount}
+            showCursor={showCursor}
+            layoutText={layoutText}
+          />
+        ) : (
+          <Text allowFontScaling={false} className={DIALOGUE_TEXT_CLASS}>
+            {children}
+          </Text>
+        )}
       </View>
       {tail === 'right' ? tailElement : null}
     </View>
@@ -57,9 +70,12 @@ export function AuthDialogueHeader({
   userReply,
   userReplySuffix = '',
   characterImage = zhanekoAsking,
+  animated = true,
+  fitContent = false,
+  topAction,
 }: AuthDialogueHeaderProps) {
   const { isComplete: isQuestionComplete, visibleCount: questionVisibleCount } =
-    useTypewriterText(question);
+    useTypewriterText(question, { enabled: animated });
 
   const shouldAnimateFollowUp = Boolean(followUpQuestion && isQuestionComplete);
 
@@ -97,26 +113,39 @@ export function AuthDialogueHeader({
     ? replyAnimatedVisibleCount
     : replyText.length;
 
+  const questionVisibleCountForRender = animated ? questionVisibleCount : question.length;
+  const isQuestionCompleteForRender = animated ? isQuestionComplete : true;
+
   return (
     <View
       style={[
         styles.container,
-        !userReply && !followUpQuestion && styles.containerCompact,
-        followUpQuestion && !userReply && styles.containerWithFollowUp,
+        fitContent && styles.containerFitContent,
+        !userReply && !followUpQuestion && !fitContent && styles.containerCompact,
+        followUpQuestion && !userReply && !fitContent && styles.containerWithFollowUp,
       ]}
     >
+      {topAction ? <View style={styles.topAction}>{topAction}</View> : null}
+
       <LinearGradient
         colors={['transparent', ZhanekoColors.background]}
         style={styles.bottomFade}
       />
 
       <View style={styles.content}>
-        <View style={[styles.dialogueColumn, !userReply && styles.dialogueColumnCompact]}>
+        <View
+          style={[
+            styles.dialogueColumn,
+            !userReply && styles.dialogueColumnCompact,
+            fitContent && styles.dialogueColumnFitContent,
+          ]}
+        >
           <SpeechBubble
             tail="right"
             align="end"
-            showCursor={!isQuestionComplete}
-            visibleCount={questionVisibleCount}
+            animated={animated}
+            showCursor={animated && !isQuestionComplete}
+            visibleCount={questionVisibleCountForRender}
           >
             {question}
           </SpeechBubble>
@@ -133,11 +162,11 @@ export function AuthDialogueHeader({
             </View>
           ) : null}
           {userReply ? (
-            <View style={!isQuestionComplete ? styles.hiddenReply : undefined}>
+            <View style={!isQuestionCompleteForRender ? styles.hiddenReply : undefined}>
               <SpeechBubble
                 tail="left"
                 showCursor={useReplyTypewriter && !isReplyComplete}
-                visibleCount={isQuestionComplete ? replyDisplayVisibleCount : 0}
+                visibleCount={isQuestionCompleteForRender ? replyDisplayVisibleCount : 0}
                 layoutText={replyLayoutText}
               >
                 {replyText}
@@ -164,6 +193,16 @@ const styles = StyleSheet.create({
   containerWithFollowUp: {
     height: 268,
   },
+  containerFitContent: {
+    height: undefined,
+    minHeight: 200,
+  },
+  topAction: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    zIndex: 2,
+  },
   bottomFade: {
     position: 'absolute',
     left: 0,
@@ -188,6 +227,10 @@ const styles = StyleSheet.create({
   },
   dialogueColumnCompact: {
     paddingBottom: 64,
+  },
+  dialogueColumnFitContent: {
+    paddingTop: 8,
+    paddingBottom: 56,
   },
   hiddenReply: {
     opacity: 0,

@@ -28,6 +28,7 @@ import { ConfirmDialog } from '@/src/components/confirm-dialog';
 import { KeyboardAvoidingContainer, KeyboardStickyFooter } from '@/src/components/keyboard-aware-screen';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 type ChatListItem = AiMessage & {
   isPending?: boolean;
@@ -64,10 +65,10 @@ function MessageBubble({ message }: { message: ChatListItem }) {
     <Box className={isUser ? 'items-end' : 'items-start'}>
       <Box
         className={`max-w-[88%] rounded-2xl px-4 py-3 ${
-          isUser ? 'bg-primary-600' : 'border border-outline-200 bg-background-50'
+          isUser ? 'border border-outline-200 bg-background-100' : 'border border-outline-200 bg-background-50'
         } ${message.isPending ? 'opacity-70' : ''}`}
       >
-        <Text className={`text-sm leading-5 ${isUser ? 'text-white' : 'text-typography-900'}`}>
+        <Text className="text-sm leading-5 text-typography-900">
           {message.content}
           {message.isStreaming ? ' ▍' : ''}
         </Text>
@@ -455,7 +456,7 @@ export default function AiScreen() {
                   onPress={handleStartNewChat}
                   className="rounded-full"
                 >
-                  <Feather name="plus" size={16} color="#2563eb" />
+                  <Feather name="plus" size={16} color={ZhanekoColors.icon} />
                   <ButtonText className="ml-1 text-primary-600">Новый</ButtonText>
                 </Button>
               </Box>
@@ -516,7 +517,7 @@ export default function AiScreen() {
                         <Feather
                           name="x"
                           size={14}
-                          color={isActive ? '#1d4ed8' : '#6b7280'}
+                          color={isActive ? ZhanekoColors.text : ZhanekoColors.textMuted}
                         />
                       </Pressable>
                     </Box>
@@ -541,7 +542,7 @@ export default function AiScreen() {
               >
                 {showMessagesLoader ? (
                   <Box className="flex-1 items-center justify-center py-12">
-                    <ActivityIndicator size="small" color="#2563eb" />
+                    <ActivityIndicator size="small" color={ZhanekoColors.icon} />
                   </Box>
                 ) : displayedMessages.length === 0 && showEmptyState ? (
                   <EmptyChatState />
@@ -559,7 +560,7 @@ export default function AiScreen() {
                     {displayedMessages.length > 0 ? <MessageSeparator /> : null}
                     <Box className="items-start">
                       <Box className="flex-row items-center gap-2 rounded-2xl border border-outline-200 bg-background-50 px-4 py-3">
-                        <ActivityIndicator size="small" color="#2563eb" />
+                        <ActivityIndicator size="small" color={ZhanekoColors.icon} />
                         <Text className="text-sm text-typography-500">Думаю...</Text>
                       </Box>
                     </Box>
@@ -584,14 +585,14 @@ export default function AiScreen() {
                     onRefresh={() => {
                       void onRefresh();
                     }}
-                    tintColor="#2563eb"
-                    colors={['#2563eb']}
+                    tintColor={ZhanekoColors.icon}
+                    colors={[ZhanekoColors.icon]}
                   />
                 }
                 ListEmptyComponent={
                   showMessagesLoader ? (
                     <Box className="flex-1 items-center justify-center py-12">
-                      <ActivityIndicator size="small" color="#2563eb" />
+                      <ActivityIndicator size="small" color={ZhanekoColors.icon} />
                     </Box>
                   ) : showEmptyState ? (
                     <EmptyChatState />
@@ -601,7 +602,7 @@ export default function AiScreen() {
                   showInitialThinking ? (
                     <Box className="items-start">
                       <Box className="flex-row items-center gap-2 rounded-2xl border border-outline-200 bg-background-50 px-4 py-3">
-                        <ActivityIndicator size="small" color="#2563eb" />
+                        <ActivityIndicator size="small" color={ZhanekoColors.icon} />
                         <Text className="text-sm text-typography-500">Думаю...</Text>
                       </Box>
                     </Box>
@@ -625,16 +626,16 @@ export default function AiScreen() {
                   disabled={!draft.trim() || isSending}
                   onPress={() => handleSendMessage(draft)}
                   className={`h-12 w-12 items-center justify-center rounded-full ${
-                    !draft.trim() || isSending ? 'bg-background-200' : 'bg-primary-600'
+                    !draft.trim() || isSending ? 'bg-background-200' : 'bg-background-100'
                   }`}
                 >
                   {isSending ? (
-                    <ActivityIndicator size="small" color="#ffffff" />
+                    <ActivityIndicator size="small" color={ZhanekoColors.text} />
                   ) : (
                     <FontAwesome6
                       name="paper-plane"
                       size={16}
-                      color={!draft.trim() ? '#9ca3af' : '#ffffff'}
+                      color={!draft.trim() ? ZhanekoColors.textMuted : ZhanekoColors.text}
                     />
                   )}
                 </Pressable>

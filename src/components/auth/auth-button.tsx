@@ -15,17 +15,21 @@ export function AuthButton({
   loading = false,
   variant = 'primary',
   disabled,
+  onPress,
   ...props
 }: AuthButtonProps) {
   const isPrimary = variant === 'primary';
+  const isDisabled = Boolean(disabled || loading);
 
   return (
     <PressableScale
       accessibilityRole="button"
-      disabled={disabled || loading}
+      accessibilityState={{ disabled: isDisabled }}
+      disabled={isDisabled}
       className={`h-[52px] w-full items-center justify-center rounded-full ${
-        isPrimary ? 'bg-white' : 'bg-background-50'
-      } ${disabled || loading ? 'opacity-40' : 'opacity-100'}`}
+        isPrimary ? 'bg-white' : 'bg-background-100'
+      } ${isDisabled ? 'opacity-40' : 'opacity-100'}`}
+      onPress={onPress}
       {...props}
     >
       {loading ? (

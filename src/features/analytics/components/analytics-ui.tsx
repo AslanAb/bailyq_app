@@ -6,14 +6,15 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { ReportingPeriodListItem } from '@/src/features/analytics/analytics.types';
 import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 export function PeriodSelector({
   onSelect,
   periods,
   selectedPeriodId,
-  selectedBackgroundColor = '#dbeafe',
-  selectedBorderColor = '#2563eb',
-  selectedTextColor = '#1d4ed8',
+  selectedBackgroundColor = ZhanekoColors.segmentSelectedBg,
+  selectedBorderColor = ZhanekoColors.text,
+  selectedTextColor = ZhanekoColors.text,
 }: {
   onSelect: (periodId: string) => void;
   periods: ReportingPeriodListItem[];
@@ -38,13 +39,13 @@ export function PeriodSelector({
             onPress={() => onSelect(period.id)}
             className="rounded-2xl border px-4 py-3"
             style={{
-              borderColor: isSelected ? selectedBorderColor : '#e5e7eb',
-              backgroundColor: isSelected ? selectedBackgroundColor : '#ffffff',
+              borderColor: isSelected ? selectedBorderColor : ZhanekoColors.inputBorder,
+              backgroundColor: isSelected ? selectedBackgroundColor : 'transparent',
             }}
           >
             <Text
               className="text-sm font-medium"
-              style={{ color: isSelected ? selectedTextColor : '#111827' }}
+              style={{ color: isSelected ? selectedTextColor : ZhanekoColors.text }}
             >
               {isActive ? 'Текущий ОП' : period.title}
             </Text>

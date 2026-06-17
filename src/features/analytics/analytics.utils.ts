@@ -13,11 +13,12 @@ import {
 } from '@/src/features/analytics/analytics.types';
 import { TransactionItem } from '@/src/features/transactions/transactions.types';
 import { normalizeSalaryDayOfMonth } from '@/src/features/profile/profile.constants';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 const CHART_PALETTE = [
   '#2563eb',
-  '#16a34a',
-  '#dc2626',
+  ZhanekoColors.income,
+  ZhanekoColors.expense,
   '#9333ea',
   '#ea580c',
   '#0891b2',

@@ -35,6 +35,7 @@ import { changeUserPassword } from '@/src/lib/auth-user-update';
 import { getUserFacingErrorMessage } from '@/src/lib/user-facing-errors';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 const nicknameSchema = yup
   .object({
@@ -312,8 +313,8 @@ export default function ProfileScreen() {
               onRefresh={() => {
                 void onRefresh();
               }}
-              tintColor="#2563eb"
-              colors={['#2563eb']}
+              tintColor={ZhanekoColors.icon}
+              colors={[ZhanekoColors.icon]}
               progressViewOffset={12}
             />
           }
@@ -322,7 +323,7 @@ export default function ProfileScreen() {
           <VStack space="lg">
             <Box className="flex-row items-center justify-between">
               <Pressable onPress={() => router.back()} className="h-10 w-10 items-center justify-center">
-                <Ionicons name="arrow-back" size={22} color="#111827" />
+                <Ionicons name="arrow-back" size={22} color={ZhanekoColors.icon} />
               </Pressable>
 
               <Heading size="lg" className="text-typography-900">

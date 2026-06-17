@@ -3,7 +3,7 @@ import { BaseToast, type ToastConfig } from 'react-native-toast-message';
 import { ZhanekoColors } from '@/src/theme/colors';
 
 const toastBaseStyle = {
-  backgroundColor: '#1A1A1A',
+  backgroundColor: ZhanekoColors.surface,
   borderRadius: 16,
   borderWidth: 1,
   borderColor: ZhanekoColors.inputBorder,
@@ -37,7 +37,7 @@ export const appToastConfig: ToastConfig = {
       {...props}
       style={{
         ...toastBaseStyle,
-        borderLeftColor: '#22C55E',
+        borderLeftColor: ZhanekoColors.income,
       }}
       contentContainerStyle={toastContentStyle}
       text1Style={toastText1Style}

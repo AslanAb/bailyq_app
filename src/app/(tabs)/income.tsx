@@ -22,6 +22,7 @@ import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { formatCurrency } from '@/src/lib/formatters';
 import { setIncomeInvalidateScope } from '@/src/lib/mutation-invalidate-scope';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 const INCOME_PAGE_SIZE = 5;
 
@@ -147,8 +148,8 @@ export default function IncomeScreen() {
             onRefresh={() => {
               void onRefresh();
             }}
-            tintColor="#2563eb"
-            colors={['#2563eb']}
+            tintColor={ZhanekoColors.icon}
+            colors={[ZhanekoColors.icon]}
             progressViewOffset={12}
           />
         }
@@ -164,7 +165,7 @@ export default function IncomeScreen() {
                 onPress={() => router.push('/income-settings')}
                 className="h-10 w-10 items-center justify-center rounded-full bg-background-100"
               >
-                <Feather name="settings" size={18} color="#111827" />
+                <Feather name="settings" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
             {isIncomesSectionLoading ? (
@@ -249,7 +250,7 @@ export default function IncomeScreen() {
                         className="ml-2 h-10 w-10 items-center justify-center rounded-full bg-background-100"
                         accessibilityLabel="Редактировать доход"
                       >
-                        <Feather name="edit-2" size={18} color="#111827" />
+                        <Feather name="edit-2" size={18} color={ZhanekoColors.icon} />
                       </Pressable>
                     </Box>
                   </Box>

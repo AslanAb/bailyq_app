@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Platform, TextInput, type TextInputProps } from 'react-native';
 
 import { Box } from '@/components/ui/box';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 const MIN_HEIGHT = 44;
 const MAX_HEIGHT = 140;
@@ -46,14 +47,14 @@ export function ChatMessageInput({
         scrollEnabled={fieldHeight >= MAX_HEIGHT - 16}
         textAlignVertical="top"
         blurOnSubmit={false}
-        placeholderTextColor="#737373"
+        placeholderTextColor={ZhanekoColors.textMutedLight}
         style={{
           minHeight: MIN_HEIGHT - 16,
           maxHeight: MAX_HEIGHT - 16,
           height: fieldHeight,
           fontSize: 16,
           lineHeight: Platform.OS === 'ios' ? 22 : 24,
-          color: '#171717',
+          color: ZhanekoColors.text,
           paddingTop: Platform.OS === 'ios' ? 4 : 0,
           paddingBottom: 0,
           paddingHorizontal: 0,

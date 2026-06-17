@@ -27,7 +27,7 @@ type PressableScaleProps = PressableProps & {
 };
 
 export const PressableScale = forwardRef<View, PressableScaleProps>(function PressableScale(
-  { children, disabled, scaleTo = 0.97, style, onPressIn, onPressOut, ...props },
+  { children, disabled, scaleTo = 0.97, style, onPress, onPressIn, onPressOut, ...props },
   ref
 ) {
   const scale = useSharedValue(1);
@@ -41,6 +41,13 @@ export const PressableScale = forwardRef<View, PressableScaleProps>(function Pre
       ref={ref}
       disabled={disabled}
       style={[style, animatedStyle]}
+      onPress={(event) => {
+        if (disabled) {
+          return;
+        }
+
+        onPress?.(event);
+      }}
       onPressIn={(event) => {
         if (!disabled) {
           scale.value = withSpring(scaleTo, PRESS_SPRING);
@@ -49,7 +56,10 @@ export const PressableScale = forwardRef<View, PressableScaleProps>(function Pre
         onPressIn?.(event);
       }}
       onPressOut={(event) => {
-        scale.value = withSpring(1, PRESS_SPRING);
+        if (!disabled) {
+          scale.value = withSpring(1, PRESS_SPRING);
+        }
+
         onPressOut?.(event);
       }}
       {...props}

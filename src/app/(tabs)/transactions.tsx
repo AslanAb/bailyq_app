@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useFocusEffect } from 'expo-router';
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { AppDateTimePicker } from '@/src/components/app-date-time-picker';
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { Alert, Platform, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -47,6 +48,7 @@ import {
   setIncomeInvalidateScope,
 } from '@/src/lib/mutation-invalidate-scope';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 type ExpenseKind = 'category' | 'obligation';
 
@@ -87,8 +89,8 @@ function CategoryOption({
       onPress={onPress}
       className="rounded-2xl border px-4 py-4"
       style={{
-        borderColor: isSelected ? '#2563eb' : '#e5e7eb',
-        backgroundColor: isSelected ? '#dbeafe' : '#ffffff',
+        borderColor: isSelected ? ZhanekoColors.text : ZhanekoColors.inputBorder,
+        backgroundColor: isSelected ? ZhanekoColors.segmentSelectedBg : 'transparent',
       }}
     >
       <Box className="flex-row items-center">
@@ -99,7 +101,7 @@ function CategoryOption({
           <Feather name={iconName} size={18} color={color} />
         </Box>
         <Text className="flex-1 text-base text-typography-900">{title}</Text>
-        {isSelected ? <Feather name="check" size={18} color="#2563eb" /> : null}
+        {isSelected ? <Feather name="check" size={18} color={ZhanekoColors.icon} /> : null}
       </Box>
     </Pressable>
   );
@@ -124,8 +126,8 @@ function ObligationOption({
       onPress={onPress}
       className="rounded-2xl border px-4 py-4"
       style={{
-        borderColor: isSelected ? '#2563eb' : '#e5e7eb',
-        backgroundColor: isSelected ? '#dbeafe' : '#ffffff',
+        borderColor: isSelected ? ZhanekoColors.text : ZhanekoColors.inputBorder,
+        backgroundColor: isSelected ? ZhanekoColors.segmentSelectedBg : 'transparent',
       }}
     >
       <Box className="flex-row items-center">
@@ -141,7 +143,7 @@ function ObligationOption({
             {obligationType?.name || 'Обязательный платёж'}
           </Text>
         </VStack>
-        {isSelected ? <Feather name="check" size={18} color="#2563eb" /> : null}
+        {isSelected ? <Feather name="check" size={18} color={ZhanekoColors.icon} /> : null}
       </Box>
     </Pressable>
   );
@@ -412,8 +414,8 @@ export default function TransactionsScreen() {
               onRefresh={() => {
                 void onRefresh();
               }}
-              tintColor="#2563eb"
-              colors={['#2563eb']}
+              tintColor={ZhanekoColors.icon}
+              colors={[ZhanekoColors.icon]}
               progressViewOffset={12}
             />
           }
@@ -443,12 +445,20 @@ export default function TransactionsScreen() {
                     onPress={() => resetForm('income')}
                     className="flex-1 rounded-xl px-3 py-3"
                     style={{
-                      backgroundColor: transactionType === 'income' ? '#ffffff' : 'transparent',
+                      backgroundColor:
+                        transactionType === 'income'
+                          ? ZhanekoColors.segmentSelectedBg
+                          : 'transparent',
                     }}
                   >
                     <Text
                       className="text-center text-sm font-medium"
-                      style={{ color: transactionType === 'income' ? '#2563eb' : '#6b7280' }}
+                      style={{
+                        color:
+                          transactionType === 'income'
+                            ? ZhanekoColors.text
+                            : ZhanekoColors.textMuted,
+                      }}
                     >
                       Доход
                     </Text>
@@ -457,12 +467,20 @@ export default function TransactionsScreen() {
                     onPress={() => resetForm('expense')}
                     className="flex-1 rounded-xl px-3 py-3"
                     style={{
-                      backgroundColor: transactionType === 'expense' ? '#ffffff' : 'transparent',
+                      backgroundColor:
+                        transactionType === 'expense'
+                          ? ZhanekoColors.segmentSelectedBg
+                          : 'transparent',
                     }}
                   >
                     <Text
                       className="text-center text-sm font-medium"
-                      style={{ color: transactionType === 'expense' ? '#2563eb' : '#6b7280' }}
+                      style={{
+                        color:
+                          transactionType === 'expense'
+                            ? ZhanekoColors.text
+                            : ZhanekoColors.textMuted,
+                      }}
                     >
                       Расход
                     </Text>
@@ -479,12 +497,20 @@ export default function TransactionsScreen() {
                       }}
                       className="flex-1 rounded-xl px-3 py-3"
                       style={{
-                        backgroundColor: expenseKind === 'category' ? '#ffffff' : 'transparent',
+                        backgroundColor:
+                          expenseKind === 'category'
+                            ? ZhanekoColors.segmentSelectedBg
+                            : 'transparent',
                       }}
                     >
                       <Text
                         className="text-center text-sm font-medium"
-                        style={{ color: expenseKind === 'category' ? '#2563eb' : '#6b7280' }}
+                        style={{
+                          color:
+                            expenseKind === 'category'
+                              ? ZhanekoColors.text
+                              : ZhanekoColors.textMuted,
+                        }}
                       >
                         Категория
                       </Text>
@@ -497,12 +523,20 @@ export default function TransactionsScreen() {
                       }}
                       className="flex-1 rounded-xl px-3 py-3"
                       style={{
-                        backgroundColor: expenseKind === 'obligation' ? '#ffffff' : 'transparent',
+                        backgroundColor:
+                          expenseKind === 'obligation'
+                            ? ZhanekoColors.segmentSelectedBg
+                            : 'transparent',
                       }}
                     >
                       <Text
                         className="text-center text-sm font-medium"
-                        style={{ color: expenseKind === 'obligation' ? '#2563eb' : '#6b7280' }}
+                        style={{
+                          color:
+                            expenseKind === 'obligation'
+                              ? ZhanekoColors.text
+                              : ZhanekoColors.textMuted,
+                        }}
                       >
                         Обязательный
                       </Text>
@@ -536,8 +570,8 @@ export default function TransactionsScreen() {
                 <VStack space="xs">
                   <Text className="text-sm text-typography-500">Дата</Text>
                   {Platform.OS === 'ios' ? (
-                    <Box className="rounded-2xl border border-outline-200 bg-background-0 px-2 py-2">
-                      <DateTimePicker
+                    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-2 py-2">
+                      <AppDateTimePicker
                         value={selectedDate}
                         mode="date"
                         display="spinner"
@@ -562,12 +596,12 @@ export default function TransactionsScreen() {
                           <Text className="text-base text-typography-900">
                             {formatReportingPeriodStartLabel(toIsoDate(selectedDate))}
                           </Text>
-                          <Feather name="calendar" size={18} color="#2563eb" />
+                          <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
                         </Box>
                       </Pressable>
 
                       {isAndroidDatePickerVisible ? (
-                        <DateTimePicker
+                        <AppDateTimePicker
                           value={selectedDate}
                           mode="date"
                           display="default"

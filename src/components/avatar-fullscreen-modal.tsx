@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Box } from '@/components/ui/box';
 import { Text } from '@/components/ui/text';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 type AvatarFullscreenModalProps = {
   avatarLetter: string;
@@ -32,8 +33,8 @@ export function AvatarFullscreenModal({
                   style={{ width: 280, height: 280, borderRadius: 140 }}
                 />
               ) : (
-                <Box className="h-72 w-72 items-center justify-center rounded-full bg-primary-500">
-                  <Text className="text-7xl font-bold text-typography-0">{avatarLetter}</Text>
+                <Box className="h-72 w-72 items-center justify-center rounded-full border border-outline-200 bg-background-50">
+                  <Text className="text-7xl font-bold text-typography-900">{avatarLetter}</Text>
                 </Box>
               )}
             </Pressable>
@@ -45,7 +46,7 @@ export function AvatarFullscreenModal({
           accessibilityLabel="Закрыть"
           className="absolute right-6 top-4 h-10 w-10 items-center justify-center rounded-full bg-white/20"
         >
-          <Feather name="x" size={22} color="#ffffff" />
+          <Feather name="x" size={22} color={ZhanekoColors.icon} />
         </Pressable>
       </SafeAreaView>
     </Modal>

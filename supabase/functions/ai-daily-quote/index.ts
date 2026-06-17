@@ -227,7 +227,7 @@ Deno.serve(async (req) => {
       { role: 'system', content: DAILY_QUOTE_SYSTEM_PROMPT },
       {
         role: 'user',
-        content: `Financial context JSON:\n${JSON.stringify(quoteContext)}\n\nНапиши новую уникальную фразу дня. ${
+        content: `Financial context JSON:\n${JSON.stringify(quoteContext)}\n\nНапиши новую уникальную фразу от лица Жанеко (от первого лица). Все суммы только в тенге (₸). ${
           refresh ? 'Пользователь просит другую формулировку, не повторяй предыдущие шаблоны.' : ''
         }`,
       },

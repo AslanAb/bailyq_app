@@ -5,14 +5,16 @@ import { View } from 'react-native';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 
-import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { AuthButton } from '@/src/components/auth/auth-button';
+import { AuthDialogueHeader } from '@/src/components/auth/auth-dialogue-header';
 import { AuthField } from '@/src/components/auth/auth-field';
 import { AuthScreen } from '@/src/components/auth/auth-screen';
 import { emailSchema } from '@/src/lib/form-validation';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
+
+const zhanekoUpset = require('@/assets/images/zhaneko/upset.png');
 
 const forgotPasswordSchema = yup
   .object({
@@ -24,7 +26,6 @@ type ForgotPasswordFormValues = yup.InferType<typeof forgotPasswordSchema>;
 
 export default function ForgotPasswordScreen() {
   const [loading, setLoading] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
   const { control, handleSubmit } = useForm<ForgotPasswordFormValues>({
     defaultValues: {
       email: '',
@@ -35,7 +36,6 @@ export default function ForgotPasswordScreen() {
   const handleResetPassword = handleSubmit(async ({ email }) => {
     try {
       setLoading(true);
-      setSuccessMessage('');
 
       const trimmedEmail = email.trim();
       const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail);
@@ -49,7 +49,6 @@ export default function ForgotPasswordScreen() {
       }
 
       const message = 'Мы отправили код для сброса пароля на вашу почту.';
-      setSuccessMessage(message);
       showSuccessToast({
         text1: 'Письмо отправлено',
         text2: message,
@@ -86,12 +85,13 @@ export default function ForgotPasswordScreen() {
         />
       }
     >
-      <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 16 }}>
-        <VStack space="xl">
-        <Text className="text-sm text-typography-600">
-          Введите email, и мы отправим код для создания нового пароля.
-        </Text>
+      <View style={{ paddingBottom: 16 }}>
+        <AuthDialogueHeader
+          question="Ладно, давай восстановим. Введи email, и я отправлю код для нового пароля."
+          characterImage={zhanekoUpset}
+        />
 
+        <VStack space="xl">
         <AuthField
           control={control}
           name="email"
@@ -105,7 +105,6 @@ export default function ForgotPasswordScreen() {
           }}
         />
 
-        {!!successMessage && <Text className="text-sm text-success-500">{successMessage}</Text>}
         </VStack>
       </View>
     </AuthScreen>

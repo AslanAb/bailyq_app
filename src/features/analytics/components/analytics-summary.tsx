@@ -3,6 +3,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { PeriodAnalytics } from '@/src/features/analytics/analytics.types';
 import { formatCurrency } from '@/src/lib/formatters';
+import { ZhanekoColors } from '@/src/theme/colors';
 
 function MetricCard({
   accent,
@@ -16,7 +17,11 @@ function MetricCard({
   value: string;
 }) {
   const valueColor =
-    accent === 'success' ? '#16a34a' : accent === 'error' ? '#dc2626' : '#111827';
+    accent === 'success'
+      ? ZhanekoColors.income
+      : accent === 'error'
+        ? ZhanekoColors.expense
+        : ZhanekoColors.text;
 
   return (
     <Box className="flex-1 rounded-2xl border border-outline-200 bg-background-0 px-4 py-4">
