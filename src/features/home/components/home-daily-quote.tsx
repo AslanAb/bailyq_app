@@ -8,15 +8,10 @@ import { AuthDialogueHeader } from '@/src/components/auth/auth-dialogue-header';
 import { useRefreshDailyQuoteMutation } from '@/src/features/daily-quote/daily-quote.mutations';
 import { useDailyQuoteQuery } from '@/src/features/daily-quote/daily-quote.queries';
 import { showErrorToast } from '@/src/lib/toast';
+import { normalizeQuoteCurrencyToTenge } from '@/src/lib/quote-currency';
 import { ZhanekoColors } from '@/src/theme/colors';
 
 const zhanekoHappy = require('@/assets/images/zhaneko/happy.png');
-
-function normalizeQuoteCurrency(text: string) {
-  return text
-    .replace(/(\d[\d\s]*)\s*рубл(?:ей|я|ь)?\.?/giu, '$1 ₸')
-    .replace(/₽/gu, '₸');
-}
 
 function DailyQuoteSkeleton() {
   return (
@@ -103,7 +98,7 @@ export function HomeDailyQuoteSection() {
 
   return (
     <AuthDialogueHeader
-      question={normalizeQuoteCurrency(data.quote_text)}
+      question={normalizeQuoteCurrencyToTenge(data.quote_text)}
       characterImage={zhanekoHappy}
       animated={false}
       fitContent

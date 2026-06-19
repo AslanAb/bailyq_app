@@ -24,6 +24,7 @@ import {
 } from '@/src/features/profile/profile.mutations';
 import { useProfileSettingsQuery } from '@/src/features/profile/profile.queries';
 import { DEFAULT_SALARY_DAY_OF_MONTH } from '@/src/features/profile/profile.constants';
+import { ThemeSettingsSection } from '@/src/features/profile/components/theme-settings-section';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { getAvatarPublicUrl } from '@/src/lib/avatar-url';
 import {
@@ -491,6 +492,8 @@ export default function ProfileScreen() {
                 )}
               </VStack>
             </Box>
+
+            <ThemeSettingsSection />
 
             <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-5">
               <VStack space="md">

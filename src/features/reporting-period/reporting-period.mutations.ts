@@ -11,6 +11,7 @@ import {
   updateActiveReportingPeriodStartDate,
 } from '@/src/features/reporting-period/reporting-period.repository';
 import { ReportingPeriod } from '@/src/features/reporting-period/reporting-period.types';
+import { scheduleDailyQuoteRefreshAfterFinancialChange } from '@/src/features/daily-quote/daily-quote.invalidation';
 import {
   setAnalyticsInvalidateScope,
   setExpensesInvalidateScope,
@@ -34,6 +35,8 @@ async function invalidateReportingPeriodDependentQueries(queryClient: ReturnType
     queryClient.invalidateQueries({ queryKey: analyticsQueryKeys.comparison }),
     queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'analytics-period' }),
   ]);
+
+  scheduleDailyQuoteRefreshAfterFinancialChange(queryClient);
 }
 
 export function useStartReportingPeriodMutation() {

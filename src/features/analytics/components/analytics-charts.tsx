@@ -21,6 +21,7 @@ import {
 } from '@/src/features/expenses/expenses-category-ui';
 import { formatCurrency } from '@/src/lib/formatters';
 import { ZhanekoColors } from '@/src/theme/colors';
+import { ZHANEKO_PALETTE } from '@/src/theme/themes';
 
 const VIEWPORT_WIDTH = Dimensions.get('window').width - 88;
 const POINT_SPACING = 28;
@@ -177,7 +178,7 @@ export function ExpensePeriodComparisonChart({
                         className="mr-3 h-10 w-10 items-center justify-center rounded-full"
                         style={{ backgroundColor: item.color }}
                       >
-                        <Feather name={iconName} size={16} color="#ffffff" />
+                        <Feather name={iconName} size={16} color={ZHANEKO_PALETTE.white} />
                       </Box>
                       <VStack space="xs" className="flex-1">
                         <Text className="text-sm font-medium text-typography-900">{item.title}</Text>
@@ -338,7 +339,7 @@ export function ExpenseDonutChart({
                   className="mr-3 h-11 w-11 items-center justify-center rounded-full"
                   style={{ backgroundColor: item.color }}
                 >
-                  <Feather name={iconName} size={18} color="#ffffff" />
+                  <Feather name={iconName} size={18} color={ZHANEKO_PALETTE.white} />
                 </Box>
 
                 <Text className="flex-1 pr-3 text-sm text-typography-900">{item.title}</Text>

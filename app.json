@@ -57,53 +57,53 @@
           "android": {
             "datePicker": {
               "colorAccent": {
-                "light": "#141414",
+                "light": "#86612F",
                 "dark": "#141414"
               },
               "colorControlActivated": {
-                "light": "#FFFFFF",
+                "light": "#52311B",
                 "dark": "#FFFFFF"
               },
               "colorControlHighlight": {
-                "light": "#FFFFFF1A",
+                "light": "#86612F40",
                 "dark": "#FFFFFF1A"
               },
               "textColor": {
-                "light": "#FFFFFF",
+                "light": "#52311B",
                 "dark": "#FFFFFF"
               },
               "textColorPrimary": {
-                "light": "#FFFFFF",
+                "light": "#52311B",
                 "dark": "#FFFFFF"
               },
               "textColorSecondary": {
-                "light": "#FFFFFF99",
+                "light": "#575C55",
                 "dark": "#FFFFFF99"
               },
               "windowBackground": {
-                "light": "#141414",
+                "light": "#FAFAFA",
                 "dark": "#141414"
               }
             },
             "timePicker": {
               "background": {
-                "light": "#141414",
+                "light": "#FAFAFA",
                 "dark": "#141414"
               },
               "headerBackground": {
-                "light": "#141414",
+                "light": "#FAFAFA",
                 "dark": "#141414"
               },
               "numbersBackgroundColor": {
-                "light": "#141414",
+                "light": "#FAFAFA",
                 "dark": "#141414"
               },
               "numbersTextColor": {
-                "light": "#FFFFFF",
+                "light": "#52311B",
                 "dark": "#FFFFFF"
               },
               "numbersSelectorColor": {
-                "light": "#FFFFFF1A",
+                "light": "#86612F40",
                 "dark": "#FFFFFF1A"
               }
             }

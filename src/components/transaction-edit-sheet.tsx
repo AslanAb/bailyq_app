@@ -5,7 +5,7 @@ import {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { AppDateTimePicker } from '@/src/components/app-date-time-picker';
+import { AppDateTimePicker, openAppDatePicker } from '@/src/components/app-date-time-picker';
 import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Alert, Platform, Pressable } from 'react-native';
 
@@ -192,7 +192,6 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedObligationId, setSelectedObligationId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [isAndroidDatePickerVisible, setIsAndroidDatePickerVisible] = useState(false);
   const [isDeleteConfirmVisible, setIsDeleteConfirmVisible] = useState(false);
 
   const obligations = expensesOverview?.obligations ?? [];
@@ -212,7 +211,6 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
     setSelectedCategoryId(null);
     setSelectedObligationId(null);
     setSelectedDate(new Date());
-    setIsAndroidDatePickerVisible(false);
   }, []);
 
   const populateForm = useCallback((transaction: EditableTransaction) => {
@@ -224,7 +222,6 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
     setSelectedCategoryId(transaction.categoryId);
     setSelectedObligationId(transaction.obligationId);
     setSelectedDate(parseDateValue(transaction.receivedDate));
-    setIsAndroidDatePickerVisible(false);
   }, []);
 
   useImperativeHandle(ref, () => ({
@@ -247,16 +244,21 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
   );
 
   const handleDateChange = useCallback((event: DateTimePickerEvent, date?: Date) => {
-    if (Platform.OS === 'android') {
-      setIsAndroidDatePickerVisible(false);
-    }
-
     if (event.type === 'dismissed' || !date) {
       return;
     }
 
     setSelectedDate(date);
   }, []);
+
+  const openAndroidDatePicker = useCallback(() => {
+    openAppDatePicker({
+      value: selectedDate,
+      mode: 'date',
+      maximumDate: new Date(),
+      onChange: handleDateChange,
+    });
+  }, [handleDateChange, selectedDate]);
 
   const handleSave = useCallback(async () => {
     const transaction = editingTransactionRef.current;
@@ -470,29 +472,17 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
                 onChange={setSelectedDate}
               />
             ) : (
-              <>
-                <Pressable
-                  onPress={() => setIsAndroidDatePickerVisible(true)}
-                  className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4"
-                >
-                  <Box className="flex-row items-center justify-between">
-                    <Text className="text-base text-typography-900">
-                      {formatReportingPeriodStartLabel(toIsoDate(selectedDate))}
-                    </Text>
-                    <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
-                  </Box>
-                </Pressable>
-
-                {isAndroidDatePickerVisible ? (
-                  <AppDateTimePicker
-                    value={selectedDate}
-                    mode="date"
-                    display="default"
-                    maximumDate={new Date()}
-                    onChange={handleDateChange}
-                  />
-                ) : null}
-              </>
+              <Pressable
+                onPress={openAndroidDatePicker}
+                className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4"
+              >
+                <Box className="flex-row items-center justify-between">
+                  <Text className="text-base text-typography-900">
+                    {formatReportingPeriodStartLabel(toIsoDate(selectedDate))}
+                  </Text>
+                  <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
+                </Box>
+              </Pressable>
             )}
           </VStack>
 

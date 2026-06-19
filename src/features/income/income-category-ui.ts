@@ -24,7 +24,7 @@ export const incomeCategoryIconOptions: {
     name: name as ComponentProps<typeof Feather>['name'],
   }));
 
-export const incomeCategoryColorOptions = [
+export const incomeCategoryColorOptions: string[] = [
   '#2563EB',
   '#16A34A',
   '#D97706',
@@ -70,5 +70,5 @@ export function getIncomeCategoryBackgroundColor(source: IncomeCategoryDisplay |
     return `${color}1F`;
   }
 
-  return 'rgba(37, 99, 235, 0.12)';
+  return '#2563eb1F';
 }

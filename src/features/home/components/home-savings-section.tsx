@@ -32,6 +32,7 @@ import {
   sanitizeAmountInput,
 } from '@/src/features/expenses/obligation-planning';
 import { HomeDashboard } from '@/src/features/home/home.types';
+import { PIGGY_BANK_COLOR } from '@/src/features/analytics/analytics.utils';
 import { formatCurrency } from '@/src/lib/formatters';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
@@ -335,7 +336,7 @@ export function HomeSavingsSection({
           <VStack space="md">
             <Box className="flex-row items-center">
               <Box className="mr-3 h-11 w-11 items-center justify-center rounded-2xl bg-warning-100">
-                <Feather name="archive" size={18} color="#d97706" />
+                <Feather name="archive" size={18} color={PIGGY_BANK_COLOR} />
               </Box>
               <VStack space="xs" className="flex-1">
                 <Text className="text-sm text-typography-500">Копилка</Text>

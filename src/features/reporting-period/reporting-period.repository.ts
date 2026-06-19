@@ -3,6 +3,7 @@ import {
   StartReportingPeriodInput,
   UpdateActiveReportingPeriodStartDateInput,
 } from '@/src/features/reporting-period/reporting-period.types';
+import { getTodayLocalDateIso, parseLocalDateIso } from '@/src/lib/local-date';
 import { supabase } from '@/src/lib/supabase';
 
 type ReportingPeriodRow = {
@@ -33,7 +34,7 @@ export function formatReportingPeriodTitleFromDate(date: Date) {
 }
 
 export function formatReportingPeriodStartLabel(startDate: string) {
-  const parsedDate = new Date(`${startDate}T00:00:00`);
+  const parsedDate = parseLocalDateIso(startDate);
 
   if (Number.isNaN(parsedDate.getTime())) {
     return 'Дата не указана';
@@ -64,6 +65,7 @@ export async function startReportingPeriod(input: StartReportingPeriodInput) {
   const { data, error } = await supabase
     .rpc('start_reporting_period', {
       p_start_date: input.startDate,
+      p_local_date: getTodayLocalDateIso(),
     })
     .single<ReportingPeriodRow>();
 
@@ -80,6 +82,7 @@ export async function updateActiveReportingPeriodStartDate(
   const { data, error } = await supabase
     .rpc('update_active_reporting_period_start_date', {
       p_start_date: input.startDate,
+      p_local_date: getTodayLocalDateIso(),
     })
     .single<ReportingPeriodRow>();
 

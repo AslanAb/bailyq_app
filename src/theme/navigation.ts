@@ -1,16 +1,24 @@
-import { DarkTheme, type Theme } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, type Theme } from '@react-navigation/native';
 
-import { ZhanekoColors } from '@/src/theme/colors';
+import { APP_THEMES, type AppThemeId } from '@/src/theme/themes';
 
-export const ZhanekoNavigationTheme: Theme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    primary: ZhanekoColors.text,
-    background: ZhanekoColors.background,
-    card: ZhanekoColors.background,
-    text: ZhanekoColors.text,
-    border: ZhanekoColors.border,
-    notification: ZhanekoColors.text,
-  },
-};
+export function createNavigationTheme(themeId: AppThemeId): Theme {
+  const { colors, colorScheme } = APP_THEMES[themeId];
+  const baseTheme = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
+
+  return {
+    ...baseTheme,
+    dark: colorScheme === 'dark',
+    colors: {
+      ...baseTheme.colors,
+      primary: colors.text,
+      background: colors.background,
+      card: colors.background,
+      text: colors.text,
+      border: colors.border,
+      notification: colors.text,
+    },
+  };
+}
+
+export const ZhanekoNavigationTheme = createNavigationTheme('dark');

@@ -1,3 +1,5 @@
+import { parseLocalDateIso } from '@/src/lib/local-date';
+
 export const DEFAULT_SALARY_DAY_OF_MONTH = 10;
 
 export function normalizeSalaryDayOfMonth(value: number | string | null | undefined) {
@@ -55,7 +57,7 @@ export function getNextSalaryDate(
   let candidate: Date;
 
   if (periodStartDate) {
-    const periodStart = new Date(`${periodStartDate}T00:00:00`);
+    const periodStart = parseLocalDateIso(periodStartDate);
     periodStart.setHours(0, 0, 0, 0);
 
     const periodMonthSalary = getSalaryDateInMonth(
@@ -113,7 +115,7 @@ export function getDaysUntilNextSalary(
 }
 
 export function getPeriodDayMetrics(startDate: string, salaryDayOfMonth: number, fromDate = new Date()) {
-  const start = new Date(`${startDate}T00:00:00`);
+  const start = parseLocalDateIso(startDate);
   const today = new Date(fromDate);
   today.setHours(0, 0, 0, 0);
 

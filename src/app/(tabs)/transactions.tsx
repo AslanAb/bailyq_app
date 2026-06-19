@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useFocusEffect } from 'expo-router';
 import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { AppDateTimePicker } from '@/src/components/app-date-time-picker';
+import { AppDateTimePicker, openAppDatePicker } from '@/src/components/app-date-time-picker';
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { Alert, Platform, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -187,7 +187,6 @@ export default function TransactionsScreen() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedObligationId, setSelectedObligationId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [isAndroidDatePickerVisible, setIsAndroidDatePickerVisible] = useState(false);
 
   const needsIncomeCategories = transactionType === 'income';
   const needsExpenseCategories = transactionType === 'expense';
@@ -272,7 +271,6 @@ export default function TransactionsScreen() {
       );
       setSelectedObligationId(null);
       setSelectedDate(new Date());
-      setIsAndroidDatePickerVisible(false);
     },
     [defaultExpenseCategoryId, defaultIncomeCategoryId]
   );
@@ -308,16 +306,21 @@ export default function TransactionsScreen() {
   }, [createExpenseMutation.error]);
 
   const handleDateChange = useCallback((event: DateTimePickerEvent, date?: Date) => {
-    if (Platform.OS === 'android') {
-      setIsAndroidDatePickerVisible(false);
-    }
-
     if (event.type === 'dismissed' || !date) {
       return;
     }
 
     setSelectedDate(date);
   }, []);
+
+  const openAndroidDatePicker = useCallback(() => {
+    openAppDatePicker({
+      value: selectedDate,
+      mode: 'date',
+      maximumDate: new Date(),
+      onChange: handleDateChange,
+    });
+  }, [handleDateChange, selectedDate]);
 
   const handleSaveTransaction = useCallback(async () => {
     const amount = parseAmountInput(amountDraft);
@@ -587,29 +590,17 @@ export default function TransactionsScreen() {
                       onChange={setSelectedDate}
                     />
                   ) : (
-                    <>
-                      <Pressable
-                        onPress={() => setIsAndroidDatePickerVisible(true)}
-                        className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4"
-                      >
-                        <Box className="flex-row items-center justify-between">
-                          <Text className="text-base text-typography-900">
-                            {formatReportingPeriodStartLabel(toIsoDate(selectedDate))}
-                          </Text>
-                          <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
-                        </Box>
-                      </Pressable>
-
-                      {isAndroidDatePickerVisible ? (
-                        <AppDateTimePicker
-                          value={selectedDate}
-                          mode="date"
-                          display="default"
-                          maximumDate={new Date()}
-                          onChange={handleDateChange}
-                        />
-                      ) : null}
-                    </>
+                    <Pressable
+                      onPress={openAndroidDatePicker}
+                      className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4"
+                    >
+                      <Box className="flex-row items-center justify-between">
+                        <Text className="text-base text-typography-900">
+                          {formatReportingPeriodStartLabel(toIsoDate(selectedDate))}
+                        </Text>
+                        <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
+                      </Box>
+                    </Pressable>
                   )}
                 </VStack>
 

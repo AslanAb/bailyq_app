@@ -4,35 +4,11 @@ import {
   FetchDailyQuoteInput,
 } from '@/src/features/daily-quote/daily-quote.types';
 import { resolveSupabaseAnonKey, resolveSupabaseUrl } from '@/src/lib/supabase-env';
+import { getDeviceTimezone, getLocalDateIso } from '@/src/lib/local-date';
+import { normalizeQuoteCurrencyToTenge } from '@/src/lib/quote-currency';
 import { supabase } from '@/src/lib/supabase';
 
-export function getDeviceTimezone() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export function getLocalDateIso(timezone?: string) {
-  const timeZone = timezone?.trim() || 'Europe/Moscow';
-
-  try {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
-  } catch {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Europe/Moscow',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
-  }
-}
+export { getDeviceTimezone, getLocalDateIso };
 
 function getDailyQuoteEndpoint() {
   return `${resolveSupabaseUrl()}/functions/v1/ai-daily-quote`;
@@ -71,7 +47,7 @@ async function readCachedDailyQuote(localDate: string) {
   }
 
   return {
-    quote_text: data.quote_text,
+    quote_text: normalizeQuoteCurrencyToTenge(data.quote_text),
     local_date: data.local_date,
     cached: true,
     created_at: data.created_at,
@@ -109,7 +85,7 @@ async function invokeDailyQuoteEdge(refresh: boolean, timezone?: string) {
   if (!response.ok) {
     if (body.quote_text && body.local_date) {
       return {
-        quote_text: body.quote_text,
+        quote_text: normalizeQuoteCurrencyToTenge(body.quote_text),
         local_date: body.local_date,
         cached: body.cached ?? true,
       } satisfies DailyQuote;
@@ -119,7 +95,7 @@ async function invokeDailyQuoteEdge(refresh: boolean, timezone?: string) {
   }
 
   return {
-    quote_text: body.quote_text,
+    quote_text: normalizeQuoteCurrencyToTenge(body.quote_text),
     local_date: body.local_date,
     cached: body.cached ?? false,
     created_at: body.created_at,

@@ -1,22 +1,15 @@
-import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const args = JSON.parse(
-  readFileSync(join(__dirname, '_deploy_args_only_for_agent.json'), 'utf8')
-);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const payloadPath = process.argv[2];
 
-// Emit deploy args path for agent MCP invocation
-console.log(JSON.stringify({
-  project_id: args.project_id,
-  name: args.name,
-  entrypoint_path: args.entrypoint_path,
-  verify_jwt: args.verify_jwt,
-  file_count: args.files.length,
-  file_names: args.files.map((f) => f.name),
-  index_imports: args.files.find((f) => f.name === 'index.ts').content.includes('./_shared/ai/'),
-  prompts_has_business_rules: args.files
-    .find((f) => f.name === '_shared/ai/prompts.ts')
-    .content.includes('business_rules'),
-}));
+if (!payloadPath) {
+  console.error('Usage: node invoke-mcp-deploy.mjs <payload.json>');
+  process.exit(1);
+}
+
+const args = JSON.parse(fs.readFileSync(path.resolve(payloadPath), 'utf8'));
+// Output compact JSON for MCP deploy_edge_function tool
+process.stdout.write(JSON.stringify(args));

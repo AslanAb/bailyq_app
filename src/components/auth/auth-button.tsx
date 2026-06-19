@@ -27,13 +27,13 @@ export function AuthButton({
       accessibilityState={{ disabled: isDisabled }}
       disabled={isDisabled}
       className={`h-[52px] w-full items-center justify-center rounded-full ${
-        isPrimary ? 'bg-white' : 'bg-background-100'
+        isPrimary ? 'bg-primary-500' : 'bg-background-100'
       } ${isDisabled ? 'opacity-40' : 'opacity-100'}`}
       onPress={onPress}
       {...props}
     >
       {loading ? (
-        <ActivityIndicator color={isPrimary ? ZhanekoColors.background : ZhanekoColors.text} />
+        <ActivityIndicator color={isPrimary ? ZhanekoColors.buttonPrimaryText : ZhanekoColors.text} />
       ) : (
         <Text
           className={`text-base font-semibold ${isPrimary ? 'text-typography-0' : 'text-typography-900'}`}

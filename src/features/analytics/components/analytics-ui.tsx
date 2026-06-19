@@ -4,7 +4,9 @@ import { Pressable, ScrollView } from 'react-native';
 import { Box } from '@/components/ui/box';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { ReportingPeriodListItem } from '@/src/features/analytics/analytics.types';
+import {
+  ReportingPeriodListItem,
+} from '@/src/features/analytics/analytics.types';
 import { formatReportingPeriodStartLabel } from '@/src/features/reporting-period/reporting-period.repository';
 import { ZhanekoColors } from '@/src/theme/colors';
 

@@ -14,22 +14,23 @@ import {
 import { TransactionItem } from '@/src/features/transactions/transactions.types';
 import { normalizeSalaryDayOfMonth } from '@/src/features/profile/profile.constants';
 import { ZhanekoColors } from '@/src/theme/colors';
+import { ZHANEKO_PALETTE } from '@/src/theme/themes';
 
 const CHART_PALETTE = [
-  '#2563eb',
   ZhanekoColors.income,
   ZhanekoColors.expense,
-  '#9333ea',
-  '#ea580c',
-  '#0891b2',
-  '#ca8a04',
-  '#db2777',
-  '#4f46e5',
-  '#0d9488',
+  '#7C3AED',
+  '#2563EB',
+  '#D97706',
+  '#0891B2',
+  '#EC4899',
+  '#475569',
+  ZHANEKO_PALETTE.lightBrown,
+  ZHANEKO_PALETTE.brown,
 ];
 
-const OBLIGATION_COLOR = '#7c3aed';
-const ORDINARY_COLOR = '#2563eb';
+const OBLIGATION_COLOR = '#7C3AED';
+const ORDINARY_COLOR = '#2563EB';
 
 function toIsoDate(date: Date) {
   const year = date.getFullYear();
@@ -290,9 +291,9 @@ function groupExpenseAmounts(transactions: TransactionItem[]) {
   return grouped;
 }
 
-export const PIGGY_BANK_COLOR = '#f59e0b';
+export const PIGGY_BANK_COLOR = '#F59E0B';
 export const PIGGY_BANK_DONUT_ID = 'piggy-bank';
-export const SAVINGS_GOALS_COLOR = '#2563eb';
+export const SAVINGS_GOALS_COLOR = '#2563EB';
 export const SAVINGS_GOALS_DONUT_ID = 'savings-goals';
 
 export function buildPiggyBankDonutItem(

@@ -25,6 +25,7 @@ import { normalizeSalaryDayOfMonth } from '@/src/features/profile/profile.consta
 import { ReportingPeriod } from '@/src/features/reporting-period/reporting-period.types';
 import { TransactionItem } from '@/src/features/transactions/transactions.types';
 import { getAuthedUser } from '@/src/lib/authed-user';
+import { getTodayLocalDateIso } from '@/src/lib/local-date';
 import { isValidPeriodId } from '@/src/lib/period-id';
 import { supabase } from '@/src/lib/supabase';
 
@@ -272,7 +273,10 @@ async function getPeriodDashboard(periodId: string): Promise<PeriodDashboard | n
   }
 
   const { data, error } = await supabase
-    .rpc('get_period_dashboard', { p_period_id: periodId })
+    .rpc('get_period_dashboard', {
+      p_period_id: periodId,
+      p_local_date: getTodayLocalDateIso(),
+    })
     .maybeSingle<PeriodDashboardRow>();
 
   if (error) {

@@ -14,6 +14,7 @@ import {
   ObligationsChart,
 } from '@/src/features/analytics/components/analytics-charts';
 import { PeriodSelector } from '@/src/features/analytics/components/analytics-ui';
+import { PeriodMovementSection } from '@/src/features/analytics/components/period-movement-section';
 import {
   useExpensePeriodComparisonQuery,
   usePeriodAnalyticsQuery,
@@ -175,6 +176,7 @@ export default function AnalyticsScreen() {
             </Box>
           ) : analytics ? (
             <VStack space="lg">
+              <PeriodMovementSection analytics={analytics} />
               <ExpenseDonutChart
                 items={analytics.expenseDonutBreakdown ?? []}
                 totalExpenses={analytics.dashboard.totalExpenses ?? 0}

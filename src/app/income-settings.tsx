@@ -49,6 +49,8 @@ import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
 
+const DEFAULT_CATEGORY_COLOR = '#2563EB';
+
 const ICON_GRID_COLUMNS = 3;
 
 type IncomeCategoryFormValues = {
@@ -134,7 +136,7 @@ export default function IncomeSettingsScreen() {
   const [categories, setCategories] = useState<IncomeCategory[]>([]);
   const [editingCategory, setEditingCategory] = useState<IncomeCategory | null>(null);
   const [iconSearchQuery, setIconSearchQuery] = useState('');
-  const [pendingColor, setPendingColor] = useState(incomeCategoryColorOptions[0] ?? '#2563EB');
+  const [pendingColor, setPendingColor] = useState(incomeCategoryColorOptions[0] ?? DEFAULT_CATEGORY_COLOR);
   const colorPickerRef = useRef<ColorPickerRef>(null);
   const createSheetRef = useRef<AppBottomSheetModalRef>(null);
   const iconSheetRef = useRef<AppBottomSheetModalRef>(null);
@@ -162,7 +164,7 @@ export default function IncomeSettingsScreen() {
     defaultValues: {
       title: '',
       icon: defaultIncomeCategoryIcon,
-      color: incomeCategoryColorOptions[0] ?? '#2563EB',
+      color: incomeCategoryColorOptions[0] ?? DEFAULT_CATEGORY_COLOR,
     },
     resolver: yupResolver(incomeCategorySchema),
     shouldFocusError: true,
@@ -250,7 +252,7 @@ export default function IncomeSettingsScreen() {
   const resetCategoryForm = useCallback(
     (category: IncomeCategory | null = null) => {
       const nextIcon = category?.icon?.trim() || defaultIncomeCategoryIcon;
-      const nextColor = category?.color?.trim() || incomeCategoryColorOptions[0] || '#2563EB';
+      const nextColor = category?.color?.trim() || incomeCategoryColorOptions[0] || DEFAULT_CATEGORY_COLOR;
 
       setEditingCategory(category);
       reset({

@@ -24,7 +24,7 @@ export function AuthScreen({
   const insets = useSafeAreaInsets();
   const horizontalPadding = 24;
   const footerGap = 12;
-  const footerBottomPadding = Math.max(insets.bottom - 8, 8);
+  const footerBottomPadding = Math.max(insets.bottom + 8, 16);
 
   const content = scrollable ? (
     <KeyboardAwareScreen

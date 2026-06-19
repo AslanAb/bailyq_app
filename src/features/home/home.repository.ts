@@ -11,6 +11,7 @@ import {
 import { listSavingsGoals } from '@/src/features/expenses/expenses.repository';
 import { ReportingPeriod } from '@/src/features/reporting-period/reporting-period.types';
 import { getAuthedUser } from '@/src/lib/authed-user';
+import { getTodayLocalDateIso } from '@/src/lib/local-date';
 import { supabase } from '@/src/lib/supabase';
 
 type ProfileRow = {
@@ -171,7 +172,9 @@ export async function getHomeDashboard(): Promise<HomeDashboard> {
         .eq('user_id', user.id)
         .maybeSingle<FinancialSettingsRow>(),
       supabase.rpc('get_active_reporting_period').maybeSingle<ReportingPeriodRow>(),
-      supabase.rpc('get_active_period_dashboard').maybeSingle<ActivePeriodDashboardRow>(),
+      supabase.rpc('get_active_period_dashboard', {
+        p_local_date: getTodayLocalDateIso(),
+      }).maybeSingle<ActivePeriodDashboardRow>(),
       supabase.rpc('get_active_period_obligation_status'),
       listSavingsGoals(),
     ]);

@@ -57,6 +57,8 @@ import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
 
+const DEFAULT_CATEGORY_COLOR = '#2563EB';
+
 const ICON_GRID_COLUMNS = 3;
 
 type ExpenseCategoryFormValues = {
@@ -239,8 +241,8 @@ export default function ExpensesSettingsScreen() {
   const [editingObligationType, setEditingObligationType] = useState<ObligationType | null>(null);
   const [categoryIconSearchQuery, setCategoryIconSearchQuery] = useState('');
   const [typeIconSearchQuery, setTypeIconSearchQuery] = useState('');
-  const [categoryPendingColor, setCategoryPendingColor] = useState(expenseColorOptions[0] ?? '#2563EB');
-  const [typePendingColor, setTypePendingColor] = useState(expenseColorOptions[0] ?? '#2563EB');
+  const [categoryPendingColor, setCategoryPendingColor] = useState(expenseColorOptions[0] ?? DEFAULT_CATEGORY_COLOR);
+  const [typePendingColor, setTypePendingColor] = useState(expenseColorOptions[0] ?? DEFAULT_CATEGORY_COLOR);
   const categoryColorPickerRef = useRef<ColorPickerRef>(null);
   const typeColorPickerRef = useRef<ColorPickerRef>(null);
   const categorySheetRef = useRef<AppBottomSheetModalRef>(null);
@@ -281,7 +283,7 @@ export default function ExpensesSettingsScreen() {
     defaultValues: {
       title: '',
       icon: defaultExpenseCategoryIcon,
-      color: expenseColorOptions[0] ?? '#2563EB',
+      color: expenseColorOptions[0] ?? DEFAULT_CATEGORY_COLOR,
     },
     resolver: yupResolver(expenseCategorySchema),
     shouldFocusError: true,
@@ -297,7 +299,7 @@ export default function ExpensesSettingsScreen() {
     defaultValues: {
       name: '',
       icon: defaultObligationTypeIcon,
-      color: expenseColorOptions[0] ?? '#2563EB',
+      color: expenseColorOptions[0] ?? DEFAULT_CATEGORY_COLOR,
     },
     resolver: yupResolver(obligationTypeSchema),
     shouldFocusError: true,
@@ -446,7 +448,7 @@ export default function ExpensesSettingsScreen() {
   const resetCategoryForm = useCallback(
     (category: ExpenseCategory | null = null) => {
       const nextIcon = category?.icon?.trim() || defaultExpenseCategoryIcon;
-      const nextColor = category?.color?.trim() || expenseColorOptions[0] || '#2563EB';
+      const nextColor = category?.color?.trim() || expenseColorOptions[0] || DEFAULT_CATEGORY_COLOR;
 
       setEditingCategory(category);
       resetCategory({
@@ -463,7 +465,7 @@ export default function ExpensesSettingsScreen() {
   const resetObligationTypeForm = useCallback(
     (type: ObligationType | null = null) => {
       const nextIcon = type?.icon?.trim() || defaultObligationTypeIcon;
-      const nextColor = type?.color?.trim() || expenseColorOptions[0] || '#2563EB';
+      const nextColor = type?.color?.trim() || expenseColorOptions[0] || DEFAULT_CATEGORY_COLOR;
 
       setEditingObligationType(type);
       resetObligationType({

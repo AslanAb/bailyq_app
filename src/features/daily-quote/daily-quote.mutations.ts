@@ -1,7 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import {
+  dailyQuoteQueryKeys,
+  getDailyQuoteLocalDate,
+} from '@/src/features/daily-quote/daily-quote.queries';
 import { fetchDailyQuote } from '@/src/features/daily-quote/daily-quote.repository';
-import { dailyQuoteQueryKeys } from '@/src/features/daily-quote/daily-quote.queries';
 
 export function useRefreshDailyQuoteMutation() {
   const queryClient = useQueryClient();
@@ -9,7 +12,7 @@ export function useRefreshDailyQuoteMutation() {
   return useMutation({
     mutationFn: () => fetchDailyQuote({ refresh: true }),
     onSuccess: (data) => {
-      queryClient.setQueryData(dailyQuoteQueryKeys.current, data);
+      queryClient.setQueryData(dailyQuoteQueryKeys.forDate(getDailyQuoteLocalDate()), data);
     },
   });
 }

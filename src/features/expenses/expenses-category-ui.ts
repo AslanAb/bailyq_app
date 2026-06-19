@@ -25,7 +25,7 @@ export const expenseIconOptions: {
     name: name as ComponentProps<typeof Feather>['name'],
   }));
 
-export const expenseColorOptions = [
+export const expenseColorOptions: string[] = [
   '#2563EB',
   '#16A34A',
   '#D97706',
@@ -81,5 +81,5 @@ export function getExpenseEntityBackgroundColor(source: ExpenseDisplay | null | 
     return `${color}1F`;
   }
 
-  return 'rgba(37, 99, 235, 0.12)';
+  return '#2563eb1F';
 }

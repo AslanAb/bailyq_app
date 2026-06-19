@@ -8,6 +8,8 @@ import {
   buildDailyQuoteContext,
   DAILY_QUOTE_SYSTEM_PROMPT,
 } from '../_shared/ai/daily-quote-prompt.ts';
+import { buildDailyQuoteUserReminder } from '../_shared/ai/zhaneko-persona.ts';
+import { normalizeQuoteCurrencyToTenge } from '../_shared/ai/currency.ts';
 import { jsonResponse } from '../_shared/ai/http.ts';
 import {
   getCachedFinancialSnapshot,
@@ -48,12 +50,14 @@ function getDailyQuoteMaxTokens() {
 }
 
 function normalizeQuoteText(raw: string) {
-  return raw
-    .replace(/^["'«]+|["'»]+$/g, '')
-    .trim()
-    .replace(/[ \t]+/g, ' ')
-    .replace(/\n{3,}/g, '\n\n')
-    .slice(0, 280);
+  return normalizeQuoteCurrencyToTenge(
+    raw
+      .replace(/^["'«]+|["'»]+$/g, '')
+      .trim()
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .slice(0, 280)
+  );
 }
 
 async function loadFinancialSnapshot(
@@ -158,7 +162,7 @@ Deno.serve(async (req) => {
 
   if (existingQuote && !refresh) {
     return jsonResponse({
-      quote_text: existingQuote.quote_text,
+      quote_text: normalizeQuoteText(existingQuote.quote_text),
       local_date: existingQuote.local_date,
       cached: true,
       created_at: existingQuote.created_at,
@@ -188,7 +192,7 @@ Deno.serve(async (req) => {
         {
           error: 'daily_quote_limit_reached',
           message: 'Лимит обновлений цитаты на сегодня исчерпан.',
-          quote_text: existingQuote.quote_text,
+          quote_text: normalizeQuoteText(existingQuote.quote_text),
           local_date: existingQuote.local_date,
           cached: true,
         },
@@ -227,9 +231,7 @@ Deno.serve(async (req) => {
       { role: 'system', content: DAILY_QUOTE_SYSTEM_PROMPT },
       {
         role: 'user',
-        content: `Financial context JSON:\n${JSON.stringify(quoteContext)}\n\nНапиши новую уникальную фразу от лица Жанеко (от первого лица). Все суммы только в тенге (₸). ${
-          refresh ? 'Пользователь просит другую формулировку, не повторяй предыдущие шаблоны.' : ''
-        }`,
+        content: `Financial context JSON:\n${JSON.stringify(quoteContext)}\n\n${buildDailyQuoteUserReminder(refresh)}`,
       },
     ],
   });

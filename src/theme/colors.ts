@@ -1,43 +1,41 @@
-/** Zhaneko dark theme tokens (hex). */
-export const ZhanekoColors = {
-  background: '#000000',
-  surface: '#141414',
-  surfaceElevated: '#FFFFFF1A',
-  border: '#FFFFFF05',
-  text: '#FFFFFF',
-  textMuted: '#FFFFFF4D',
-  textMutedLight: '#FFFFFF99',
-  grayOverlay: '#99999926',
-  grayOverlayStrong: '#99999933',
-  inputBorder: '#FFFFFF1A',
-  inputBorderError: '#EF4444',
-  dialogueBubble: '#141414',
-  buttonPrimaryBg: '#FFFFFF',
-  buttonPrimaryText: '#000000',
-  buttonSecondaryBg: '#FFFFFF1A',
-  income: '#22C55E',
-  expense: '#EF4444',
-  icon: '#FFFFFF',
-  segmentSelectedBg: '#FFFFFF1A',
-  segmentIdleBg: 'transparent',
-  bottomSheetBg: '#141414',
-} as const;
+import {
+  APP_THEMES,
+  DEFAULT_APP_THEME_ID,
+  type AppThemeId,
+  type ZhanekoColorTokens,
+  type ZhanekoRgbTokens,
+} from '@/src/theme/themes';
 
-/** RGB triplets for Gluestack / NativeWind CSS variables. */
-export const ZhanekoRgb = {
-  background: '0 0 0',
-  surface: '20 20 20',
-  surfaceElevated: '26 26 26',
-  surfaceMuted: '31 31 31',
-  border: '5 5 5',
-  borderStrong: '26 26 26',
-  text: '255 255 255',
-  textMuted: '77 77 77',
-  textMutedLight: '153 153 153',
-  grayOverlay: '23 23 23',
-  grayOverlayStrong: '31 31 31',
-  income: '34 197 94',
-  expense: '239 68 68',
-  white: '255 255 255',
-  black: '0 0 0',
-} as const;
+export { ZHANEKO_PALETTE, ZHANEKO_PALETTE_RGB } from '@/src/theme/themes';
+
+let activeThemeId: AppThemeId = DEFAULT_APP_THEME_ID;
+
+function getActiveThemeColors(): ZhanekoColorTokens {
+  return APP_THEMES[activeThemeId].colors;
+}
+
+function getActiveThemeRgb(): ZhanekoRgbTokens {
+  return APP_THEMES[activeThemeId].rgb;
+}
+
+export function setActiveAppTheme(themeId: AppThemeId) {
+  activeThemeId = themeId;
+}
+
+export function getActiveAppThemeId() {
+  return activeThemeId;
+}
+
+/** Dynamic theme tokens — read at render time after theme changes. */
+export const ZhanekoColors = new Proxy({} as ZhanekoColorTokens, {
+  get(_target, property) {
+    return getActiveThemeColors()[property as keyof ZhanekoColorTokens];
+  },
+});
+
+/** Dynamic RGB tokens for NativeWind CSS variables. */
+export const ZhanekoRgb = new Proxy({} as ZhanekoRgbTokens, {
+  get(_target, property) {
+    return getActiveThemeRgb()[property as keyof ZhanekoRgbTokens];
+  },
+});

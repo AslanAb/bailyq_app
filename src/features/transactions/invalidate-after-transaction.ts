@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { analyticsQueryKeys } from '@/src/features/analytics/analytics.queries';
+import { scheduleDailyQuoteRefreshAfterFinancialChange } from '@/src/features/daily-quote/daily-quote.invalidation';
 import { expensesQueryKeys } from '@/src/features/expenses/expenses.queries';
 import { homeQueryKeys } from '@/src/features/home/home.queries';
 import { incomeQueryKeys } from '@/src/features/income/income.queries';
@@ -13,6 +14,7 @@ import { mutationInvalidateScope } from '@/src/lib/mutation-invalidate-scope';
 export type InvalidateAfterTransactionMeta = {
   expensesPeriodId?: string | null;
   incomePeriodId?: string | null;
+  refreshDailyQuote?: boolean;
 };
 
 export type InvalidateAfterExpensesMeta = {
@@ -21,11 +23,13 @@ export type InvalidateAfterExpensesMeta = {
   refreshSettings?: boolean;
   refreshObligationTypes?: boolean;
   obligationPlanObligationId?: string;
+  refreshDailyQuote?: boolean;
 };
 
 export type InvalidateAfterIncomeMeta = {
   incomePeriodId?: string | null;
   refreshSettings?: boolean;
+  refreshDailyQuote?: boolean;
 };
 
 function resolveExpensesScopedPeriodId(
@@ -132,6 +136,22 @@ function collectAnalyticsPeriodIds(
   return ids;
 }
 
+function shouldRefreshDailyQuoteForExpenses(meta?: InvalidateAfterExpensesMeta) {
+  if (meta?.refreshDailyQuote !== undefined) {
+    return meta.refreshDailyQuote;
+  }
+
+  if (meta?.obligationPlanObligationId) {
+    return true;
+  }
+
+  if (meta?.refreshSettings || meta?.refreshObligationTypes) {
+    return false;
+  }
+
+  return true;
+}
+
 async function invalidateAnalyticsPeriods(
   queryClient: QueryClient,
   periodIds: Array<string | null | undefined>
@@ -192,6 +212,10 @@ export async function invalidateAfterTransaction(
   ];
 
   await Promise.all(tasks);
+
+  if (meta?.refreshDailyQuote !== false) {
+    scheduleDailyQuoteRefreshAfterFinancialChange(queryClient);
+  }
 }
 
 /** Обязательные расходы, категории/типы, планы по периодам */
@@ -240,6 +264,10 @@ export async function invalidateAfterExpensesChange(
   }
 
   await Promise.all(tasks);
+
+  if (shouldRefreshDailyQuoteForExpenses(meta)) {
+    scheduleDailyQuoteRefreshAfterFinancialChange(queryClient);
+  }
 }
 
 /** Категории доходов и прочие изменения на экране доходов */
@@ -267,6 +295,10 @@ export async function invalidateAfterIncomeChange(
   }
 
   await Promise.all(tasks);
+
+  if (meta?.refreshDailyQuote !== false && !meta?.refreshSettings) {
+    scheduleDailyQuoteRefreshAfterFinancialChange(queryClient);
+  }
 }
 
 /** День зарплаты влияет на графики аналитики */
@@ -275,4 +307,6 @@ export async function invalidateAfterSalarySettingsChange(queryClient: QueryClie
     queryClient.invalidateQueries({ queryKey: homeQueryKeys.dashboard }),
     invalidateAnalyticsPeriods(queryClient, [null]),
   ]);
+
+  scheduleDailyQuoteRefreshAfterFinancialChange(queryClient);
 }

@@ -5,7 +5,7 @@ import {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { AppDateTimePicker } from '@/src/components/app-date-time-picker';
+import { AppDateTimePicker, openAppDatePicker } from '@/src/components/app-date-time-picker';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -42,16 +42,9 @@ import {
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { getAvatarPublicUrl } from '@/src/lib/avatar-url';
 import { formatCurrency } from '@/src/lib/formatters';
+import { parseLocalDateIso, toLocalDateIso } from '@/src/lib/local-date';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
-
-function toIsoDate(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
-}
 
 const OBLIGATION_STATUS_LABELS: Record<ObligationStatus, string> = {
   unpaid: 'Не оплачен',
@@ -214,31 +207,6 @@ function MainAnalyticsSkeleton() {
   );
 }
 
-function PeriodMovementSkeleton() {
-  return (
-    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
-      <VStack space="md">
-        <Box className="h-6 w-36 rounded-full bg-background-100" />
-
-        <Box className="flex-row gap-3">
-          <MetricCardSkeleton />
-          <MetricCardSkeleton />
-        </Box>
-
-        <Box className="flex-row gap-3">
-          <MetricCardSkeleton />
-          <MetricCardSkeleton />
-        </Box>
-
-        <Box className="flex-row gap-3">
-          <MetricCardSkeleton />
-          <MetricCardSkeleton />
-        </Box>
-      </VStack>
-    </Box>
-  );
-}
-
 function PiggyBankSectionSkeleton() {
   return (
     <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
@@ -331,8 +299,6 @@ function AnalyticsSectionSkeleton() {
 
       <PiggyBankSectionSkeleton />
 
-      <PeriodMovementSkeleton />
-
       <SavingsSectionSkeleton />
 
       <VStack space="md">
@@ -354,15 +320,6 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
   const unpaidObligations = data.obligations.filter(
     (item) => item.status === 'unpaid' || item.status === 'partial'
   ).length;
-  const piggyBankNetExpenseTotal =
-    data.piggyBankDepositsTotal - data.piggyBankWithdrawalsTotal;
-  const savingsGoalsNetExpenseTotal =
-    data.savingsGoalsDepositsTotal - data.savingsGoalsWithdrawalsTotal;
-  const totalExpenses =
-    data.ordinaryExpensesTotal +
-    data.obligationsPaidTotal +
-    piggyBankNetExpenseTotal +
-    savingsGoalsNetExpenseTotal;
   const salaryDaysSubtitle = data.daysUntilNextSalary
     ? `${data.daysUntilNextSalary} дн. до ${data.nextSalaryDateLabel ?? `${data.salaryDayOfMonth} числа`}`
     : undefined;
@@ -411,80 +368,7 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
         />
       </Box>
 
-      <HomeSavingsSection data={data} sections={['piggy']} />
-
-      <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
-        <VStack space="md">
-          <Heading size="md" className="text-typography-900">
-            Движение за период
-          </Heading>
-
-          <Box className="flex-row gap-3">
-            <MetricCard
-              title="Доходы"
-              value={`+${formatCurrency(data.incomeTotal)}`}
-              accent="success"
-            />
-            <MetricCard
-              title="Общие расходы"
-              value={`-${formatCurrency(totalExpenses)}`}
-              accent="error"
-            />
-          </Box>
-
-          <Box className="flex-row gap-3">
-            <MetricCard
-              title="Обычные расходы"
-              value={`-${formatCurrency(data.ordinaryExpensesTotal)}`}
-              accent="error"
-            />
-            <MetricCard
-              title="ОП"
-              value={formatCurrency(data.obligationsPaidTotal)}
-              subtitle={`Осталось ${formatCurrency(data.obligationsRemainingTotal)} из ${formatCurrency(data.obligationsPlannedTotal)}`}
-            />
-          </Box>
-
-          {piggyBankNetExpenseTotal !== 0 ? (
-            <Box className="flex-row gap-3">
-              <MetricCard
-                title="Копилка"
-                value={
-                  piggyBankNetExpenseTotal > 0
-                    ? `-${formatCurrency(piggyBankNetExpenseTotal)}`
-                    : `+${formatCurrency(Math.abs(piggyBankNetExpenseTotal))}`
-                }
-                subtitle={
-                  data.piggyBankDepositsTotal || data.piggyBankWithdrawalsTotal
-                    ? `Положено ${formatCurrency(data.piggyBankDepositsTotal)} · снято ${formatCurrency(data.piggyBankWithdrawalsTotal)}`
-                    : undefined
-                }
-              />
-              <MetricCard
-                title="Всего в копилке"
-                value={formatCurrency(data.piggyBankBalance)}
-                subtitle="Накопленный остаток"
-              />
-            </Box>
-          ) : null}
-
-          {data.savingsGoalsDepositsTotal || data.savingsGoalsWithdrawalsTotal ? (
-            <MetricCard
-              title="Накопить на"
-              value={
-                savingsGoalsNetExpenseTotal > 0
-                  ? `-${formatCurrency(savingsGoalsNetExpenseTotal)}`
-                  : savingsGoalsNetExpenseTotal < 0
-                    ? `+${formatCurrency(Math.abs(savingsGoalsNetExpenseTotal))}`
-                    : formatCurrency(0)
-              }
-              subtitle={`Положено ${formatCurrency(data.savingsGoalsDepositsTotal)} · снято ${formatCurrency(data.savingsGoalsWithdrawalsTotal)}`}
-            />
-          ) : null}
-        </VStack>
-      </Box>
-
-      <HomeSavingsSection data={data} sections={['goals']} />
+      <HomeSavingsSection data={data} sections={['piggy', 'goals']} />
 
       {data.obligations.length ? (
         <VStack space="md">
@@ -543,7 +427,6 @@ export default function HomeScreen() {
   const periodSheetRef = useRef<AppBottomSheetModalRef>(null);
   const periodSheetSnapPoints = useMemo(() => ['72%'], []);
   const [selectedStartDate, setSelectedStartDate] = useState(new Date());
-  const [isAndroidDatePickerVisible, setIsAndroidDatePickerVisible] = useState(false);
   const [periodSheetMode, setPeriodSheetMode] = useState<PeriodSheetMode>('start');
   const [isAvatarFullscreenVisible, setIsAvatarFullscreenVisible] = useState(false);
   const [isDeletePeriodConfirmVisible, setIsDeletePeriodConfirmVisible] = useState(false);
@@ -603,11 +486,10 @@ export default function HomeScreen() {
     setPeriodSheetMode(mode);
 
     if (mode === 'edit' && activePeriod?.startDate) {
-      setSelectedStartDate(new Date(`${activePeriod.startDate}T00:00:00`));
+      setSelectedStartDate(parseLocalDateIso(activePeriod.startDate));
     } else {
       setSelectedStartDate(new Date());
     }
-    setIsAndroidDatePickerVisible(false);
     periodSheetRef.current?.present();
   }, [activePeriod?.startDate]);
 
@@ -622,14 +504,9 @@ export default function HomeScreen() {
   const switchToNewPeriodMode = useCallback(() => {
     setPeriodSheetMode('start');
     setSelectedStartDate(new Date());
-    setIsAndroidDatePickerVisible(false);
   }, []);
 
   const handleDateChange = useCallback((event: DateTimePickerEvent, date?: Date) => {
-    if (Platform.OS === 'android') {
-      setIsAndroidDatePickerVisible(false);
-    }
-
     if (event.type === 'dismissed' || !date) {
       return;
     }
@@ -638,8 +515,13 @@ export default function HomeScreen() {
   }, []);
 
   const openAndroidDatePicker = useCallback(() => {
-    setIsAndroidDatePickerVisible(true);
-  }, []);
+    openAppDatePicker({
+      value: selectedStartDate,
+      mode: 'date',
+      maximumDate: new Date(),
+      onChange: handleDateChange,
+    });
+  }, [handleDateChange, selectedStartDate]);
 
   const confirmDeleteActivePeriod = useCallback(async () => {
     const reactivatedPeriod = await deleteActiveReportingPeriodMutation.mutateAsync();
@@ -681,7 +563,7 @@ export default function HomeScreen() {
   }, [activePeriod, confirmDeleteActivePeriod]);
 
   const handleSaveReportingPeriod = useCallback(async () => {
-    const startDate = toIsoDate(selectedStartDate);
+    const startDate = toLocalDateIso(selectedStartDate);
 
     if (isEditingActivePeriod) {
       await updateActiveReportingPeriodStartDateMutation.mutateAsync({
@@ -899,7 +781,7 @@ export default function HomeScreen() {
                   {selectedPeriodTitle}
                 </Heading>
                 <Text className="text-sm text-typography-500">
-                  Дата начала: {formatReportingPeriodStartLabel(toIsoDate(selectedStartDate))}
+                  Дата начала: {formatReportingPeriodStartLabel(toLocalDateIso(selectedStartDate))}
                 </Text>
               </VStack>
             </Box>
@@ -922,32 +804,20 @@ export default function HomeScreen() {
                 onChange={setSelectedStartDate}
               />
             ) : (
-              <>
-                <Pressable
-                  onPress={openAndroidDatePicker}
-                  className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4"
-                >
-                  <Box className="flex-row items-center justify-between">
-                    <VStack space="xs">
-                      <Text className="text-sm text-typography-500">Дата начала</Text>
-                      <Text className="text-base text-typography-900">
-                        {formatReportingPeriodStartLabel(toIsoDate(selectedStartDate))}
-                      </Text>
-                    </VStack>
-                    <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
-                  </Box>
-                </Pressable>
-
-                {isAndroidDatePickerVisible ? (
-                  <AppDateTimePicker
-                    value={selectedStartDate}
-                    mode="date"
-                    display="default"
-                    maximumDate={new Date()}
-                    onChange={handleDateChange}
-                  />
-                ) : null}
-              </>
+              <Pressable
+                onPress={openAndroidDatePicker}
+                className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4"
+              >
+                <Box className="flex-row items-center justify-between">
+                  <VStack space="xs">
+                    <Text className="text-sm text-typography-500">Дата начала</Text>
+                    <Text className="text-base text-typography-900">
+                      {formatReportingPeriodStartLabel(toLocalDateIso(selectedStartDate))}
+                    </Text>
+                  </VStack>
+                  <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
+                </Box>
+              </Pressable>
             )}
 
             <Button

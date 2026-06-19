@@ -7,6 +7,7 @@ import {
   SendAiMessageInput,
   SendAiMessageStreamInput,
 } from '@/src/features/ai/ai.types';
+import { getDeviceTimezone } from '@/src/lib/local-date';
 import { resolveSupabaseAnonKey, resolveSupabaseUrl } from '@/src/lib/supabase-env';
 import { supabase } from '@/src/lib/supabase';
 
@@ -34,14 +35,6 @@ type AiStreamEvent =
       error?: string;
       message?: string;
     };
-
-function getDeviceTimezone() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 function getAiChatEndpoint() {
   return `${resolveSupabaseUrl()}/functions/v1/ai-chat`;

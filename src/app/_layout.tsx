@@ -6,19 +6,18 @@ import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider, useResizeMode } from 'react-native-keyboard-controller';
-import { Appearance, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
 import '@/global.css';
-import { appToastConfig } from '@/src/components/app-toast-config';
+import { getAppToastConfig } from '@/src/components/app-toast-config';
 import { AppLaunchProvider } from '@/src/providers/app-launch-provider';
 import { AppUpdateProvider } from '@/src/providers/app-update-provider';
 import { QueryProvider } from '@/src/providers/query-provider';
 import { SessionProvider } from '@/src/providers/session-provider';
-import { ZhanekoColors } from '@/src/theme/colors';
-import { ZhanekoNavigationTheme } from '@/src/theme/navigation';
+import { ThemeProvider as AppThemeProvider, useAppTheme } from '@/src/providers/theme-provider';
 
 function KeyboardRoot({ children }: { children: ReactNode }) {
   useResizeMode();
@@ -30,15 +29,20 @@ function KeyboardRoot({ children }: { children: ReactNode }) {
   );
 }
 
-export default function RootLayout() {
+function RootLayoutInner() {
+  const { colorScheme, colors, isReady, navigationTheme, themeId } = useAppTheme();
+
   useEffect(() => {
-    Appearance.setColorScheme('dark');
-    void SystemUI.setBackgroundColorAsync(ZhanekoColors.background);
-  }, []);
+    if (!isReady) {
+      return;
+    }
+
+    void SystemUI.setBackgroundColorAsync(colors.background);
+  }, [colors.background, isReady]);
 
   const content = (
-    <ThemeProvider value={ZhanekoNavigationTheme}>
-      <GluestackUIProvider mode="dark">
+    <ThemeProvider value={navigationTheme}>
+      <GluestackUIProvider mode={colorScheme}>
         <BottomSheetModalProvider>
           <QueryProvider>
             <AppUpdateProvider>
@@ -47,27 +51,37 @@ export default function RootLayout() {
                   <Stack
                     screenOptions={{
                       headerShown: false,
-                      contentStyle: { backgroundColor: ZhanekoColors.background },
+                      contentStyle: { backgroundColor: colors.background },
                     }}
                   />
                 </AppLaunchProvider>
               </SessionProvider>
             </AppUpdateProvider>
           </QueryProvider>
-          <Toast config={appToastConfig} topOffset={56} />
+          <Toast key={themeId} config={getAppToastConfig()} topOffset={56} />
         </BottomSheetModalProvider>
       </GluestackUIProvider>
     </ThemeProvider>
   );
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: ZhanekoColors.background }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
       <SafeAreaProvider>
-        <StatusBar style="light" backgroundColor={ZhanekoColors.background} />
+        <StatusBar
+          style={colorScheme === 'dark' ? 'light' : 'dark'}
+          backgroundColor={colors.background}
+        />
         <KeyboardRoot>
           {Platform.OS === 'web' ? (
-            <View style={{ flex: 1, alignItems: 'center', backgroundColor: ZhanekoColors.background }}>
-              <View style={{ flex: 1, width: '100%', maxWidth: 480, backgroundColor: ZhanekoColors.background }}>
+            <View style={{ flex: 1, alignItems: 'center', backgroundColor: colors.background }}>
+              <View
+                style={{
+                  flex: 1,
+                  width: '100%',
+                  maxWidth: 480,
+                  backgroundColor: colors.background,
+                }}
+              >
                 {content}
               </View>
             </View>
@@ -77,5 +91,13 @@ export default function RootLayout() {
         </KeyboardRoot>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AppThemeProvider>
+      <RootLayoutInner />
+    </AppThemeProvider>
   );
 }
