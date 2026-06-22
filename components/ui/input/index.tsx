@@ -2,7 +2,7 @@
 import React from 'react';
 import { createInput } from '@gluestack-ui/core/input/creator';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
-import { View, Pressable, TextInput } from 'react-native';
+import { View, Pressable, TextInput, Platform } from 'react-native';
 import {
   tva,
   withStyleContext,
@@ -79,7 +79,7 @@ const inputSlotStyle = tva({
 });
 
 const inputFieldStyle = tva({
-  base: 'flex-1 text-typography-900 py-0 px-3 placeholder:text-typography-600 h-full ios:leading-[0px] web:cursor-text web:data-[disabled=true]:cursor-not-allowed',
+  base: 'flex-1 text-typography-900 font-inter py-0 px-3 placeholder:text-typography-600 h-full ios:leading-[0px] web:cursor-text web:data-[disabled=true]:cursor-not-allowed',
 
   parentVariants: {
     variant: {
@@ -205,7 +205,7 @@ const InputField = React.forwardRef<
     class: className,
   });
 
-  if (inBottomSheet) {
+  if (inBottomSheet && Platform.OS !== 'web') {
     return (
       <BottomSheetTextInput
         ref={ref as React.Ref<React.ComponentRef<typeof TextInput>>}

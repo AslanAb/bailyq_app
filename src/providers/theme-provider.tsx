@@ -8,7 +8,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { Appearance } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 
 import { setActiveAppTheme } from '@/src/theme/colors';
 import { createNavigationTheme } from '@/src/theme/navigation';
@@ -41,7 +41,10 @@ async function readStoredThemeId() {
 function applyNativeTheme(themeId: AppThemeId) {
   const theme = APP_THEMES[themeId];
   setActiveAppTheme(themeId);
-  Appearance.setColorScheme(theme.colorScheme);
+
+  if (Platform.OS !== 'web' && typeof Appearance.setColorScheme === 'function') {
+    Appearance.setColorScheme(theme.colorScheme);
+  }
 }
 
 export function ThemeProvider({ children }: PropsWithChildren) {

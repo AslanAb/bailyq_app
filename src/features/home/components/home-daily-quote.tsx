@@ -74,9 +74,23 @@ export function HomeDailyQuoteSection() {
     return <DailyQuoteSkeleton />;
   }
 
+  if (refreshMutation.isPending) {
+    return (
+      <AuthDialogueHeader
+        question="Подожди немного, я делаю анализ..."
+        characterImage={zhanekoHappy}
+        animated={false}
+        fitContent
+        topAction={
+          <DailyQuoteRefreshButton disabled isRefreshing onPress={handleRefresh} />
+        }
+      />
+    );
+  }
+
   if (isError && !data) {
     return (
-      <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-4">
+      <Box className="rounded-2xl border border-dashed border-outline-300 bg-card px-5 py-4">
         <VStack space="xs">
           <Text className="text-sm text-typography-500">Не удалось загрузить мысль дня.</Text>
           <Pressable

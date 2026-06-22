@@ -1,3 +1,10 @@
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  useFonts,
+} from '@expo-google-fonts/inter';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
@@ -18,8 +25,9 @@ import { AppUpdateProvider } from '@/src/providers/app-update-provider';
 import { QueryProvider } from '@/src/providers/query-provider';
 import { SessionProvider } from '@/src/providers/session-provider';
 import { ThemeProvider as AppThemeProvider, useAppTheme } from '@/src/providers/theme-provider';
+import { setupDefaultAppFonts } from '@/src/theme/typography';
 
-function KeyboardRoot({ children }: { children: ReactNode }) {
+function NativeKeyboardRoot({ children }: { children: ReactNode }) {
   useResizeMode();
 
   return (
@@ -27,6 +35,14 @@ function KeyboardRoot({ children }: { children: ReactNode }) {
       {children}
     </KeyboardProvider>
   );
+}
+
+function KeyboardRoot({ children }: { children: ReactNode }) {
+  if (Platform.OS === 'web') {
+    return <>{children}</>;
+  }
+
+  return <NativeKeyboardRoot>{children}</NativeKeyboardRoot>;
 }
 
 function RootLayoutInner() {
@@ -73,12 +89,14 @@ function RootLayoutInner() {
         />
         <KeyboardRoot>
           {Platform.OS === 'web' ? (
-            <View style={{ flex: 1, alignItems: 'center', backgroundColor: colors.background }}>
+            <View style={{ flex: 1, alignItems: 'center', backgroundColor: colors.background, minHeight: '100dvh' }}>
               <View
                 style={{
                   flex: 1,
                   width: '100%',
                   maxWidth: 480,
+                  position: 'relative',
+                  minHeight: '100dvh',
                   backgroundColor: colors.background,
                 }}
               >
@@ -95,6 +113,23 @@ function RootLayoutInner() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+
+  useEffect(() => {
+    if (fontsLoaded) {
+      setupDefaultAppFonts();
+    }
+  }, [fontsLoaded]);
+
+  if (!fontsLoaded) {
+    return null;
+  }
+
   return (
     <AppThemeProvider>
       <RootLayoutInner />

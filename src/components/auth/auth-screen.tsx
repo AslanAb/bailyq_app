@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
@@ -44,6 +44,7 @@ export function AuthScreen({
     <View
       style={{
         flex: 1,
+        minHeight: 0,
         paddingHorizontal: horizontalPadding,
         paddingTop: 24,
         backgroundColor: ZhanekoColors.background,
@@ -54,10 +55,17 @@ export function AuthScreen({
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: ZhanekoColors.background }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: ZhanekoColors.background,
+        ...(Platform.OS === 'web' ? { minHeight: '100dvh' as const } : null),
+      }}
+    >
       <View
         style={{
           flex: 1,
+          minHeight: 0,
           paddingTop: insets.top,
           paddingLeft: insets.left,
           paddingRight: insets.right,
@@ -65,16 +73,23 @@ export function AuthScreen({
         }}
       >
         {onBack ? (
-          <View style={{ paddingHorizontal: horizontalPadding, paddingBottom: 8 }}>
+          <View
+            style={{
+              paddingHorizontal: horizontalPadding,
+              paddingBottom: 8,
+              ...(Platform.OS === 'web' ? { paddingTop: 16 } : null),
+            }}
+          >
             <AuthBackButton onPress={onBack} />
           </View>
         ) : null}
 
-        <View style={{ flex: 1 }}>{content}</View>
+        <View style={{ flex: 1, minHeight: 0 }}>{content}</View>
 
         {footer ? (
           <View
             style={{
+              flexShrink: 0,
               paddingHorizontal: horizontalPadding,
               paddingTop: footerGap,
               paddingBottom: footerBottomPadding,

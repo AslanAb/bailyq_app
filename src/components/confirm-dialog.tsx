@@ -6,6 +6,7 @@ import { Button, ButtonText } from '@/components/ui/button';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import { useAppTheme } from '@/src/providers/theme-provider';
 
 type ConfirmDialogProps = {
   cancelLabel?: string;
@@ -30,6 +31,8 @@ export function ConfirmDialog({
   title,
   visible,
 }: ConfirmDialogProps) {
+  const { colors } = useAppTheme();
+
   if (!visible) {
     return null;
   }
@@ -42,10 +45,14 @@ export function ConfirmDialog({
       onRequestClose={onCancel}
       statusBarTranslucent
     >
-      <SafeAreaView className="flex-1 bg-black/50" edges={['top', 'right', 'bottom', 'left']}>
+      <SafeAreaView
+        className="flex-1"
+        style={{ backgroundColor: colors.modalOverlay }}
+        edges={['top', 'right', 'bottom', 'left']}
+      >
         <Pressable className="flex-1 items-center justify-center px-6" onPress={onCancel}>
           <Pressable className="w-full max-w-md" onPress={(event) => event.stopPropagation()}>
-            <Box className="rounded-3xl border border-outline-200 bg-background-50 px-6 py-6">
+            <Box className="rounded-3xl border border-outline-200 bg-card px-6 py-6">
               <VStack space="lg">
                 <VStack space="sm">
                   <Heading size="lg" className="text-typography-900">

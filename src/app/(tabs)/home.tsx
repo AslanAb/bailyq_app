@@ -5,7 +5,7 @@ import {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { AppDateTimePicker, openAppDatePicker } from '@/src/components/app-date-time-picker';
+import { AppDateTimePicker } from '@/src/components/app-date-time-picker';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -83,7 +83,7 @@ function MetricCard({
         : ZhanekoColors.text;
 
   return (
-    <Box className="flex-1 rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+    <Box className="flex-1 rounded-2xl border border-outline-200 bg-card px-4 py-4">
       <VStack space="xs">
         <Text className="text-sm text-typography-500">{title}</Text>
         <Text className="text-lg font-semibold" style={{ color: valueColor }}>
@@ -112,7 +112,7 @@ function ObligationAnalyticsRow({ item }: { item: HomeObligationStatus }) {
     item.plannedAmount > 0 ? Math.min(item.paidAmount / item.plannedAmount, 1) : 0;
 
   return (
-    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+    <Box className="rounded-2xl border border-outline-200 bg-card px-4 py-4">
       <VStack space="sm">
         <Box className="flex-row items-start justify-between">
           <VStack space="xs" className="flex-1 pr-3">
@@ -144,7 +144,7 @@ function ObligationAnalyticsRow({ item }: { item: HomeObligationStatus }) {
 
 function HomeHeaderSkeleton() {
   return (
-    <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-5">
+    <Box className="rounded-3xl border border-outline-200 bg-card px-5 py-5">
       <Box className="flex-row items-center justify-between">
         <Box className="flex-row items-center">
           <Box className="mr-4 h-14 w-14 rounded-full bg-background-100" />
@@ -163,7 +163,7 @@ function HomeHeaderSkeleton() {
 
 function ActivePeriodSkeleton() {
   return (
-    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+    <Box className="rounded-2xl border border-outline-200 bg-card px-5 py-4">
       <Box className="flex-row items-start justify-between">
         <VStack space="xs" className="flex-1 pr-3">
           <Box className="h-4 w-36 rounded-full bg-background-100" />
@@ -179,7 +179,7 @@ function ActivePeriodSkeleton() {
 
 function MetricCardSkeleton() {
   return (
-    <Box className="flex-1 rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+    <Box className="flex-1 rounded-2xl border border-outline-200 bg-card px-4 py-4">
       <VStack space="sm">
         <Box className="h-4 w-20 rounded-full bg-background-100" />
         <Box className="h-7 w-24 rounded-full bg-background-100" />
@@ -191,7 +191,7 @@ function MetricCardSkeleton() {
 
 function MainAnalyticsSkeleton() {
   return (
-    <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-6">
+    <Box className="rounded-3xl border border-outline-200 bg-card px-5 py-6">
       <Box className="flex-row justify-between gap-6">
         <VStack space="sm" className="flex-1">
           <Box className="h-4 w-28 rounded-full bg-background-100" />
@@ -209,7 +209,7 @@ function MainAnalyticsSkeleton() {
 
 function PiggyBankSectionSkeleton() {
   return (
-    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+    <Box className="rounded-2xl border border-outline-200 bg-card px-5 py-4">
       <VStack space="md">
         <Box className="flex-row items-center">
           <Box className="mr-3 h-11 w-11 rounded-2xl bg-background-100" />
@@ -230,7 +230,7 @@ function PiggyBankSectionSkeleton() {
 
 function SavingsGoalCardSkeleton() {
   return (
-    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+    <Box className="rounded-2xl border border-outline-200 bg-card px-5 py-4">
       <VStack space="md">
         <Box className="flex-row items-start">
           <Box className="mr-3 h-11 w-11 rounded-2xl bg-background-100" />
@@ -266,7 +266,7 @@ function SavingsSectionSkeleton() {
 
 function ObligationAnalyticsRowSkeleton() {
   return (
-    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+    <Box className="rounded-2xl border border-outline-200 bg-card px-4 py-4">
       <VStack space="sm">
         <Box className="flex-row items-start justify-between">
           <VStack space="xs" className="flex-1 pr-3">
@@ -330,7 +330,7 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
 
   return (
     <VStack space="md">
-      <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-6">
+      <Box className="rounded-3xl border border-outline-200 bg-card px-5 py-6">
         <Box className="flex-row justify-between gap-6">
           <VStack space="sm" className="flex-1">
             <Text className="text-sm text-typography-500">Можно сегодня</Text>
@@ -407,7 +407,7 @@ function AnalyticsSection({ data }: { data: HomeDashboard }) {
           ) : null}
         </VStack>
       ) : (
-        <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
+        <Box className="rounded-2xl border border-dashed border-outline-300 bg-card px-5 py-5">
           <Text className="text-sm text-typography-500">
             Задайте суммы обязательных платежей на текущий период на странице «Расходы», чтобы
             видеть прогресс оплат.
@@ -427,6 +427,7 @@ export default function HomeScreen() {
   const periodSheetRef = useRef<AppBottomSheetModalRef>(null);
   const periodSheetSnapPoints = useMemo(() => ['72%'], []);
   const [selectedStartDate, setSelectedStartDate] = useState(new Date());
+  const [isAndroidDatePickerVisible, setIsAndroidDatePickerVisible] = useState(false);
   const [periodSheetMode, setPeriodSheetMode] = useState<PeriodSheetMode>('start');
   const [isAvatarFullscreenVisible, setIsAvatarFullscreenVisible] = useState(false);
   const [isDeletePeriodConfirmVisible, setIsDeletePeriodConfirmVisible] = useState(false);
@@ -490,6 +491,7 @@ export default function HomeScreen() {
     } else {
       setSelectedStartDate(new Date());
     }
+    setIsAndroidDatePickerVisible(false);
     periodSheetRef.current?.present();
   }, [activePeriod?.startDate]);
 
@@ -504,9 +506,14 @@ export default function HomeScreen() {
   const switchToNewPeriodMode = useCallback(() => {
     setPeriodSheetMode('start');
     setSelectedStartDate(new Date());
+    setIsAndroidDatePickerVisible(false);
   }, []);
 
   const handleDateChange = useCallback((event: DateTimePickerEvent, date?: Date) => {
+    if (Platform.OS === 'android') {
+      setIsAndroidDatePickerVisible(false);
+    }
+
     if (event.type === 'dismissed' || !date) {
       return;
     }
@@ -515,13 +522,8 @@ export default function HomeScreen() {
   }, []);
 
   const openAndroidDatePicker = useCallback(() => {
-    openAppDatePicker({
-      value: selectedStartDate,
-      mode: 'date',
-      maximumDate: new Date(),
-      onChange: handleDateChange,
-    });
-  }, [handleDateChange, selectedStartDate]);
+    setIsAndroidDatePickerVisible(true);
+  }, []);
 
   const confirmDeleteActivePeriod = useCallback(async () => {
     const reactivatedPeriod = await deleteActiveReportingPeriodMutation.mutateAsync();
@@ -640,7 +642,7 @@ export default function HomeScreen() {
             </>
           ) : (
             <>
-              <Box className="rounded-3xl border border-outline-200 bg-background-50 px-5 py-5">
+              <Box className="rounded-3xl border border-outline-200 bg-card px-5 py-5">
                 <Box className="flex-row items-center justify-between">
                   <Box className="flex-row items-center">
                     <Pressable
@@ -685,7 +687,7 @@ export default function HomeScreen() {
 
               <HomeDailyQuoteSection />
 
-              <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+              <Box className="rounded-2xl border border-outline-200 bg-card px-5 py-4">
                 <Box className="flex-row items-start justify-between">
                   <VStack space="xs" className="flex-1 pr-3">
                     <Text className="text-sm text-typography-500">Текущий отчётный период</Text>
@@ -721,7 +723,7 @@ export default function HomeScreen() {
               ) : data?.hasActivePeriod ? (
                 <AnalyticsSection data={data} />
               ) : (
-                <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
+                <Box className="rounded-2xl border border-dashed border-outline-300 bg-card px-5 py-5">
                   <VStack space="md">
                     <Text className="text-sm text-typography-500">
                       Аналитика считается в рамках активного отчётного периода. Начните период с
@@ -762,7 +764,7 @@ export default function HomeScreen() {
               </Heading>
               <Pressable
                 onPress={() => periodSheetRef.current?.dismiss()}
-                className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
+                className="h-10 w-10 items-center justify-center rounded-full bg-card"
               >
                 <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
@@ -774,7 +776,7 @@ export default function HomeScreen() {
                 : 'Выберите дату, когда пришла зарплата или другой основной доход. Это откроет новый отчётный период и автоматически закроет предыдущий. Все доходы и расходы с этой даты будут отнесены к новому периоду — даже если раньше были привязаны к другому.'}
             </Text>
 
-            <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+            <Box className="rounded-2xl border border-outline-200 bg-card px-4 py-4">
               <VStack space="xs">
                 <Text className="text-sm text-typography-500">Название периода</Text>
                 <Heading size="md" className="text-typography-900">
@@ -787,7 +789,7 @@ export default function HomeScreen() {
             </Box>
 
             {Platform.OS === 'ios' ? (
-              <Box className="rounded-2xl border border-outline-200 bg-background-50 px-2 py-2">
+              <Box className="rounded-2xl border border-outline-200 bg-card px-2 py-2">
                 <AppDateTimePicker
                   value={selectedStartDate}
                   mode="date"
@@ -804,20 +806,32 @@ export default function HomeScreen() {
                 onChange={setSelectedStartDate}
               />
             ) : (
-              <Pressable
-                onPress={openAndroidDatePicker}
-                className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4"
-              >
-                <Box className="flex-row items-center justify-between">
-                  <VStack space="xs">
-                    <Text className="text-sm text-typography-500">Дата начала</Text>
-                    <Text className="text-base text-typography-900">
-                      {formatReportingPeriodStartLabel(toLocalDateIso(selectedStartDate))}
-                    </Text>
-                  </VStack>
-                  <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
-                </Box>
-              </Pressable>
+              <>
+                <Pressable
+                  onPress={openAndroidDatePicker}
+                  className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4"
+                >
+                  <Box className="flex-row items-center justify-between">
+                    <VStack space="xs">
+                      <Text className="text-sm text-typography-500">Дата начала</Text>
+                      <Text className="text-base text-typography-900">
+                        {formatReportingPeriodStartLabel(toLocalDateIso(selectedStartDate))}
+                      </Text>
+                    </VStack>
+                    <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
+                  </Box>
+                </Pressable>
+
+                {isAndroidDatePickerVisible ? (
+                  <AppDateTimePicker
+                    value={selectedStartDate}
+                    mode="date"
+                    display="default"
+                    maximumDate={new Date()}
+                    onChange={handleDateChange}
+                  />
+                ) : null}
+              </>
             )}
 
             <Button

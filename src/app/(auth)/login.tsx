@@ -16,6 +16,8 @@ import { emailSchema } from '@/src/lib/form-validation';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { getUserFacingErrorMessage, isInvalidLoginCredentialsError } from '@/src/lib/user-facing-errors';
+import { ZhanekoColors } from '@/src/theme/colors';
+import { interFont } from '@/src/theme/typography';
 
 const zhanekoUpset = require('@/assets/images/zhaneko/upset.png');
 
@@ -140,7 +142,17 @@ export default function LoginScreen() {
 
             <Box className="items-start">
               <Link href="/forgot-password" asChild>
-                <Text className="text-base text-typography-900">Забыл пароль?</Text>
+                <Text
+                  style={{
+                    color: ZhanekoColors.buttonPrimaryBg,
+                    fontFamily: interFont('400'),
+                    fontSize: 14,
+                    fontWeight: '400',
+                    lineHeight: 22,
+                  }}
+                >
+                  Забыл пароль?
+                </Text>
               </Link>
             </Box>
           </VStack>

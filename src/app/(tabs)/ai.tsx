@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import Feather from '@expo/vector-icons/Feather';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+import { Image } from 'expo-image';
 
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
@@ -24,9 +25,12 @@ import { aiQueryKeys, useAiConversationsQuery, useAiMessagesQuery, usePrefetchAi
 import { useDeleteAiConversationMutation } from '@/src/features/ai/ai.mutations';
 import { sendAiMessageStream } from '@/src/features/ai/ai.repository';
 import { AiConversation, AiMessage } from '@/src/features/ai/ai.types';
+import { useProfileSettingsQuery } from '@/src/features/profile/profile.queries';
 import { ConfirmDialog } from '@/src/components/confirm-dialog';
+import { DIALOGUE_TEXT_CLASS } from '@/src/components/auth/dialogue-text-styles';
 import { KeyboardAvoidingContainer, KeyboardStickyFooter } from '@/src/components/keyboard-aware-screen';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
+import { getAvatarPublicUrl } from '@/src/lib/avatar-url';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
 
@@ -36,6 +40,8 @@ type ChatListItem = AiMessage & {
 };
 
 const isWeb = Platform.OS === 'web';
+
+const zhanekoChatAvatar = require('@/assets/images/zhaneko/interested.png');
 
 const messagesContentContainerStyle = {
   flexGrow: 1,
@@ -58,20 +64,80 @@ function getConversationLabel(title: string | null) {
   return normalized || 'Новый чат';
 }
 
-function MessageBubble({ message }: { message: ChatListItem }) {
+function ChatAvatar({
+  imageSource,
+  letter,
+  uri,
+}: {
+  imageSource?: number;
+  letter?: string;
+  uri?: string | null;
+}) {
+  return (
+    <Box className="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-background-100">
+      {uri ? (
+        <Image
+          source={uri}
+          contentFit="cover"
+          contentPosition="center"
+          style={{ width: '100%', height: '100%' }}
+        />
+      ) : imageSource ? (
+        <Image
+          source={imageSource}
+          contentFit="cover"
+          contentPosition="top center"
+          style={{ width: '100%', height: '100%' }}
+        />
+      ) : (
+        <Box className="h-full w-full items-center justify-center">
+          <Text className="text-xs font-semibold text-typography-900">{letter ?? '?'}</Text>
+        </Box>
+      )}
+    </Box>
+  );
+}
+
+function MessageBubble({
+  message,
+  userAvatarLetter,
+  userAvatarUrl,
+}: {
+  message: ChatListItem;
+  userAvatarLetter: string;
+  userAvatarUrl: string | null;
+}) {
   const isUser = message.role === 'user';
 
   return (
-    <Box className={isUser ? 'items-end' : 'items-start'}>
+    <Box className={`flex-row items-end gap-2 ${isUser ? 'justify-end' : 'justify-start'}`}>
+      {!isUser ? <ChatAvatar imageSource={zhanekoChatAvatar} /> : null}
       <Box
-        className={`max-w-[88%] rounded-2xl px-4 py-3 ${
-          isUser ? 'border border-outline-200 bg-background-100' : 'border border-outline-200 bg-background-50'
+        className={`max-w-[78%] rounded-2xl px-4 py-3 ${
+          isUser ? 'border border-outline-200 bg-background-100' : 'border border-outline-200 bg-card'
         } ${message.isPending ? 'opacity-70' : ''}`}
       >
-        <Text className="text-sm leading-5 text-typography-900">
+        <Text
+          className={
+            isUser ? 'text-sm leading-5 text-typography-900' : DIALOGUE_TEXT_CLASS
+          }
+        >
           {message.content}
           {message.isStreaming ? ' ▍' : ''}
         </Text>
+      </Box>
+      {isUser ? <ChatAvatar letter={userAvatarLetter} uri={userAvatarUrl} /> : null}
+    </Box>
+  );
+}
+
+function AssistantThinkingBubble() {
+  return (
+    <Box className="flex-row items-end gap-2">
+      <ChatAvatar imageSource={zhanekoChatAvatar} />
+      <Box className="flex-row items-center gap-2 rounded-2xl border border-outline-200 bg-card px-4 py-3">
+        <ActivityIndicator size="small" color={ZhanekoColors.icon} />
+        <Text className={`${DIALOGUE_TEXT_CLASS} text-typography-500`}>Думаю...</Text>
       </Box>
     </Box>
   );
@@ -102,6 +168,12 @@ export default function AiScreen() {
 
   usePrefetchAiFinancialSnapshot();
   const deleteConversationMutation = useDeleteAiConversationMutation();
+  const { data: profileSettings } = useProfileSettingsQuery();
+  const userAvatarUrl = useMemo(
+    () => getAvatarPublicUrl(profileSettings?.avatarPath),
+    [profileSettings?.avatarPath]
+  );
+  const userAvatarLetter = profileSettings?.avatarLetter ?? 'A';
 
   const {
     data: conversations,
@@ -550,7 +622,11 @@ export default function AiScreen() {
                   displayedMessages.map((item, index) => (
                     <Box key={item.id}>
                       {index > 0 ? <MessageSeparator /> : null}
-                      <MessageBubble message={item} />
+                      <MessageBubble
+                        message={item}
+                        userAvatarLetter={userAvatarLetter}
+                        userAvatarUrl={userAvatarUrl}
+                      />
                     </Box>
                   ))
                 )}
@@ -558,12 +634,7 @@ export default function AiScreen() {
                 {showInitialThinking ? (
                   <>
                     {displayedMessages.length > 0 ? <MessageSeparator /> : null}
-                    <Box className="items-start">
-                      <Box className="flex-row items-center gap-2 rounded-2xl border border-outline-200 bg-background-50 px-4 py-3">
-                        <ActivityIndicator size="small" color={ZhanekoColors.icon} />
-                        <Text className="text-sm text-typography-500">Думаю...</Text>
-                      </Box>
-                    </Box>
+                    <AssistantThinkingBubble />
                   </>
                 ) : null}
               </ScrollView>
@@ -600,15 +671,16 @@ export default function AiScreen() {
                 }
                 ListFooterComponent={
                   showInitialThinking ? (
-                    <Box className="items-start">
-                      <Box className="flex-row items-center gap-2 rounded-2xl border border-outline-200 bg-background-50 px-4 py-3">
-                        <ActivityIndicator size="small" color={ZhanekoColors.icon} />
-                        <Text className="text-sm text-typography-500">Думаю...</Text>
-                      </Box>
-                    </Box>
+                    <AssistantThinkingBubble />
                   ) : null
                 }
-                renderItem={({ item }) => <MessageBubble message={item} />}
+                renderItem={({ item }) => (
+                  <MessageBubble
+                    message={item}
+                    userAvatarLetter={userAvatarLetter}
+                    userAvatarUrl={userAvatarUrl}
+                  />
+                )}
                 onContentSizeChange={scrollToBottom}
               />
             )}

@@ -38,15 +38,15 @@
       "favicon": "./assets/images/icon.png",
       "name": "Zhaneko",
 
-      "themeColor": "#000000",
-      "backgroundColor": "#000000"
+      "themeColor": "#0A0A0C",
+      "backgroundColor": "#0A0A0C"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#000000",
+          "backgroundColor": "#0A0A0C",
           "image": "./assets/images/splash-icon.png"
         }
       ],

@@ -24,8 +24,10 @@ export const passwordSchema = yup
   .matches(/[A-Z]/, 'Пароль должен содержать заглавную латинскую букву.')
   .matches(/[a-z]/, 'Пароль должен содержать строчную латинскую букву.');
 
+export const EMAIL_OTP_LENGTH = 8;
+
 export const emailOtpCodeSchema = yup
   .string()
   .trim()
   .required('Введите код из письма.')
-  .matches(/^\d{6,8}$/, 'Введите код из письма (6–8 цифр).');
+  .matches(/^\d{8}$/, `Введите ${EMAIL_OTP_LENGTH}-значный код из письма.`);

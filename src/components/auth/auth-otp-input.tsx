@@ -6,7 +6,7 @@ import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { ZhanekoColors } from '@/src/theme/colors';
 
-const OTP_LENGTH = 6;
+const OTP_LENGTH = 8;
 const BOX_HEIGHT = 64;
 const BOX_GAP = 10;
 const BOX_MAX_WIDTH = 52;

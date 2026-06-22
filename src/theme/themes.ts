@@ -29,18 +29,25 @@ export type ZhanekoColorTokens = {
   textMutedLight: string;
   grayOverlay: string;
   grayOverlayStrong: string;
+  inputBackground: string;
   inputBorder: string;
   inputBorderError: string;
+  inputLabel: string;
+  inputPlaceholder: string;
   dialogueBubble: string;
   buttonPrimaryBg: string;
   buttonPrimaryText: string;
   buttonSecondaryBg: string;
+  card: string;
   income: string;
   expense: string;
   icon: string;
   segmentSelectedBg: string;
   segmentIdleBg: string;
   bottomSheetBg: string;
+  tabBarActive: string;
+  tabBarInactive: string;
+  modalOverlay: string;
 };
 
 export type ZhanekoRgbTokens = {
@@ -55,6 +62,7 @@ export type ZhanekoRgbTokens = {
   textMutedLight: string;
   grayOverlay: string;
   grayOverlayStrong: string;
+  card: string;
   income: string;
   expense: string;
   white: string;
@@ -83,7 +91,7 @@ const darkTheme: AppThemeDefinition = {
   available: true,
   colorScheme: 'dark',
   colors: {
-    background: '#000000',
+    background: '#0A0A0C',
     surface: '#141414',
     surfaceElevated: '#FFFFFF1A',
     border: '#FFFFFF05',
@@ -92,93 +100,109 @@ const darkTheme: AppThemeDefinition = {
     textMutedLight: '#FFFFFF99',
     grayOverlay: '#99999926',
     grayOverlayStrong: '#99999933',
-    inputBorder: '#FFFFFF1A',
-    inputBorderError: '#EF4444',
+    inputBackground: '#18181C',
+    inputBorder: '#2C2C32',
+    inputBorderError: '#FF5C5C',
+    inputLabel: '#8E8E93',
+    inputPlaceholder: '#8E8E93',
     dialogueBubble: '#141414',
-    buttonPrimaryBg: '#FFFFFF',
-    buttonPrimaryText: '#000000',
-    buttonSecondaryBg: '#FFFFFF1A',
-    income: '#22C55E',
-    expense: '#EF4444',
+    buttonPrimaryBg: '#1EDF7A',
+    buttonPrimaryText: '#0A0A0C',
+    buttonSecondaryBg: 'transparent',
+    card: '#232328',
+    income: '#1EDF7A',
+    expense: '#FF5C5C',
     icon: '#FFFFFF',
     segmentSelectedBg: '#FFFFFF1A',
     segmentIdleBg: 'transparent',
     bottomSheetBg: '#141414',
+    tabBarActive: '#1EDF7A',
+    tabBarInactive: '#4B4B52',
+    modalOverlay: 'rgba(0, 0, 0, 0.5)',
   },
   rgb: {
-    background: '0 0 0',
+    background: '10 10 12',
     surface: '20 20 20',
     surfaceElevated: '26 26 26',
     surfaceMuted: '31 31 31',
     border: '5 5 5',
-    borderStrong: '26 26 26',
+    borderStrong: '44 44 50',
     text: '255 255 255',
     textMuted: '77 77 77',
     textMutedLight: '153 153 153',
     grayOverlay: '23 23 23',
     grayOverlayStrong: '31 31 31',
-    income: '34 197 94',
-    expense: '239 68 68',
+    card: '35 35 40',
+    income: '30 223 122',
+    expense: '255 92 92',
     white: '255 255 255',
-    black: '0 0 0',
+    black: '10 10 12',
     gray: '153 153 153',
     darkGray: '77 77 77',
     lightBrown: '255 255 255',
-    brown: '0 0 0',
-    primaryAccent: '255 255 255',
+    brown: '10 10 12',
+    primaryAccent: '30 223 122',
   },
 };
 
 const lightTheme: AppThemeDefinition = {
   id: 'light',
   label: 'Светлая',
-  description: 'Светлый фон с серыми карточками',
+  description: 'Светлый фон #F2F2F7 с белыми карточками',
   available: true,
   colorScheme: 'light',
   colors: {
-    background: ZHANEKO_PALETTE.white,
-    surface: ZHANEKO_PALETTE.gray,
-    surfaceElevated: ZHANEKO_PALETTE.white,
-    border: ZHANEKO_PALETTE.darkGray,
-    text: ZHANEKO_PALETTE.brown,
-    textMuted: ZHANEKO_PALETTE.darkGray,
-    textMutedLight: ZHANEKO_PALETTE.darkGray,
-    grayOverlay: '#D0D2CF80',
-    grayOverlayStrong: '#575C5526',
-    inputBorder: ZHANEKO_PALETTE.darkGray,
-    inputBorderError: ZHANEKO_PALETTE.brown,
-    dialogueBubble: ZHANEKO_PALETTE.gray,
-    buttonPrimaryBg: ZHANEKO_PALETTE.brown,
-    buttonPrimaryText: ZHANEKO_PALETTE.white,
-    buttonSecondaryBg: ZHANEKO_PALETTE.gray,
-    income: ZHANEKO_PALETTE.lightBrown,
-    expense: ZHANEKO_PALETTE.brown,
-    icon: ZHANEKO_PALETTE.brown,
-    segmentSelectedBg: ZHANEKO_PALETTE.white,
+    background: '#F2F2F7',
+    surface: '#FFFFFF',
+    surfaceElevated: '#FFFFFF',
+    border: '#E5E5EA',
+    text: '#0A0A0C',
+    textMuted: '#636366',
+    textMutedLight: '#A1A1AA',
+    grayOverlay: '#00000014',
+    grayOverlayStrong: '#0000001F',
+    inputBackground: '#FFFFFF',
+    inputBorder: '#E5E5EA',
+    inputBorderError: '#EF4444',
+    inputLabel: '#636366',
+    inputPlaceholder: '#E5E5EA',
+    dialogueBubble: '#FFFFFF',
+    buttonPrimaryBg: '#17B85E',
+    buttonPrimaryText: '#0A0A0C',
+    buttonSecondaryBg: 'transparent',
+    card: '#FFFFFF',
+    income: '#17B85E',
+    expense: '#EF4444',
+    icon: '#0A0A0C',
+    segmentSelectedBg: '#FFFFFF',
     segmentIdleBg: 'transparent',
-    bottomSheetBg: ZHANEKO_PALETTE.white,
+    bottomSheetBg: '#FFFFFF',
+    tabBarActive: '#17B85E',
+    tabBarInactive: '#A1A1AA',
+    modalOverlay: 'rgba(10, 10, 12, 0.4)',
   },
   rgb: {
-    background: ZHANEKO_PALETTE_RGB.white,
-    surface: ZHANEKO_PALETTE_RGB.gray,
-    surfaceElevated: ZHANEKO_PALETTE_RGB.white,
-    surfaceMuted: ZHANEKO_PALETTE_RGB.darkGray,
-    border: ZHANEKO_PALETTE_RGB.darkGray,
-    borderStrong: ZHANEKO_PALETTE_RGB.brown,
-    text: ZHANEKO_PALETTE_RGB.brown,
-    textMuted: ZHANEKO_PALETTE_RGB.darkGray,
-    textMutedLight: ZHANEKO_PALETTE_RGB.darkGray,
-    grayOverlay: ZHANEKO_PALETTE_RGB.gray,
-    grayOverlayStrong: ZHANEKO_PALETTE_RGB.darkGray,
-    income: ZHANEKO_PALETTE_RGB.lightBrown,
-    expense: ZHANEKO_PALETTE_RGB.brown,
-    white: ZHANEKO_PALETTE_RGB.white,
-    black: ZHANEKO_PALETTE_RGB.brown,
-    gray: ZHANEKO_PALETTE_RGB.gray,
-    darkGray: ZHANEKO_PALETTE_RGB.darkGray,
-    lightBrown: ZHANEKO_PALETTE_RGB.lightBrown,
-    brown: ZHANEKO_PALETTE_RGB.brown,
-    primaryAccent: ZHANEKO_PALETTE_RGB.brown,
+    background: '242 242 247',
+    surface: '255 255 255',
+    surfaceElevated: '255 255 255',
+    surfaceMuted: '229 229 234',
+    border: '229 229 234',
+    borderStrong: '199 199 204',
+    text: '10 10 12',
+    textMuted: '99 99 102',
+    textMutedLight: '161 161 170',
+    grayOverlay: '0 0 0',
+    grayOverlayStrong: '0 0 0',
+    card: '255 255 255',
+    income: '23 184 94',
+    expense: '239 68 68',
+    white: '255 255 255',
+    black: '10 10 12',
+    gray: '229 229 234',
+    darkGray: '99 99 102',
+    lightBrown: '23 184 94',
+    brown: '10 10 12',
+    primaryAccent: '23 184 94',
   },
 };
 

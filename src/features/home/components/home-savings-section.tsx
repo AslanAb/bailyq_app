@@ -7,10 +7,11 @@ import {
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, Pressable } from 'react-native';
+import { Alert, Platform, Pressable } from 'react-native';
 import * as yup from 'yup';
 
 import { AppBottomSheetModal, type AppBottomSheetModalRef } from '@/src/components/app-bottom-sheet-modal';
+import { ConfirmDialog } from '@/src/components/confirm-dialog';
 import { FormInputField } from '@/src/components/form-input-field';
 import { Box } from '@/components/ui/box';
 import { Button, ButtonText } from '@/components/ui/button';
@@ -76,6 +77,8 @@ export function HomeSavingsSection({
   const [savingsGoalAdjustmentType, setSavingsGoalAdjustmentType] = useState<
     'deposit' | 'withdrawal'
   >('deposit');
+  const [isArchiveSavingsGoalConfirmVisible, setIsArchiveSavingsGoalConfirmVisible] =
+    useState(false);
 
   const createPiggyBankMovementMutation = useCreatePiggyBankMovementMutation();
   const createSavingsGoalMutation = useCreateSavingsGoalMutation();
@@ -298,8 +301,27 @@ export function HomeSavingsSection({
     savingsGoalAmountDraft,
   ]);
 
+  const confirmArchiveSavingsGoal = useCallback(async () => {
+    if (!editingSavingsGoalRef.current) {
+      return;
+    }
+
+    await archiveSavingsGoalMutation.mutateAsync(editingSavingsGoalRef.current.id);
+    setIsArchiveSavingsGoalConfirmVisible(false);
+    savingsGoalSheetRef.current?.dismiss();
+    showSuccessToast({
+      text1: 'Готово',
+      text2: 'Цель накопления удалена.',
+    });
+  }, [archiveSavingsGoalMutation]);
+
   const handleArchiveSavingsGoal = useCallback(() => {
     if (!editingSavingsGoalRef.current) {
+      return;
+    }
+
+    if (Platform.OS === 'web') {
+      setIsArchiveSavingsGoalConfirmVisible(true);
       return;
     }
 
@@ -309,18 +331,11 @@ export function HomeSavingsSection({
         style: 'destructive',
         text: 'Удалить',
         onPress: () => {
-          void (async () => {
-            await archiveSavingsGoalMutation.mutateAsync(editingSavingsGoalRef.current!.id);
-            savingsGoalSheetRef.current?.dismiss();
-            showSuccessToast({
-              text1: 'Готово',
-              text2: 'Цель накопления удалена.',
-            });
-          })();
+          void confirmArchiveSavingsGoal();
         },
       },
     ]);
-  }, [archiveSavingsGoalMutation]);
+  }, [confirmArchiveSavingsGoal]);
 
   const isPiggyBankSubmitting = createPiggyBankMovementMutation.isPending;
   const isSavingsGoalSubmitting =
@@ -329,10 +344,23 @@ export function HomeSavingsSection({
 
   return (
     <>
+      <ConfirmDialog
+        cancelLabel="Отмена"
+        confirmLabel="Удалить"
+        destructive
+        isConfirming={archiveSavingsGoalMutation.isPending}
+        message="Она станет неактивной."
+        title="Удалить цель накопления?"
+        visible={isArchiveSavingsGoalConfirmVisible}
+        onCancel={() => setIsArchiveSavingsGoalConfirmVisible(false)}
+        onConfirm={() => {
+          void confirmArchiveSavingsGoal();
+        }}
+      />
       {showPiggy || showGoals ? (
         <VStack space="md">
           {showPiggy ? (
-            <Box className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4">
+            <Box className="rounded-2xl border border-outline-200 bg-card px-5 py-4">
           <VStack space="md">
             <Box className="flex-row items-center">
               <Box className="mr-3 h-11 w-11 items-center justify-center rounded-2xl bg-warning-100">
@@ -405,7 +433,7 @@ export function HomeSavingsSection({
               return (
                 <Box
                   key={goal.id}
-                  className="rounded-2xl border border-outline-200 bg-background-50 px-5 py-4"
+                  className="rounded-2xl border border-outline-200 bg-card px-5 py-4"
                 >
                   <VStack space="md">
                     <Box className="flex-row items-start">
@@ -470,7 +498,7 @@ export function HomeSavingsSection({
               );
             })
           ) : (
-            <Box className="rounded-2xl border border-dashed border-outline-300 bg-background-50 px-5 py-5">
+            <Box className="rounded-2xl border border-dashed border-outline-300 bg-card px-5 py-5">
               <Text className="text-sm text-typography-500">
                 Целей пока нет. Создайте первую, например «Отпуск», и добавляйте суммы по мере
                 накопления.
@@ -507,13 +535,13 @@ export function HomeSavingsSection({
               </Heading>
               <Pressable
                 onPress={() => piggyBankSheetRef.current?.dismiss()}
-                className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
+                className="h-10 w-10 items-center justify-center rounded-full bg-card"
               >
                 <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 
-            <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+            <Box className="rounded-2xl border border-outline-200 bg-card px-4 py-4">
               <Text className="text-sm text-typography-500">Сейчас в копилке</Text>
               <Heading size="lg" className="text-typography-900">
                 {formatCurrency(data.piggyBankBalance)}
@@ -583,7 +611,7 @@ export function HomeSavingsSection({
               </Heading>
               <Pressable
                 onPress={() => savingsGoalSheetRef.current?.dismiss()}
-                className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
+                className="h-10 w-10 items-center justify-center rounded-full bg-card"
               >
                 <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
@@ -673,14 +701,14 @@ export function HomeSavingsSection({
               </Heading>
               <Pressable
                 onPress={() => savingsGoalAmountSheetRef.current?.dismiss()}
-                className="h-10 w-10 items-center justify-center rounded-full bg-background-50"
+                className="h-10 w-10 items-center justify-center rounded-full bg-card"
               >
                 <Feather name="x" size={18} color={ZhanekoColors.icon} />
               </Pressable>
             </Box>
 
             {adjustingSavingsGoalRef.current ? (
-              <Box className="rounded-2xl border border-outline-200 bg-background-50 px-4 py-4">
+              <Box className="rounded-2xl border border-outline-200 bg-card px-4 py-4">
                 <Text className="text-sm text-typography-500">
                   {adjustingSavingsGoalRef.current.name}
                 </Text>

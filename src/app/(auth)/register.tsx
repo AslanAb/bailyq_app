@@ -111,7 +111,7 @@ export default function RegisterScreen() {
         <AuthField
           control={control}
           name="email"
-          showLabel={false}
+          label="Email"
           inputProps={{
             placeholder: 'Email',
             keyboardType: 'email-address',

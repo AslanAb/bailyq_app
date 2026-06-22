@@ -183,6 +183,43 @@ function mapObligationStatus(row: ObligationStatusRow): AnalyticsObligationRow {
   };
 }
 
+function sumSavingsGoalMovements(movements: PiggyBankMovementForChart[]) {
+  return movements.reduce(
+    (totals, movement) => {
+      if (movement.movementType === 'deposit') {
+        totals.deposits += movement.amount;
+      } else {
+        totals.withdrawals += movement.amount;
+      }
+
+      return totals;
+    },
+    { deposits: 0, withdrawals: 0 }
+  );
+}
+
+function patchDashboardSavingsGoalsFromMovements(
+  dashboard: PeriodDashboard,
+  movements: PiggyBankMovementForChart[]
+): PeriodDashboard {
+  const { deposits: savingsGoalsDepositsTotal, withdrawals: savingsGoalsWithdrawalsTotal } =
+    sumSavingsGoalMovements(movements);
+  const savingsGoalsNetExpenseTotal =
+    savingsGoalsDepositsTotal - savingsGoalsWithdrawalsTotal;
+
+  return {
+    ...dashboard,
+    savingsGoalsDepositsTotal,
+    savingsGoalsWithdrawalsTotal,
+    savingsGoalsNetExpenseTotal,
+    totalExpenses:
+      dashboard.ordinaryExpensesTotal +
+      dashboard.obligationsPaidTotal +
+      dashboard.piggyBankNetExpenseTotal +
+      savingsGoalsNetExpenseTotal,
+  };
+}
+
 function mapPeriodDashboard(row: PeriodDashboardRow): PeriodDashboard {
   const period = mapReportingPeriod({
     id: row.period_id,
@@ -370,9 +407,10 @@ async function getSavingsGoalMovementsForPeriod(
 
   const { data, error } = await supabase
     .from('savings_goal_movements')
-    .select('amount, movement_type, created_at')
+    .select('amount, movement_type, created_at, savings_goals!inner(is_active)')
     .eq('user_id', userId)
     .eq('period_id', periodId)
+    .eq('savings_goals.is_active', true)
     .order('created_at', { ascending: true })
     .returns<PiggyBankMovementRow[]>();
 
@@ -388,7 +426,7 @@ async function getSavingsGoalMovementsForPeriod(
 }
 
 function getPeriodDisplayTitle(period: ReportingPeriodListItem) {
-  return period.status === 'active' ? 'Текущий ОП' : period.title;
+  return period.title;
 }
 
 export async function getExpensePeriodComparison(
@@ -466,6 +504,11 @@ export async function getPeriodAnalytics(periodId: string): Promise<PeriodAnalyt
     getSavingsGoalMovementsForPeriod(periodId, user.id),
   ]);
 
+  const patchedDashboard = patchDashboardSavingsGoalsFromMovements(
+    dashboard,
+    savingsGoalMovements
+  );
+
   const salaryDayOfMonth = normalizeSalaryDayOfMonth(
     financialSettingsResponse.data?.salary_day_of_month
   );
@@ -473,25 +516,25 @@ export async function getPeriodAnalytics(periodId: string): Promise<PeriodAnalyt
   const categoryIncomes = buildCategoryIncomes(transactions);
   const dailySeries = buildDailySeries(
     transactions,
-    dashboard,
+    patchedDashboard,
     salaryDayOfMonth,
     piggyBankMovements,
     savingsGoalMovements
   );
-  const cumulativeSeries = buildCumulativeSeries(dailySeries, dashboard.openingBalance);
-  const obligationExpensesTotal = dashboard.obligationsPaidTotal;
+  const cumulativeSeries = buildCumulativeSeries(dailySeries, patchedDashboard.openingBalance);
+  const obligationExpensesTotal = patchedDashboard.obligationsPaidTotal;
   const expenseDonutBreakdown = buildExpenseDonutBreakdown(
     transactions,
-    dashboard.totalExpenses,
-    dashboard.piggyBankDepositsTotal,
-    dashboard.piggyBankWithdrawalsTotal,
-    dashboard.savingsGoalsDepositsTotal,
-    dashboard.savingsGoalsWithdrawalsTotal
+    patchedDashboard.totalExpenses,
+    patchedDashboard.piggyBankDepositsTotal,
+    patchedDashboard.piggyBankWithdrawalsTotal,
+    patchedDashboard.savingsGoalsDepositsTotal,
+    patchedDashboard.savingsGoalsWithdrawalsTotal
   );
   const currentComparison = comparison.find((item) => item.id === periodId) ?? null;
 
   return {
-    dashboard,
+    dashboard: patchedDashboard,
     transactions,
     obligations,
     categoryExpenses,
@@ -503,10 +546,11 @@ export async function getPeriodAnalytics(periodId: string): Promise<PeriodAnalyt
     expenseDonutBreakdown,
     topExpenses: buildTopTransactions(transactions, 'expense'),
     topIncomes: buildTopTransactions(transactions, 'income'),
-    averageDailyExpense: dashboard.ordinaryExpensesTotal / getDaysInPeriod(dashboard, salaryDayOfMonth),
-    daysInPeriod: getDaysInPeriod(dashboard, salaryDayOfMonth),
-    savingsRate: getSavingsRate(dashboard),
-    ordinaryVsObligation: getOrdinaryVsObligation(dashboard),
+    averageDailyExpense:
+      patchedDashboard.ordinaryExpensesTotal / getDaysInPeriod(patchedDashboard, salaryDayOfMonth),
+    daysInPeriod: getDaysInPeriod(patchedDashboard, salaryDayOfMonth),
+    savingsRate: getSavingsRate(patchedDashboard),
+    ordinaryVsObligation: getOrdinaryVsObligation(patchedDashboard),
     periodInsights: buildPeriodInsights(currentComparison, previousComparison),
   };
 }

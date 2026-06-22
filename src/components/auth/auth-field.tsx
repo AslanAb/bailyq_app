@@ -1,13 +1,21 @@
 'use client';
 
 import Feather from '@expo/vector-icons/Feather';
-import { useState, type ComponentProps } from 'react';
-import { Pressable } from 'react-native';
+import { useMemo, useState, type ComponentProps } from 'react';
+import { Platform, Pressable } from 'react-native';
 import { type Control, FieldPath, FieldValues, useController } from 'react-hook-form';
 
 import { Input, InputField, InputSlot } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
+import {
+  AUTH_FIELD_INPUT_LAYOUT_CLASS,
+  AUTH_FIELD_INPUT_TEXT_LAYOUT_CLASS,
+  AUTH_FIELD_LABEL_LAYOUT_CLASS,
+  getAuthFieldColors,
+} from '@/src/components/auth/auth-field-styles';
+import { interFont } from '@/src/theme/typography';
+import { useAppTheme } from '@/src/providers/theme-provider';
 import { ZhanekoColors } from '@/src/theme/colors';
 
 type InputFieldProps = Omit<
@@ -34,6 +42,8 @@ export function AuthField<TFieldValues extends FieldValues>({
   transformValue,
   inputProps,
 }: AuthFieldProps<TFieldValues>) {
+  const { colors } = useAppTheme();
+  const authColors = useMemo(() => getAuthFieldColors(colors), [colors]);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const { field, fieldState } = useController({
     control,
@@ -41,19 +51,71 @@ export function AuthField<TFieldValues extends FieldValues>({
   });
 
   const isSecure = inputProps?.secureTextEntry === true;
+  const hasError = Boolean(fieldState.error);
+
+  const labelStyle = useMemo(
+    () => ({
+      color: authColors.label,
+      fontFamily: interFont('400'),
+      fontSize: 13,
+      fontWeight: '400' as const,
+      lineHeight: 18,
+    }),
+    [authColors.label]
+  );
+
+  const inputStyle = useMemo(
+    () => ({
+      backgroundColor: authColors.background,
+      borderColor: hasError ? ZhanekoColors.inputBorderError : authColors.border,
+      borderWidth: 1,
+      height: 52,
+      borderRadius: 16,
+    }),
+    [authColors.background, authColors.border, hasError]
+  );
+
+  const inputFieldStyle = useMemo(
+    () => ({
+      color: authColors.text,
+      fontFamily: interFont('400'),
+      fontSize: 16,
+      fontWeight: '400' as const,
+      lineHeight: 22,
+      paddingHorizontal: 16,
+      flex: 1,
+    }),
+    [authColors.text]
+  );
 
   return (
     <VStack space="sm">
-      {showLabel && !!label ? <Text className="text-sm text-typography-600">{label}</Text> : null}
+      {showLabel && !!label ? (
+        <Text
+          className={Platform.OS === 'web' ? AUTH_FIELD_LABEL_LAYOUT_CLASS : undefined}
+          style={labelStyle}
+        >
+          {label}
+        </Text>
+      ) : null}
       <Input
-        size="lg"
+        size="md"
         variant="outline"
-        isInvalid={!!fieldState.error}
-        className="h-[52px] rounded-2xl border bg-transparent"
-        style={{
-          borderWidth: 1,
-          borderColor: fieldState.error ? ZhanekoColors.inputBorderError : ZhanekoColors.inputBorder,
-        }}
+        isInvalid={hasError}
+        className={
+          Platform.OS === 'web'
+            ? `${AUTH_FIELD_INPUT_LAYOUT_CLASS} !border web:data-[focus=true]:!ring-0 web:data-[focus=true]:!ring-transparent`
+            : 'h-[52px] rounded-2xl border flex-row items-center overflow-hidden'
+        }
+        style={[
+          inputStyle,
+          Platform.OS === 'web'
+            ? {
+                borderColor: hasError ? ZhanekoColors.inputBorderError : authColors.border,
+                backgroundColor: authColors.background,
+              }
+            : undefined,
+        ]}
       >
         <InputField
           {...inputProps}
@@ -61,7 +123,9 @@ export function AuthField<TFieldValues extends FieldValues>({
           value={typeof field.value === 'string' ? field.value : ''}
           onBlur={field.onBlur}
           onChangeText={(value) => field.onChange(transformValue ? transformValue(value) : value)}
-          className="px-4 text-base text-typography-900 placeholder:text-typography-500"
+          placeholderTextColor={authColors.placeholder}
+          className={Platform.OS === 'web' ? AUTH_FIELD_INPUT_TEXT_LAYOUT_CLASS : 'px-4 flex-1'}
+          style={inputFieldStyle}
         />
         {isSecure ? (
           <InputSlot className="pr-4">

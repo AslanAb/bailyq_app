@@ -11,7 +11,7 @@ export function createNavigationTheme(themeId: AppThemeId): Theme {
     dark: colorScheme === 'dark',
     colors: {
       ...baseTheme.colors,
-      primary: colors.text,
+      primary: colors.buttonPrimaryBg,
       background: colors.background,
       card: colors.background,
       text: colors.text,

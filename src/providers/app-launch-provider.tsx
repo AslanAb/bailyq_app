@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   runOnJS,
@@ -58,7 +58,9 @@ export function AppLaunchProvider({ children }: PropsWithChildren) {
   const [isPlaybackFinished, setIsPlaybackFinished] = useState(false);
   const [hasHiddenNativeSplash, setHasHiddenNativeSplash] = useState(false);
   const isDismissingRef = useRef(false);
-  const overlayOpacity = useSharedValue(launchSkipped ? 0 : 0);
+  const overlayOpacity = useSharedValue(
+    launchSkipped ? 0 : Platform.OS === 'web' ? 1 : 0
+  );
 
   const unmountOverlay = useCallback(() => {
     setIsOverlayMounted(false);
@@ -72,6 +74,12 @@ export function AppLaunchProvider({ children }: PropsWithChildren) {
     isDismissingRef.current = true;
     markLaunchCompletedThisSession();
     setIsLaunchVisible(false);
+
+    if (Platform.OS === 'web') {
+      overlayOpacity.value = 0;
+      unmountOverlay();
+      return;
+    }
 
     overlayOpacity.value = withTiming(
       0,
@@ -88,7 +96,7 @@ export function AppLaunchProvider({ children }: PropsWithChildren) {
   }, [overlayOpacity, unmountOverlay]);
 
   const handleNativeSplashHandoff = useCallback(() => {
-    if (hasHiddenNativeSplash || Platform.OS === 'web') {
+    if (hasHiddenNativeSplash) {
       return;
     }
 
@@ -101,7 +109,7 @@ export function AppLaunchProvider({ children }: PropsWithChildren) {
   }, []);
 
   useEffect(() => {
-    if (!isOverlayMounted || launchSkipped) {
+    if (!isOverlayMounted || launchSkipped || Platform.OS === 'web') {
       return;
     }
 
@@ -110,16 +118,6 @@ export function AppLaunchProvider({ children }: PropsWithChildren) {
       easing: Easing.out(Easing.cubic),
     });
   }, [isOverlayMounted, launchSkipped, overlayOpacity]);
-
-  useEffect(() => {
-    if (!isOverlayMounted) {
-      return;
-    }
-
-    if (Platform.OS === 'web' && !hasHiddenNativeSplash) {
-      setHasHiddenNativeSplash(true);
-    }
-  }, [hasHiddenNativeSplash, isOverlayMounted]);
 
   useEffect(() => {
     if (!isOverlayMounted || !isPlaybackFinished || isLoading || isDismissingRef.current) {
@@ -142,17 +140,25 @@ export function AppLaunchProvider({ children }: PropsWithChildren) {
 
   return (
     <AppLaunchContext.Provider value={value}>
-      {children}
-      {isOverlayMounted ? (
-        <Animated.View pointerEvents="auto" style={[styles.overlay, overlayAnimatedStyle]}>
-          <AppLaunchScreen
-            canSkip={!isLoading}
-            onNativeSplashHandoff={handleNativeSplashHandoff}
-            onPlaybackFinished={handlePlaybackFinished}
-            onSkip={dismissLaunch}
-          />
-        </Animated.View>
-      ) : null}
+      <View style={styles.container}>
+        <View style={styles.content}>{children}</View>
+        {isOverlayMounted ? (
+          <Animated.View
+            style={[
+              styles.overlay,
+              overlayAnimatedStyle,
+              { pointerEvents: isLaunchVisible ? 'auto' : 'none' },
+            ]}
+          >
+            <AppLaunchScreen
+              canSkip={!isLoading}
+              onNativeSplashHandoff={handleNativeSplashHandoff}
+              onPlaybackFinished={handlePlaybackFinished}
+              onSkip={dismissLaunch}
+            />
+          </Animated.View>
+        ) : null}
+      </View>
     </AppLaunchContext.Provider>
   );
 }
@@ -168,9 +174,35 @@ export function useAppLaunch() {
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    position: 'relative',
+    minHeight: 0,
+    ...(Platform.OS === 'web'
+      ? {
+          width: '100%',
+          minHeight: '100dvh',
+        }
+      : null),
+  },
+  content: {
+    flex: 1,
+    minHeight: 0,
+    ...(Platform.OS === 'web'
+      ? {
+          width: '100%',
+        }
+      : null),
+  },
   overlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: LAUNCH_SPLASH_BACKGROUND,
     zIndex: 9999,
+    ...(Platform.OS === 'web'
+      ? {
+          width: '100%',
+          height: '100%',
+        }
+      : null),
   },
 });

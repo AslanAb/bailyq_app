@@ -6,13 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthLoadingScreen } from '@/src/components/auth-loading-screen';
 import { useAppLaunch } from '@/src/providers/app-launch-provider';
 import { useSession } from '@/src/providers/session-provider';
-import { ZhanekoColors } from '@/src/theme/colors';
+import { useAppTheme } from '@/src/providers/theme-provider';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import Fontisto from '@expo/vector-icons/Fontisto';
 
 const TAB_BAR_CONTENT_HEIGHT = 52;
 
 export default function TabsLayout() {
+  const { colors, themeId } = useAppTheme();
   const { isLaunchVisible } = useAppLaunch();
   const { isLoading, session } = useSession();
   const router = useRouter();
@@ -39,15 +40,16 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      key={themeId}
       initialRouteName="transactions"
       screenOptions={{
         headerShown: false,
         lazy: true,
-        tabBarActiveTintColor: ZhanekoColors.text,
-        tabBarInactiveTintColor: ZhanekoColors.textMuted,
+        tabBarActiveTintColor: colors.tabBarActive,
+        tabBarInactiveTintColor: colors.tabBarInactive,
         tabBarStyle: {
-          backgroundColor: ZhanekoColors.background,
-          borderTopColor: ZhanekoColors.border,
+          backgroundColor: colors.background,
+          borderTopColor: colors.border,
           borderTopWidth: 1,
           height: TAB_BAR_CONTENT_HEIGHT + tabBarBottomInset,
           paddingTop: 6,

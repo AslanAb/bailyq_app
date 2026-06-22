@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { analyticsQueryKeys } from '@/src/features/analytics/analytics.queries';
 import {
   adjustSavingsGoalAmount,
   archiveExpenseCategory,
@@ -218,6 +219,11 @@ export function useArchiveSavingsGoalMutation() {
 
   return useMutation({
     mutationFn: (goalId: string) => archiveSavingsGoal(goalId),
-    onSuccess: () => invalidateFromExpensesContext(queryClient),
+    onSuccess: async () => {
+      await invalidateFromExpensesContext(queryClient);
+      await queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === analyticsQueryKeys.period('')[0],
+      });
+    },
   });
 }

@@ -33,7 +33,6 @@ export function PeriodSelector({
     >
       {periods.map((period) => {
         const isSelected = period.id === selectedPeriodId;
-        const isActive = period.status === 'active';
 
         return (
           <Pressable
@@ -49,7 +48,7 @@ export function PeriodSelector({
               className="text-sm font-medium"
               style={{ color: isSelected ? selectedTextColor : ZhanekoColors.text }}
             >
-              {isActive ? 'Текущий ОП' : period.title}
+              {period.title}
             </Text>
             <Text className="text-xs text-typography-500">
               с {formatReportingPeriodStartLabel(period.startDate)}

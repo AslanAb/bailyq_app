@@ -105,17 +105,19 @@ export function PeriodMovementSection({ analytics }: { analytics: PeriodAnalytic
           </Box>
         ) : null}
 
-        {dashboard.savingsGoalsDepositsTotal || dashboard.savingsGoalsWithdrawalsTotal ? (
+        {savingsGoalsNetExpenseTotal !== 0 ? (
           <MetricCard
             title="Накопить на"
             value={
               savingsGoalsNetExpenseTotal > 0
                 ? `-${formatCurrency(savingsGoalsNetExpenseTotal)}`
-                : savingsGoalsNetExpenseTotal < 0
-                  ? `+${formatCurrency(Math.abs(savingsGoalsNetExpenseTotal))}`
-                  : formatCurrency(0)
+                : `+${formatCurrency(Math.abs(savingsGoalsNetExpenseTotal))}`
             }
-            subtitle={`Положено ${formatCurrency(dashboard.savingsGoalsDepositsTotal)} · снято ${formatCurrency(dashboard.savingsGoalsWithdrawalsTotal)}`}
+            subtitle={
+              dashboard.savingsGoalsDepositsTotal || dashboard.savingsGoalsWithdrawalsTotal
+                ? `Положено ${formatCurrency(dashboard.savingsGoalsDepositsTotal)} · снято ${formatCurrency(dashboard.savingsGoalsWithdrawalsTotal)}`
+                : undefined
+            }
           />
         ) : null}
       </VStack>

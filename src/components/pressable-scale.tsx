@@ -1,11 +1,13 @@
 import { forwardRef, type ReactNode } from 'react';
 import {
+  Platform,
   Pressable,
   type PressableProps,
   type StyleProp,
   type View,
   type ViewStyle,
 } from 'react-native';
+import { cssInterop } from 'nativewind';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -13,6 +15,10 @@ import Animated, {
 } from 'react-native-reanimated';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+if (Platform.OS === 'web') {
+  cssInterop(AnimatedPressable, { className: 'style' });
+}
 
 const PRESS_SPRING = {
   damping: 18,

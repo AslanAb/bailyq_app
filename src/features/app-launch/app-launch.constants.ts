@@ -1,4 +1,4 @@
-export const LAUNCH_SPLASH_BACKGROUND = '#000000';
+export const LAUNCH_SPLASH_BACKGROUND = '#0A0A0C';
 
 export const LAUNCH_VIDEO_SOURCE = require('@/assets/videos/first_loading.mp4') as number;
 

@@ -1,9 +1,11 @@
 import Feather from '@expo/vector-icons/Feather';
+import { useEffect, useState } from 'react';
 import { Dimensions, Platform, ScrollView, type ViewStyle } from 'react-native';
 import { PieChart } from 'react-native-gifted-charts';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 
 import { Box } from '@/components/ui/box';
+import { Button, ButtonText } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import {
@@ -28,6 +30,7 @@ const POINT_SPACING = 28;
 const Y_AXIS_WIDTH = 46;
 const DONUT_RADIUS = 118;
 const DONUT_INNER_RADIUS = 82;
+const ANALYTICS_EXPENSE_LIST_VISIBLE_COUNT = 5;
 const PREVIOUS_PERIOD_BAR_COLOR = ZhanekoColors.textMutedLight;
 const CURRENT_PERIOD_BAR_COLOR = ZhanekoColors.expense;
 
@@ -104,6 +107,16 @@ export function ExpensePeriodComparisonChart({
   const baseLabel = basePeriodTitle ?? 'Первый период';
   const compareLabel = comparePeriodTitle ?? 'Второй период';
   const periodsAreSame = !!basePeriodId && !!comparePeriodId && basePeriodId === comparePeriodId;
+  const [isListExpanded, setIsListExpanded] = useState(false);
+  const hiddenItemsCount = Math.max(0, safeItems.length - ANALYTICS_EXPENSE_LIST_VISIBLE_COUNT);
+  const visibleItems = isListExpanded
+    ? safeItems
+    : safeItems.slice(0, ANALYTICS_EXPENSE_LIST_VISIBLE_COUNT);
+  const itemsKey = `${basePeriodId ?? ''}|${comparePeriodId ?? ''}|${safeItems.map((item) => item.id).join('|')}`;
+
+  useEffect(() => {
+    setIsListExpanded(false);
+  }, [itemsKey]);
 
   return (
     <ChartSection
@@ -158,7 +171,7 @@ export function ExpensePeriodComparisonChart({
             </Box>
 
             <VStack space="sm">
-              {safeItems.map((item) => {
+              {visibleItems.map((item) => {
                 const iconName = resolveExpenseItemIcon(item);
                 const diff = item.currentAmount - item.previousAmount;
                 const diffColor =
@@ -211,6 +224,21 @@ export function ExpensePeriodComparisonChart({
                   </Box>
                 );
               })}
+
+              {hiddenItemsCount > 0 ? (
+                <Button
+                  size="md"
+                  variant="outline"
+                  action="secondary"
+                  onPress={() => {
+                    setIsListExpanded((current) => !current);
+                  }}
+                >
+                  <ButtonText>
+                    {isListExpanded ? 'Скрыть' : `Показать ещё ${hiddenItemsCount}`}
+                  </ButtonText>
+                </Button>
+              ) : null}
             </VStack>
           </>
         )}
@@ -277,6 +305,16 @@ export function ExpenseDonutChart({
 }) {
   const safeItems = items ?? [];
   const safeTotal = totalExpenses ?? 0;
+  const [isListExpanded, setIsListExpanded] = useState(false);
+  const hiddenItemsCount = Math.max(0, safeItems.length - ANALYTICS_EXPENSE_LIST_VISIBLE_COUNT);
+  const visibleItems = isListExpanded
+    ? safeItems
+    : safeItems.slice(0, ANALYTICS_EXPENSE_LIST_VISIBLE_COUNT);
+  const itemsKey = safeItems.map((item) => item.id).join('|');
+
+  useEffect(() => {
+    setIsListExpanded(false);
+  }, [itemsKey]);
 
   if (!safeItems.length || safeTotal <= 0) {
     return (
@@ -327,7 +365,7 @@ export function ExpenseDonutChart({
         </Box>
 
         <VStack space="sm">
-          {safeItems.map((item) => {
+          {visibleItems.map((item) => {
             const iconName = resolveDonutItemIcon(item);
 
             return (
@@ -353,6 +391,23 @@ export function ExpenseDonutChart({
               </Box>
             );
           })}
+
+          {hiddenItemsCount > 0 ? (
+            <Button
+              size="md"
+              variant="outline"
+              action="secondary"
+              onPress={() => {
+                setIsListExpanded((current) => !current);
+              }}
+            >
+              <ButtonText>
+                {isListExpanded
+                  ? 'Скрыть'
+                  : `Показать ещё ${hiddenItemsCount}`}
+              </ButtonText>
+            </Button>
+          ) : null}
         </VStack>
       </VStack>
     </ChartSection>
@@ -615,6 +670,16 @@ export function CumulativeBalanceChart({ series }: { series: DailySeriesPoint[] 
 
 export function ObligationsChart({ obligations }: { obligations: AnalyticsObligationRow[] }) {
   const items = obligations.filter((item) => item.plannedAmount > 0 || item.paidAmount > 0);
+  const [isListExpanded, setIsListExpanded] = useState(false);
+  const hiddenItemsCount = Math.max(0, items.length - ANALYTICS_EXPENSE_LIST_VISIBLE_COUNT);
+  const visibleItems = isListExpanded
+    ? items
+    : items.slice(0, ANALYTICS_EXPENSE_LIST_VISIBLE_COUNT);
+  const itemsKey = items.map((item) => item.id).join('|');
+
+  useEffect(() => {
+    setIsListExpanded(false);
+  }, [itemsKey]);
 
   if (!items.length) {
     return (
@@ -629,7 +694,7 @@ export function ObligationsChart({ obligations }: { obligations: AnalyticsObliga
   return (
     <ChartSection title="Обязательные платежи" subtitle="Доля каждой нагрузки от общего плана">
       <VStack space="sm">
-        {items.map((item) => {
+        {visibleItems.map((item) => {
           const sharePercentage =
             totalPlanned > 0
               ? Math.round((item.plannedAmount / totalPlanned) * 1000) / 10
@@ -661,6 +726,21 @@ export function ObligationsChart({ obligations }: { obligations: AnalyticsObliga
             </Box>
           );
         })}
+
+        {hiddenItemsCount > 0 ? (
+          <Button
+            size="md"
+            variant="outline"
+            action="secondary"
+            onPress={() => {
+              setIsListExpanded((current) => !current);
+            }}
+          >
+            <ButtonText>
+              {isListExpanded ? 'Скрыть' : `Показать ещё ${hiddenItemsCount}`}
+            </ButtonText>
+          </Button>
+        ) : null}
       </VStack>
     </ChartSection>
   );

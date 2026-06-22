@@ -143,6 +143,8 @@ function buildDarkThemeVars(theme: AppThemeDefinition) {
     '--color-background-muted': rgb.surfaceMuted,
     '--color-background-info': rgb.surface,
 
+    '--color-card': rgb.card,
+
     '--color-indicator-primary': rgb.text,
     '--color-indicator-info': rgb.textMutedLight,
     '--color-indicator-error': rgb.expense,
@@ -198,8 +200,8 @@ function buildLightThemeVars(theme: AppThemeDefinition) {
     '--color-error-200': rgb.lightBrown,
     '--color-error-300': rgb.lightBrown,
     '--color-error-400': rgb.lightBrown,
-    '--color-error-500': rgb.brown,
-    '--color-error-600': rgb.brown,
+    '--color-error-500': rgb.expense,
+    '--color-error-600': rgb.expense,
     '--color-error-700': rgb.lightBrown,
     '--color-error-800': rgb.gray,
     '--color-error-900': rgb.white,
@@ -211,8 +213,8 @@ function buildLightThemeVars(theme: AppThemeDefinition) {
     '--color-success-200': rgb.lightBrown,
     '--color-success-300': rgb.lightBrown,
     '--color-success-400': rgb.lightBrown,
-    '--color-success-500': rgb.lightBrown,
-    '--color-success-600': rgb.lightBrown,
+    '--color-success-500': rgb.income,
+    '--color-success-600': rgb.income,
     '--color-success-700': rgb.gray,
     '--color-success-800': rgb.white,
     '--color-success-900': rgb.white,
@@ -283,15 +285,17 @@ function buildLightThemeVars(theme: AppThemeDefinition) {
     '--color-background-900': rgb.text,
     '--color-background-950': rgb.text,
 
-    '--color-background-error': rgb.brown,
-    '--color-background-warning': rgb.lightBrown,
-    '--color-background-success': rgb.lightBrown,
+    '--color-background-error': rgb.expense,
+    '--color-background-warning': rgb.textMutedLight,
+    '--color-background-success': rgb.income,
     '--color-background-muted': rgb.surfaceMuted,
     '--color-background-info': rgb.surface,
 
+    '--color-card': rgb.card,
+
     '--color-indicator-primary': rgb.primaryAccent,
     '--color-indicator-info': rgb.textMutedLight,
-    '--color-indicator-error': rgb.brown,
+    '--color-indicator-error': rgb.expense,
   } as const;
 }
 

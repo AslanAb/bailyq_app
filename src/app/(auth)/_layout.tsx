@@ -4,9 +4,10 @@ import { useEffect } from 'react';
 import { AuthLoadingScreen } from '@/src/components/auth-loading-screen';
 import { useAppLaunch } from '@/src/providers/app-launch-provider';
 import { useSession } from '@/src/providers/session-provider';
-import { ZhanekoColors } from '@/src/theme/colors';
+import { useAppTheme } from '@/src/providers/theme-provider';
 
 export default function AuthLayout() {
+  const { colors, themeId } = useAppTheme();
   const { isLaunchVisible } = useAppLaunch();
   const { isLoading, session } = useSession();
   const router = useRouter();
@@ -31,10 +32,11 @@ export default function AuthLayout() {
 
   return (
     <Stack
+      key={themeId}
       screenOptions={{
         headerShown: false,
         animation: 'slide_from_right',
-        contentStyle: { backgroundColor: ZhanekoColors.background },
+        contentStyle: { backgroundColor: colors.background, flex: 1 },
         freezeOnBlur: true,
       }}
     />

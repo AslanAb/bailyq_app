@@ -12,7 +12,7 @@ import { AuthField } from '@/src/components/auth/auth-field';
 import { AuthOtpInput } from '@/src/components/auth/auth-otp-input';
 import { AuthScreen } from '@/src/components/auth/auth-screen';
 import { useResendCooldown } from '@/src/hooks/use-resend-cooldown';
-import { emailOtpCodeSchema, emailSchema } from '@/src/lib/form-validation';
+import { emailOtpCodeSchema, emailSchema, EMAIL_OTP_LENGTH } from '@/src/lib/form-validation';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { getUserFacingErrorMessage } from '@/src/lib/user-facing-errors';
@@ -133,7 +133,7 @@ export default function VerifyEmailScreen() {
           <AuthButton
             label={loading ? 'Проверяем...' : 'Подтвердить email'}
             loading={loading}
-            disabled={!emailValue?.trim() || codeValue.trim().length < 6}
+            disabled={!emailValue?.trim() || codeValue.trim().length < EMAIL_OTP_LENGTH}
             onPress={handleVerifyEmail}
           />
           <AuthButton
@@ -152,7 +152,10 @@ export default function VerifyEmailScreen() {
       }
     >
       <View style={{ paddingBottom: 16 }}>
-        <AuthDialogueHeader question="Я отправила код на твою почту. Введи его, чтобы завершить регистрацию." />
+        <AuthDialogueHeader
+          fitContent
+          question="Я отправила код на твою почту. Введи его, чтобы завершить регистрацию."
+        />
 
         <VStack space="xl">
           <AuthField
@@ -168,7 +171,12 @@ export default function VerifyEmailScreen() {
             }}
           />
 
-          <AuthOtpInput control={control} name="code" label="Код из письма" />
+          <AuthOtpInput
+            control={control}
+            name="code"
+            label="Код из письма"
+            length={EMAIL_OTP_LENGTH}
+          />
         </VStack>
       </View>
     </AuthScreen>

@@ -1,6 +1,6 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import {
   LAUNCH_SPLASH_BACKGROUND,
@@ -44,6 +44,15 @@ function LaunchVideo({
     };
   }, [onPlaybackFinished, player]);
 
+  useEffect(() => {
+    if (Platform.OS !== 'web') {
+      return;
+    }
+
+    // On web, setup() runs before <video> mounts, so the initial play() is a no-op.
+    player.play();
+  }, [player]);
+
   return (
     <Pressable
       style={styles.root}
@@ -51,12 +60,15 @@ function LaunchVideo({
       disabled={!canSkip}
       onPress={canSkip ? onSkip : undefined}
     >
-      <VideoView
-        player={player}
-        style={styles.video}
-        contentFit="cover"
-        nativeControls={false}
-      />
+      <View style={styles.videoContainer}>
+        <VideoView
+          player={player}
+          style={styles.video}
+          contentFit="cover"
+          nativeControls={false}
+          playsInline
+        />
+      </View>
     </Pressable>
   );
 }
@@ -105,12 +117,33 @@ export function AppLaunchScreen({
   );
 }
 
+const webFillStyle =
+  Platform.OS === 'web'
+    ? ({
+        width: '100%',
+        height: '100%',
+      } as const)
+    : null;
+
 const styles = StyleSheet.create({
   root: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: LAUNCH_SPLASH_BACKGROUND,
+    ...webFillStyle,
+  },
+  videoContainer: {
+    ...StyleSheet.absoluteFillObject,
+    overflow: 'hidden',
+    ...webFillStyle,
   },
   video: {
     ...StyleSheet.absoluteFillObject,
+    ...(Platform.OS === 'web'
+      ? ({
+          width: '100%',
+          height: '100%',
+          display: 'block',
+        } as const)
+      : null),
   },
 });
