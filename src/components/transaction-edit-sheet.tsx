@@ -4,8 +4,7 @@ import {
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
-import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { AppDateTimePicker } from '@/src/components/app-date-time-picker';
+import { AndroidDatePickerDialog, DatePickerField } from '@/src/components/app-date-time-picker';
 import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Alert, Platform, Pressable } from 'react-native';
 
@@ -17,7 +16,6 @@ import { Heading } from '@/components/ui/heading';
 import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { WebDateInput } from '@/src/components/web-date-input';
 import {
   getExpenseEntityBackgroundColor,
   getExpenseEntityColor,
@@ -246,22 +244,6 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
     []
   );
 
-  const handleDateChange = useCallback((event: DateTimePickerEvent, date?: Date) => {
-    if (Platform.OS === 'android') {
-      setIsAndroidDatePickerVisible(false);
-    }
-
-    if (event.type === 'dismissed' || !date) {
-      return;
-    }
-
-    setSelectedDate(date);
-  }, []);
-
-  const openAndroidDatePicker = useCallback(() => {
-    setIsAndroidDatePickerVisible(true);
-  }, []);
-
   const handleSave = useCallback(async () => {
     const transaction = editingTransactionRef.current;
 
@@ -456,48 +438,14 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
 
           <VStack space="xs">
             <Text className="text-sm text-typography-500">Дата</Text>
-            {Platform.OS === 'ios' ? (
-              <Box className="rounded-2xl border border-outline-200 bg-background-50 px-2 py-2">
-                <AppDateTimePicker
-                  value={selectedDate}
-                  mode="date"
-                  display="spinner"
-                  maximumDate={new Date()}
-                  onChange={handleDateChange}
-                  locale="ru-RU"
-                />
-              </Box>
-            ) : Platform.OS === 'web' ? (
-              <WebDateInput
-                value={selectedDate}
-                maximumDate={new Date()}
-                onChange={setSelectedDate}
-              />
-            ) : (
-              <>
-                <Pressable
-                  onPress={openAndroidDatePicker}
-                  className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4"
-                >
-                  <Box className="flex-row items-center justify-between">
-                    <Text className="text-base text-typography-900">
-                      {formatReportingPeriodStartLabel(toIsoDate(selectedDate))}
-                    </Text>
-                    <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
-                  </Box>
-                </Pressable>
-
-                {isAndroidDatePickerVisible ? (
-                  <AppDateTimePicker
-                    value={selectedDate}
-                    mode="date"
-                    display="default"
-                    maximumDate={new Date()}
-                    onChange={handleDateChange}
-                  />
-                ) : null}
-              </>
-            )}
+            <DatePickerField
+              value={selectedDate}
+              onChange={setSelectedDate}
+              maximumDate={new Date()}
+              formatValue={(date) => formatReportingPeriodStartLabel(toIsoDate(date))}
+              androidPickerVisible={isAndroidDatePickerVisible}
+              onAndroidPickerVisibleChange={setIsAndroidDatePickerVisible}
+            />
           </VStack>
 
           {transactionType === 'income' || expenseKind === 'category' ? (
@@ -590,6 +538,14 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
         </VStack>
       </BottomSheetScrollView>
     </AppBottomSheetModal>
+
+    <AndroidDatePickerDialog
+      visible={isAndroidDatePickerVisible}
+      value={selectedDate}
+      onChange={setSelectedDate}
+      maximumDate={new Date()}
+      onDismiss={() => setIsAndroidDatePickerVisible(false)}
+    />
     </>
   );
 });

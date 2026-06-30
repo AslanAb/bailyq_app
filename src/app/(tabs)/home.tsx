@@ -4,8 +4,7 @@ import {
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
-import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { AppDateTimePicker } from '@/src/components/app-date-time-picker';
+import { AndroidDatePickerDialog, DatePickerField } from '@/src/components/app-date-time-picker';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -21,7 +20,6 @@ import { AppBottomSheetModal, type AppBottomSheetModalRef } from '@/src/componen
 import { AvatarFullscreenModal } from '@/src/components/avatar-fullscreen-modal';
 import { ConfirmDialog } from '@/src/components/confirm-dialog';
 import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
-import { WebDateInput } from '@/src/components/web-date-input';
 import { useHomeDashboardQuery } from '@/src/features/home/home.queries';
 import { HomeDailyQuoteSection, HomeDailyQuoteSkeleton } from '@/src/features/home/components/home-daily-quote';
 import { HomeSavingsSection } from '@/src/features/home/components/home-savings-section';
@@ -509,22 +507,6 @@ export default function HomeScreen() {
     setIsAndroidDatePickerVisible(false);
   }, []);
 
-  const handleDateChange = useCallback((event: DateTimePickerEvent, date?: Date) => {
-    if (Platform.OS === 'android') {
-      setIsAndroidDatePickerVisible(false);
-    }
-
-    if (event.type === 'dismissed' || !date) {
-      return;
-    }
-
-    setSelectedStartDate(date);
-  }, []);
-
-  const openAndroidDatePicker = useCallback(() => {
-    setIsAndroidDatePickerVisible(true);
-  }, []);
-
   const confirmDeleteActivePeriod = useCallback(async () => {
     const reactivatedPeriod = await deleteActiveReportingPeriodMutation.mutateAsync();
     setIsDeletePeriodConfirmVisible(false);
@@ -788,51 +770,17 @@ export default function HomeScreen() {
               </VStack>
             </Box>
 
-            {Platform.OS === 'ios' ? (
-              <Box className="rounded-2xl border border-outline-200 bg-card px-2 py-2">
-                <AppDateTimePicker
-                  value={selectedStartDate}
-                  mode="date"
-                  display="spinner"
-                  maximumDate={new Date()}
-                  onChange={handleDateChange}
-                  locale="ru-RU"
-                />
-              </Box>
-            ) : Platform.OS === 'web' ? (
-              <WebDateInput
-                value={selectedStartDate}
-                maximumDate={new Date()}
-                onChange={setSelectedStartDate}
-              />
-            ) : (
-              <>
-                <Pressable
-                  onPress={openAndroidDatePicker}
-                  className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4"
-                >
-                  <Box className="flex-row items-center justify-between">
-                    <VStack space="xs">
-                      <Text className="text-sm text-typography-500">Дата начала</Text>
-                      <Text className="text-base text-typography-900">
-                        {formatReportingPeriodStartLabel(toLocalDateIso(selectedStartDate))}
-                      </Text>
-                    </VStack>
-                    <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
-                  </Box>
-                </Pressable>
-
-                {isAndroidDatePickerVisible ? (
-                  <AppDateTimePicker
-                    value={selectedStartDate}
-                    mode="date"
-                    display="default"
-                    maximumDate={new Date()}
-                    onChange={handleDateChange}
-                  />
-                ) : null}
-              </>
-            )}
+            <DatePickerField
+              value={selectedStartDate}
+              onChange={setSelectedStartDate}
+              maximumDate={new Date()}
+              label="Дата начала"
+              formatValue={(date) =>
+                formatReportingPeriodStartLabel(toLocalDateIso(date))
+              }
+              androidPickerVisible={isAndroidDatePickerVisible}
+              onAndroidPickerVisibleChange={setIsAndroidDatePickerVisible}
+            />
 
             <Button
               size="lg"
@@ -882,6 +830,14 @@ export default function HomeScreen() {
           </VStack>
         </BottomSheetScrollView>
       </AppBottomSheetModal>
+
+      <AndroidDatePickerDialog
+        visible={isAndroidDatePickerVisible}
+        value={selectedStartDate}
+        onChange={setSelectedStartDate}
+        maximumDate={new Date()}
+        onDismiss={() => setIsAndroidDatePickerVisible(false)}
+      />
 
       <AvatarFullscreenModal
         avatarLetter={data?.avatarLetter ?? 'A'}

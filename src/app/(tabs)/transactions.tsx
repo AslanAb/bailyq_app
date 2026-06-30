@@ -1,7 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useFocusEffect } from 'expo-router';
-import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { AppDateTimePicker } from '@/src/components/app-date-time-picker';
+import { DatePickerField } from '@/src/components/app-date-time-picker';
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { Alert, Platform, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,7 +11,6 @@ import { Heading } from '@/components/ui/heading';
 import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { WebDateInput } from '@/src/components/web-date-input';
 import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
 import {
   getExpenseEntityBackgroundColor,
@@ -187,7 +185,6 @@ export default function TransactionsScreen() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedObligationId, setSelectedObligationId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [isAndroidDatePickerVisible, setIsAndroidDatePickerVisible] = useState(false);
 
   const needsIncomeCategories = transactionType === 'income';
   const needsExpenseCategories = transactionType === 'expense';
@@ -272,7 +269,6 @@ export default function TransactionsScreen() {
       );
       setSelectedObligationId(null);
       setSelectedDate(new Date());
-      setIsAndroidDatePickerVisible(false);
     },
     [defaultExpenseCategoryId, defaultIncomeCategoryId]
   );
@@ -306,22 +302,6 @@ export default function TransactionsScreen() {
       showErrorToast({ text1: 'Ошибка', text2: createExpenseMutation.error.message });
     }
   }, [createExpenseMutation.error]);
-
-  const handleDateChange = useCallback((event: DateTimePickerEvent, date?: Date) => {
-    if (Platform.OS === 'android') {
-      setIsAndroidDatePickerVisible(false);
-    }
-
-    if (event.type === 'dismissed' || !date) {
-      return;
-    }
-
-    setSelectedDate(date);
-  }, []);
-
-  const openAndroidDatePicker = useCallback(() => {
-    setIsAndroidDatePickerVisible(true);
-  }, []);
 
   const handleSaveTransaction = useCallback(async () => {
     const amount = parseAmountInput(amountDraft);
@@ -573,48 +553,12 @@ export default function TransactionsScreen() {
 
                 <VStack space="xs">
                   <Text className="text-sm text-typography-500">Дата</Text>
-                  {Platform.OS === 'ios' ? (
-                    <Box className="rounded-2xl border border-outline-200 bg-background-50 px-2 py-2">
-                      <AppDateTimePicker
-                        value={selectedDate}
-                        mode="date"
-                        display="spinner"
-                        maximumDate={new Date()}
-                        onChange={handleDateChange}
-                        locale="ru-RU"
-                      />
-                    </Box>
-                  ) : Platform.OS === 'web' ? (
-                    <WebDateInput
-                      value={selectedDate}
-                      maximumDate={new Date()}
-                      onChange={setSelectedDate}
-                    />
-                  ) : (
-                    <>
-                      <Pressable
-                        onPress={openAndroidDatePicker}
-                        className="rounded-2xl border border-outline-200 bg-background-0 px-4 py-4"
-                      >
-                        <Box className="flex-row items-center justify-between">
-                          <Text className="text-base text-typography-900">
-                            {formatReportingPeriodStartLabel(toIsoDate(selectedDate))}
-                          </Text>
-                          <Feather name="calendar" size={18} color={ZhanekoColors.icon} />
-                        </Box>
-                      </Pressable>
-
-                      {isAndroidDatePickerVisible ? (
-                        <AppDateTimePicker
-                          value={selectedDate}
-                          mode="date"
-                          display="default"
-                          maximumDate={new Date()}
-                          onChange={handleDateChange}
-                        />
-                      ) : null}
-                    </>
-                  )}
+                  <DatePickerField
+                    value={selectedDate}
+                    onChange={setSelectedDate}
+                    maximumDate={new Date()}
+                    formatValue={(date) => formatReportingPeriodStartLabel(toIsoDate(date))}
+                  />
                 </VStack>
 
                 {transactionType === 'income' || expenseKind === 'category' ? (
