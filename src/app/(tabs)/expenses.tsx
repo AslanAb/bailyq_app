@@ -58,6 +58,7 @@ import { Obligation, ObligationType } from '@/src/features/expenses/expenses.typ
 import { formatCurrency } from '@/src/lib/formatters';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
+import { SCREEN_HORIZONTAL_PADDING } from '@/src/theme/layout';
 
 const obligationSchema = yup
   .object({
@@ -513,7 +514,7 @@ export default function ExpensesScreen() {
       <KeyboardAwareScreen
         className="flex-1"
         contentContainerStyle={{
-          paddingHorizontal: 24,
+          paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
           paddingTop: 24,
           paddingBottom: 32,
         }}
@@ -821,7 +822,7 @@ export default function ExpensesScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
-            paddingHorizontal: 24,
+            paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
             paddingTop: 8,
             paddingBottom: 32,
           }}
@@ -931,7 +932,7 @@ export default function ExpensesScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
-            paddingHorizontal: 24,
+            paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
             paddingTop: 8,
             paddingBottom: 32,
           }}
@@ -1041,7 +1042,7 @@ export default function ExpensesScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
-            paddingHorizontal: 24,
+            paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
             paddingTop: 8,
             paddingBottom: 32,
             gap: 12,

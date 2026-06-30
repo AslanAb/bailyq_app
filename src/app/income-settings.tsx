@@ -48,6 +48,7 @@ import { IncomeCategory } from '@/src/features/income/income.types';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
+import { SCREEN_HORIZONTAL_PADDING } from '@/src/theme/layout';
 
 const DEFAULT_CATEGORY_COLOR = '#2563EB';
 
@@ -177,7 +178,7 @@ export default function IncomeSettingsScreen() {
   });
   const iconSheetListHeader = useMemo(
     () => (
-      <VStack space="md" style={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16 }}>
+      <VStack space="md" style={{ paddingHorizontal: SCREEN_HORIZONTAL_PADDING, paddingTop: 8, paddingBottom: 16 }}>
         <Box className="flex-row items-center justify-between">
           <Heading size="lg" className="text-typography-900">
             Выбрать иконку
@@ -400,7 +401,7 @@ export default function IncomeSettingsScreen() {
         className="flex-1"
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: 24,
+          paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
           paddingTop: 24,
           paddingBottom: 96,
         }}
@@ -484,7 +485,7 @@ export default function IncomeSettingsScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
-            paddingHorizontal: 24,
+            paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
             paddingTop: 8,
             paddingBottom: 32,
           }}
@@ -660,7 +661,7 @@ export default function IncomeSettingsScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
-            paddingHorizontal: 24,
+            paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
             paddingTop: 8,
             paddingBottom: 32,
           }}

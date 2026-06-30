@@ -55,3 +55,16 @@ supabase/.temp/
 # local backups
 supabase-region-backup/
 docs/
+
+# agent / MCP deploy artifacts
+.mcp-*
+.tmp-*
+.deploy-result-*
+.env.vercel.tmp
+scripts/_*
+scripts/*deploy*.json
+scripts/*mcp*.json
+scripts/*mcp*.js
+scripts/*mcp*.cjs
+scripts/*mcp*.mjs
+scripts/_*.sql

@@ -25,6 +25,7 @@ import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { setAnalyticsInvalidateScope } from '@/src/lib/mutation-invalidate-scope';
 import { isValidPeriodId } from '@/src/lib/period-id';
 import { ZhanekoColors } from '@/src/theme/colors';
+import { SCREEN_HORIZONTAL_PADDING } from '@/src/theme/layout';
 
 function AnalyticsSkeleton() {
   return (
@@ -120,7 +121,7 @@ export default function AnalyticsScreen() {
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
-          paddingHorizontal: 24,
+          paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
           paddingTop: 24,
           paddingBottom: 32,
         }}

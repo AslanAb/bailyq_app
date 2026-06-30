@@ -47,6 +47,7 @@ import {
 } from '@/src/lib/mutation-invalidate-scope';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
+import { SCREEN_HORIZONTAL_PADDING } from '@/src/theme/layout';
 
 type ExpenseKind = 'category' | 'obligation';
 
@@ -388,7 +389,7 @@ export default function TransactionsScreen() {
       <KeyboardAwareScreen
         className="flex-1"
         contentContainerStyle={{
-          paddingHorizontal: 24,
+          paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
           paddingTop: 24,
           paddingBottom: 32,
         }}

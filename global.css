@@ -26,8 +26,8 @@ body {
 }
 
 .dark {
-  --auth-input-bg: #18181c;
-  --auth-input-text: #ffffff;
+  --auth-input-bg: #0b0f14;
+  --auth-input-text: #f5f7fa;
 }
 
 input:-webkit-autofill,

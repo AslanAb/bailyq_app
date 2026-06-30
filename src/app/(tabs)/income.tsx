@@ -23,6 +23,7 @@ import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { formatCurrency } from '@/src/lib/formatters';
 import { setIncomeInvalidateScope } from '@/src/lib/mutation-invalidate-scope';
 import { ZhanekoColors } from '@/src/theme/colors';
+import { SCREEN_HORIZONTAL_PADDING } from '@/src/theme/layout';
 
 const INCOME_PAGE_SIZE = 5;
 
@@ -138,7 +139,7 @@ export default function IncomeScreen() {
     <SafeAreaView className="flex-1 bg-background-0">
       <KeyboardAwareScreen
         contentContainerStyle={{
-          paddingHorizontal: 24,
+          paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
           paddingTop: 24,
           paddingBottom: 32,
         }}

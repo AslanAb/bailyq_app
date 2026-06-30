@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ReactNode, useRef } from 'react';
-import { Platform, StyleSheet, Text as RNText, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
 import {
@@ -25,6 +25,9 @@ type AuthDialogueHeaderProps = {
   animated?: boolean;
   fitContent?: boolean;
   topAction?: ReactNode;
+  onCharacterPress?: () => void;
+  characterPressDisabled?: boolean;
+  characterAccessibilityLabel?: string;
 };
 
 function DialogueText({
@@ -68,6 +71,62 @@ function DialogueText({
   );
 }
 
+function CharacterImage({
+  source,
+  style,
+  onPress,
+  disabled,
+  accessibilityLabel,
+}: {
+  source: number;
+  style: object | object[];
+  onPress?: () => void;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+}) {
+  const image = <Image source={source} contentFit="contain" style={style} />;
+
+  if (!onPress) {
+    return image;
+  }
+
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel ?? 'Действие с персонажем'}
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        disabled ? styles.characterPressDisabled : null,
+        pressed && !disabled ? styles.characterPressPressed : null,
+      ]}
+    >
+      {image}
+    </Pressable>
+  );
+}
+
+function BubbleTail({
+  side,
+  color,
+  variant = 'default',
+}: {
+  side: 'left' | 'right';
+  color: string;
+  variant?: 'default' | 'fit';
+}) {
+  return (
+    <View
+      style={[
+        side === 'right' ? styles.bubbleTailRight : styles.bubbleTailLeft,
+        variant === 'fit' && side === 'right' ? styles.bubbleTailRightFit : null,
+        variant === 'fit' && side === 'left' ? styles.bubbleTailLeftFit : null,
+        { backgroundColor: color },
+      ]}
+    />
+  );
+}
+
 function SpeechBubble({
   children,
   tail = 'right',
@@ -86,26 +145,7 @@ function SpeechBubble({
   animated?: boolean;
 }) {
   const bubbleColor = ZhanekoColors.dialogueBubble;
-  const tailElement =
-    tail === 'left' ? (
-      <View
-        style={[
-          styles.bubbleTailLeft,
-          {
-            borderRightColor: bubbleColor,
-          },
-        ]}
-      />
-    ) : (
-      <View
-        style={[
-          styles.bubbleTailRight,
-          {
-            borderLeftColor: bubbleColor,
-          },
-        ]}
-      />
-    );
+  const tailElement = <BubbleTail side={tail} color={bubbleColor} />;
 
   return (
     <View
@@ -145,6 +185,9 @@ function FitContentDialogue({
   characterImage,
   animated,
   topAction,
+  onCharacterPress,
+  characterPressDisabled,
+  characterAccessibilityLabel,
   questionVisibleCount,
   isQuestionComplete,
   shouldAnimateFollowUp,
@@ -195,10 +238,7 @@ function FitContentDialogue({
       <View key={options.bubbleKey} style={styles.fitBubbleRow}>
         {[
           tail === 'left' ? (
-            <View
-              key="tail-left"
-              style={[styles.bubbleTailLeft, { borderRightColor: bubbleColor }]}
-            />
+            <BubbleTail key="tail-left" side="left" color={bubbleColor} variant="fit" />
           ) : null,
           <View key="bubble" style={[styles.fitBubble, { backgroundColor: bubbleColor }]}>
             {options.animated ? (
@@ -219,10 +259,7 @@ function FitContentDialogue({
             )}
           </View>,
           tail === 'right' ? (
-            <View
-              key="tail-right"
-              style={[styles.bubbleTailRight, { borderLeftColor: bubbleColor }]}
-            />
+            <BubbleTail key="tail-right" side="right" color={bubbleColor} variant="fit" />
           ) : null,
         ]}
       </View>
@@ -269,11 +306,13 @@ function FitContentDialogue({
                   : null,
               ]}
             </View>,
-            <Image
+            <CharacterImage
               key="character"
               source={characterImage ?? zhanekoAsking}
-              contentFit="contain"
               style={styles.fitCharacter}
+              onPress={onCharacterPress}
+              disabled={characterPressDisabled}
+              accessibilityLabel={characterAccessibilityLabel}
             />,
           ]}
         </View>,
@@ -291,6 +330,9 @@ export function AuthDialogueHeader({
   animated = true,
   fitContent = false,
   topAction,
+  onCharacterPress,
+  characterPressDisabled = false,
+  characterAccessibilityLabel,
 }: AuthDialogueHeaderProps) {
   const { isComplete: isQuestionComplete, visibleCount: questionVisibleCount } =
     useTypewriterText(question, { enabled: animated });
@@ -345,6 +387,9 @@ export function AuthDialogueHeader({
         animated={animated}
         fitContent={fitContent}
         topAction={topAction}
+        onCharacterPress={onCharacterPress}
+        characterPressDisabled={characterPressDisabled}
+        characterAccessibilityLabel={characterAccessibilityLabel}
         questionVisibleCount={questionVisibleCountForRender}
         isQuestionComplete={isQuestionComplete}
         shouldAnimateFollowUp={shouldAnimateFollowUp}
@@ -421,10 +466,12 @@ export function AuthDialogueHeader({
           ) : null}
         </View>
 
-        <Image
+        <CharacterImage
           source={characterImage}
-          contentFit="contain"
           style={[styles.character, Platform.OS === 'web' ? styles.characterWeb : null]}
+          onPress={onCharacterPress}
+          disabled={characterPressDisabled}
+          accessibilityLabel={characterAccessibilityLabel}
         />
       </View>
     </View>
@@ -470,6 +517,12 @@ const styles = StyleSheet.create({
     height: 220,
     flexShrink: 0,
     marginBottom: -8,
+  },
+  characterPressDisabled: {
+    opacity: 0.6,
+  },
+  characterPressPressed: {
+    opacity: 0.85,
   },
   container: {
     height: 232,
@@ -571,26 +624,24 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
   },
   bubbleTailRight: {
-    width: 0,
-    height: 0,
-    marginLeft: -1,
+    width: 9,
+    height: 9,
+    marginLeft: -4.5,
     flexShrink: 0,
-    borderTopWidth: 7,
-    borderBottomWidth: 7,
-    borderLeftWidth: 9,
-    borderTopColor: 'transparent',
-    borderBottomColor: 'transparent',
+    transform: [{ rotate: '45deg' }],
+  },
+  bubbleTailRightFit: {
+    marginBottom: 14,
   },
   bubbleTailLeft: {
-    width: 0,
-    height: 0,
-    marginRight: -1,
+    width: 9,
+    height: 9,
+    marginRight: -4.5,
     flexShrink: 0,
-    borderTopWidth: 7,
-    borderBottomWidth: 7,
-    borderRightWidth: 9,
-    borderTopColor: 'transparent',
-    borderBottomColor: 'transparent',
+    transform: [{ rotate: '45deg' }],
+  },
+  bubbleTailLeftFit: {
+    marginBottom: 14,
   },
   character: {
     width: 168,

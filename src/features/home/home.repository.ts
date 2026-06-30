@@ -145,6 +145,7 @@ function buildEmptyDashboard(
     savingsGoals: [],
     savingsGoalsDepositsTotal: 0,
     savingsGoalsWithdrawalsTotal: 0,
+    todayOrdinaryExpensesTotal: 0,
     todaySpendable: 0,
   };
 }
@@ -255,6 +256,7 @@ export async function getHomeDashboard(): Promise<HomeDashboard> {
     savingsGoals,
     savingsGoalsDepositsTotal: toNumber(dashboard.savings_goals_deposits_total),
     savingsGoalsWithdrawalsTotal: toNumber(dashboard.savings_goals_withdrawals_total),
+    todayOrdinaryExpensesTotal,
     todaySpendable,
   };
 }

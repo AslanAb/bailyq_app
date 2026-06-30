@@ -14,23 +14,23 @@ import {
 import { TransactionItem } from '@/src/features/transactions/transactions.types';
 import { normalizeSalaryDayOfMonth } from '@/src/features/profile/profile.constants';
 import { ZhanekoColors } from '@/src/theme/colors';
-import { ZHANEKO_PALETTE } from '@/src/theme/themes';
+import { ZHANEKO_CHART_PALETTE, ZHANEKO_PALETTE } from '@/src/theme/themes';
 
 const CHART_PALETTE = [
   ZhanekoColors.income,
   ZhanekoColors.expense,
-  '#7C3AED',
-  '#2563EB',
-  '#D97706',
-  '#0891B2',
-  '#EC4899',
-  '#475569',
+  ZHANEKO_CHART_PALETTE.purple,
+  ZHANEKO_CHART_PALETTE.blue,
+  ZHANEKO_CHART_PALETTE.orange,
+  ZHANEKO_CHART_PALETTE.cyan,
+  ZHANEKO_CHART_PALETTE.pink,
+  ZHANEKO_CHART_PALETTE.green,
   ZHANEKO_PALETTE.lightBrown,
   ZHANEKO_PALETTE.brown,
 ];
 
-const OBLIGATION_COLOR = '#7C3AED';
-const ORDINARY_COLOR = '#2563EB';
+const OBLIGATION_COLOR = ZHANEKO_CHART_PALETTE.purple;
+const ORDINARY_COLOR = ZHANEKO_CHART_PALETTE.blue;
 
 function toIsoDate(date: Date) {
   const year = date.getFullYear();

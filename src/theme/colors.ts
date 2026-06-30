@@ -6,7 +6,12 @@ import {
   type ZhanekoRgbTokens,
 } from '@/src/theme/themes';
 
-export { ZHANEKO_PALETTE, ZHANEKO_PALETTE_RGB } from '@/src/theme/themes';
+export {
+  ZHANEKO_CHART_PALETTE,
+  ZHANEKO_DARK_PALETTE,
+  ZHANEKO_PALETTE,
+  ZHANEKO_PALETTE_RGB,
+} from '@/src/theme/themes';
 
 let activeThemeId: AppThemeId = DEFAULT_APP_THEME_ID;
 

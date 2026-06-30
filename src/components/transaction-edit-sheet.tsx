@@ -47,6 +47,7 @@ import {
 } from '@/src/lib/mutation-invalidate-scope';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
+import { SCREEN_HORIZONTAL_PADDING } from '@/src/theme/layout';
 
 export type EditableTransaction = {
   amount: number;
@@ -384,7 +385,7 @@ export const TransactionEditSheet = forwardRef<TransactionEditSheetRef, Transact
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingHorizontal: 24,
+          paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
           paddingTop: 8,
           paddingBottom: 32,
         }}

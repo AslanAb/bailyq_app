@@ -38,15 +38,15 @@
       "favicon": "./assets/images/icon.png",
       "name": "Zhaneko",
 
-      "themeColor": "#0A0A0C",
-      "backgroundColor": "#0A0A0C"
+      "themeColor": "#080B10",
+      "backgroundColor": "#080B10"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0A0A0C",
+          "backgroundColor": "#080B10",
           "image": "./assets/images/splash-icon.png"
         }
       ],
@@ -58,53 +58,53 @@
             "datePicker": {
               "colorAccent": {
                 "light": "#86612F",
-                "dark": "#141414"
+                "dark": "#4EEA8A"
               },
               "colorControlActivated": {
                 "light": "#52311B",
-                "dark": "#FFFFFF"
+                "dark": "#4EEA8A"
               },
               "colorControlHighlight": {
                 "light": "#86612F40",
-                "dark": "#FFFFFF1A"
+                "dark": "#161E2840"
               },
               "textColor": {
                 "light": "#52311B",
-                "dark": "#FFFFFF"
+                "dark": "#F5F7FA"
               },
               "textColorPrimary": {
                 "light": "#52311B",
-                "dark": "#FFFFFF"
+                "dark": "#F5F7FA"
               },
               "textColorSecondary": {
                 "light": "#575C55",
-                "dark": "#FFFFFF99"
+                "dark": "#B6C0CC"
               },
               "windowBackground": {
                 "light": "#FAFAFA",
-                "dark": "#141414"
+                "dark": "#1C2632"
               }
             },
             "timePicker": {
               "background": {
                 "light": "#FAFAFA",
-                "dark": "#141414"
+                "dark": "#1C2632"
               },
               "headerBackground": {
                 "light": "#FAFAFA",
-                "dark": "#141414"
+                "dark": "#1C2632"
               },
               "numbersBackgroundColor": {
                 "light": "#FAFAFA",
-                "dark": "#141414"
+                "dark": "#1C2632"
               },
               "numbersTextColor": {
                 "light": "#52311B",
-                "dark": "#FFFFFF"
+                "dark": "#F5F7FA"
               },
               "numbersSelectorColor": {
                 "light": "#86612F40",
-                "dark": "#FFFFFF1A"
+                "dark": "#161E2840"
               }
             }
           }

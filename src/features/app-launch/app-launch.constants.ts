@@ -1,4 +1,6 @@
-export const LAUNCH_SPLASH_BACKGROUND = '#0A0A0C';
+import { ZHANEKO_DARK_PALETTE } from '@/src/theme/themes';
+
+export const LAUNCH_SPLASH_BACKGROUND = ZHANEKO_DARK_PALETTE.bg;
 
 export const LAUNCH_VIDEO_SOURCE = require('@/assets/videos/first_loading.mp4') as number;
 

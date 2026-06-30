@@ -33,6 +33,7 @@ import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { getAvatarPublicUrl } from '@/src/lib/avatar-url';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
+import { SCREEN_HORIZONTAL_PADDING } from '@/src/theme/layout';
 
 type ChatListItem = AiMessage & {
   isPending?: boolean;
@@ -45,7 +46,7 @@ const zhanekoChatAvatar = require('@/assets/images/zhaneko/interested.png');
 
 const messagesContentContainerStyle = {
   flexGrow: 1,
-  paddingHorizontal: 24,
+  paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
   paddingTop: 16,
   paddingBottom: 16,
 } as const;
@@ -510,7 +511,7 @@ export default function AiScreen() {
       <SafeAreaView className="flex-1 bg-background-0" edges={['top', 'left', 'right']}>
       <KeyboardAvoidingContainer>
         <VStack className="flex-1">
-          <Box className="border-b border-outline-100 px-6 pb-4 pt-2">
+          <Box className="border-b border-outline-100 px-3 pb-4 pt-2">
             <VStack space="md">
               <Box className="flex-row items-start justify-between gap-3">
                 <VStack space="xs" className="flex-1">
@@ -687,7 +688,7 @@ export default function AiScreen() {
           </Box>
 
           <KeyboardStickyFooter>
-            <Box className="border-t border-outline-100 bg-background-0 px-6 pb-4 pt-3">
+            <Box className="border-t border-outline-100 bg-background-0 px-3 pb-4 pt-3">
               <Box className="flex-row items-end gap-3">
                 <ChatMessageInput
                   value={draft}

@@ -37,6 +37,7 @@ import { PIGGY_BANK_COLOR } from '@/src/features/analytics/analytics.utils';
 import { formatCurrency } from '@/src/lib/formatters';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
+import { SCREEN_HORIZONTAL_PADDING } from '@/src/theme/layout';
 
 const savingsGoalSchema = yup
   .object({
@@ -523,7 +524,7 @@ export function HomeSavingsSection({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
-            paddingHorizontal: 24,
+            paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
             paddingTop: 8,
             paddingBottom: 32,
           }}
@@ -599,7 +600,7 @@ export function HomeSavingsSection({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
-            paddingHorizontal: 24,
+            paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
             paddingTop: 8,
             paddingBottom: 32,
           }}
@@ -689,7 +690,7 @@ export function HomeSavingsSection({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
-            paddingHorizontal: 24,
+            paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
             paddingTop: 8,
             paddingBottom: 32,
           }}

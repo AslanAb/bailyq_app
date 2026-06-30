@@ -39,5 +39,6 @@ export type HomeDashboard = {
   savingsGoals: SavingsGoal[];
   savingsGoalsDepositsTotal: number;
   savingsGoalsWithdrawalsTotal: number;
+  todayOrdinaryExpensesTotal: number;
   todaySpendable: number;
 };

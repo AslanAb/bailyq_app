@@ -1,56 +1,131 @@
-import Feather from '@expo/vector-icons/Feather';
-import { ActivityIndicator, Pressable } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { type ReactNode } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { Box } from '@/components/ui/box';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
-import { AuthDialogueHeader } from '@/src/components/auth/auth-dialogue-header';
 import { useRefreshDailyQuoteMutation } from '@/src/features/daily-quote/daily-quote.mutations';
 import { useDailyQuoteQuery } from '@/src/features/daily-quote/daily-quote.queries';
-import { showErrorToast } from '@/src/lib/toast';
 import { normalizeQuoteCurrencyToTenge } from '@/src/lib/quote-currency';
+import { showErrorToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
+import { ZHANEKO_DARK_PALETTE } from '@/src/theme/themes';
+import { interFont } from '@/src/theme/typography';
 
 const zhanekoHappy = require('@/assets/images/zhaneko/happy.png');
 
+const CARD = {
+  background: '#15101F',
+  accent: ZHANEKO_DARK_PALETTE.violet,
+} as const;
+
+const CARD_RADIUS = 22;
+
+function splitDailyQuoteDisplay(text: string): { title: string; body: string | null } {
+  const normalized = normalizeQuoteCurrencyToTenge(text.replace(/\s*\n+\s*/g, '\n').trim());
+  const lines = normalized.split('\n').map((line) => line.trim()).filter(Boolean);
+
+  if (lines.length >= 2) {
+    return { title: lines[0], body: lines.slice(1).join(' ') };
+  }
+
+  const single = lines[0] ?? normalized;
+  const sentenceMatch = single.match(/^(.+?[.!?])\s+(.+)$/);
+
+  if (sentenceMatch && sentenceMatch[2].length >= 20) {
+    return { title: sentenceMatch[1], body: sentenceMatch[2] };
+  }
+
+  if (single.length > 90) {
+    const dotIndex = single.indexOf('. ');
+
+    if (dotIndex > 20 && dotIndex < 100) {
+      return {
+        title: single.slice(0, dotIndex + 1),
+        body: single.slice(dotIndex + 2),
+      };
+    }
+  }
+
+  return { title: single, body: null };
+}
+
+function SparkleIcon({ size = 14, style }: { size?: number; style?: object }) {
+  return (
+    <View style={style}>
+      <Ionicons name="sparkles" size={size} color={CARD.accent} />
+    </View>
+  );
+}
+
+function DailyQuoteCardShell({
+  children,
+  onCharacterPress,
+  characterPressDisabled,
+  showCharacter = true,
+}: {
+  children: ReactNode;
+  onCharacterPress?: () => void;
+  characterPressDisabled?: boolean;
+  showCharacter?: boolean;
+}) {
+  return (
+    <View style={[styles.card, showCharacter ? styles.cardWithCharacter : null]}>
+      <View style={[styles.contentRow, showCharacter ? styles.contentRowWithCharacter : null]}>
+        <View style={styles.textColumn}>{children}</View>
+      </View>
+
+      {showCharacter ? (
+        <View pointerEvents="box-none" style={styles.characterColumn}>
+          {/* <SparkleIcon size={14} style={styles.sparkleBottom} /> */}
+
+          <Pressable
+            accessibilityLabel="Обновить мысль дня"
+            accessibilityRole="button"
+            disabled={characterPressDisabled || !onCharacterPress}
+            onPress={onCharacterPress}
+            style={({ pressed }) => [
+              styles.characterPressable,
+              characterPressDisabled ? styles.characterDisabled : null,
+              pressed && !characterPressDisabled ? styles.characterPressed : null,
+            ]}
+          >
+            <Image
+              source={zhanekoHappy}
+              contentFit="contain"
+              contentPosition="bottom"
+              style={styles.characterImage}
+            />
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function DailyQuoteHeader() {
+  return (
+    <View style={styles.headerRow}>
+      <SparkleIcon size={14} />
+      <Text style={styles.headerLabel}>Совет от Zhaneko</Text>
+    </View>
+  );
+}
+
 function DailyQuoteSkeleton() {
   return (
-    <Box className="mb-2 overflow-hidden" style={{ minHeight: 200 }}>
-      <Box className="flex-row items-end px-1">
-        <Box className="mb-14 mr-2 h-20 flex-1 rounded-2xl bg-background-100" />
-        <Box className="h-[220px] w-[168px] rounded-2xl bg-background-100" />
-      </Box>
-    </Box>
+    <DailyQuoteCardShell showCharacter={false}>
+      <View style={styles.headerSkeleton} />
+      <View style={styles.titleSkeleton} />
+      <View style={styles.bodySkeleton} />
+      <View style={[styles.bodySkeleton, styles.bodySkeletonShort]} />
+    </DailyQuoteCardShell>
   );
 }
 
 export function HomeDailyQuoteSkeleton() {
   return <DailyQuoteSkeleton />;
-}
-
-function DailyQuoteRefreshButton({
-  disabled,
-  isRefreshing,
-  onPress,
-}: {
-  disabled: boolean;
-  isRefreshing: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityLabel="Обновить мысль дня"
-      disabled={disabled}
-      onPress={onPress}
-      className="h-9 w-9 items-center justify-center rounded-full bg-background-100"
-    >
-      {isRefreshing ? (
-        <ActivityIndicator size="small" color={ZhanekoColors.icon} />
-      ) : (
-        <Feather name="refresh-cw" size={16} color={ZhanekoColors.icon} />
-      )}
-    </Pressable>
-  );
 }
 
 export function HomeDailyQuoteSection() {
@@ -76,33 +151,26 @@ export function HomeDailyQuoteSection() {
 
   if (refreshMutation.isPending) {
     return (
-      <AuthDialogueHeader
-        question="Подожди немного, я делаю анализ..."
-        characterImage={zhanekoHappy}
-        animated={false}
-        fitContent
-        topAction={
-          <DailyQuoteRefreshButton disabled isRefreshing onPress={handleRefresh} />
-        }
-      />
+      <DailyQuoteCardShell characterPressDisabled showCharacter>
+        <DailyQuoteHeader />
+        <View style={styles.loadingRow}>
+          <ActivityIndicator size="small" color={CARD.accent} />
+          <Text style={styles.titleText}>Подожди немного, я делаю анализ...</Text>
+        </View>
+      </DailyQuoteCardShell>
     );
   }
 
   if (isError && !data) {
     return (
-      <Box className="rounded-2xl border border-dashed border-outline-300 bg-card px-5 py-4">
+      <View style={styles.errorCard}>
         <VStack space="xs">
-          <Text className="text-sm text-typography-500">Не удалось загрузить мысль дня.</Text>
-          <Pressable
-            onPress={() => {
-              void refetch();
-            }}
-            className="self-start rounded-full bg-background-100 px-3 py-2"
-          >
-            <Text className="text-sm font-medium text-typography-900">Повторить</Text>
+          <Text style={styles.errorText}>Не удалось загрузить мысль дня.</Text>
+          <Pressable onPress={() => void refetch()} style={styles.retryButton}>
+            <Text style={styles.retryText}>Повторить</Text>
           </Pressable>
         </VStack>
-      </Box>
+      </View>
     );
   }
 
@@ -110,19 +178,159 @@ export function HomeDailyQuoteSection() {
     return null;
   }
 
+  const quote = splitDailyQuoteDisplay(data.quote_text);
+
   return (
-    <AuthDialogueHeader
-      question={normalizeQuoteCurrencyToTenge(data.quote_text)}
-      characterImage={zhanekoHappy}
-      animated={false}
-      fitContent
-      topAction={
-        <DailyQuoteRefreshButton
-          disabled={isRefreshing}
-          isRefreshing={isRefreshing}
-          onPress={handleRefresh}
-        />
-      }
-    />
+    <DailyQuoteCardShell
+      onCharacterPress={handleRefresh}
+      characterPressDisabled={isRefreshing}
+      showCharacter
+    >
+      <DailyQuoteHeader />
+      <Text style={styles.titleText}>{quote.title}</Text>
+      {quote.body ? <Text style={styles.bodyText}>{quote.body}</Text> : null}
+    </DailyQuoteCardShell>
   );
 }
+
+const CHARACTER_WIDTH = 100;
+const CHARACTER_MIN_HEIGHT = 120;
+
+const styles = StyleSheet.create({
+  card: {
+    width: '100%',
+    position: 'relative',
+    borderRadius: CARD_RADIUS,
+    borderWidth: 1,
+    // borderColor: `${ZHANEKO_DARK_PALETTE.violet}33`,
+    backgroundColor: CARD.background,
+    overflow: 'hidden',
+  },
+  cardWithCharacter: {
+    minHeight: CHARACTER_MIN_HEIGHT,
+  },
+  contentRow: {
+    flexDirection: 'row',
+  },
+  contentRowWithCharacter: {
+    paddingRight: CHARACTER_WIDTH - 8,
+  },
+  textColumn: {
+    flex: 1,
+    minWidth: 0,
+    paddingTop: 10,
+    paddingBottom: 10,
+    paddingLeft: 14,
+    paddingRight: 6,
+    gap: 5,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  headerLabel: {
+    color: CARD.accent,
+    fontFamily: interFont('500'),
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  titleText: {
+    color: ZhanekoColors.text,
+    fontFamily: interFont('400'),
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  bodyText: {
+    color: ZhanekoColors.textMutedLight,
+    fontFamily: interFont('400'),
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  characterColumn: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: CHARACTER_WIDTH,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  characterPressable: {
+    width: CHARACTER_WIDTH,
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  characterImage: {
+    width: CHARACTER_WIDTH,
+    minHeight: CHARACTER_MIN_HEIGHT,
+    height: '100%',
+  },
+  characterDisabled: {
+    opacity: 0.6,
+  },
+  characterPressed: {
+    opacity: 0.85,
+  },
+  sparkleBottom: {
+    position: 'absolute',
+    top: 12,
+    right: 4,
+    zIndex: 1,
+    opacity: 0.75,
+  },
+  headerSkeleton: {
+    width: 120,
+    height: 12,
+    borderRadius: 999,
+    backgroundColor: ZhanekoColors.grayOverlayStrong,
+  },
+  titleSkeleton: {
+    width: '88%',
+    height: 14,
+    borderRadius: 999,
+    backgroundColor: ZhanekoColors.grayOverlayStrong,
+  },
+  bodySkeleton: {
+    width: '96%',
+    height: 12,
+    borderRadius: 999,
+    backgroundColor: ZhanekoColors.grayOverlay,
+  },
+  bodySkeletonShort: {
+    width: '72%',
+  },
+  errorCard: {
+    borderRadius: 22,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: ZhanekoColors.border,
+    backgroundColor: ZhanekoColors.card,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+  },
+  errorText: {
+    color: ZhanekoColors.textMuted,
+    fontFamily: interFont('400'),
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  retryButton: {
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    backgroundColor: ZhanekoColors.grayOverlayStrong,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  retryText: {
+    color: ZhanekoColors.text,
+    fontFamily: interFont('500'),
+    fontSize: 13,
+    lineHeight: 18,
+  },
+});

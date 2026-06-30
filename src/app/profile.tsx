@@ -25,6 +25,11 @@ import {
 import { useProfileSettingsQuery } from '@/src/features/profile/profile.queries';
 import { DEFAULT_SALARY_DAY_OF_MONTH } from '@/src/features/profile/profile.constants';
 import { ThemeSettingsSection } from '@/src/features/profile/components/theme-settings-section';
+import {
+  salaryDaySchema,
+  sanitizeSalaryDayInput,
+  type SalaryDayFormValues,
+} from '@/src/features/profile/salary-day-form';
 import { useScreenRefresh } from '@/src/hooks/use-screen-refresh';
 import { getAvatarPublicUrl } from '@/src/lib/avatar-url';
 import {
@@ -37,6 +42,7 @@ import { getUserFacingErrorMessage } from '@/src/lib/user-facing-errors';
 import { supabase } from '@/src/lib/supabase';
 import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
+import { SCREEN_HORIZONTAL_PADDING } from '@/src/theme/layout';
 
 const nicknameSchema = yup
   .object({
@@ -57,26 +63,8 @@ const passwordChangeSchema = yup
   })
   .required();
 
-const salaryDaySchema = yup
-  .object({
-    salaryDayOfMonth: yup
-      .string()
-      .trim()
-      .required('Введите день зарплаты.')
-      .test('salary-day-range', 'Введите число от 1 до 31.', (value) => {
-        const parsed = Number.parseInt(value ?? '', 10);
-        return Number.isInteger(parsed) && parsed >= 1 && parsed <= 31;
-      }),
-  })
-  .required();
-
 type NicknameFormValues = yup.InferType<typeof nicknameSchema>;
 type PasswordChangeFormValues = yup.InferType<typeof passwordChangeSchema>;
-type SalaryDayFormValues = yup.InferType<typeof salaryDaySchema>;
-
-function sanitizeSalaryDayInput(value: string) {
-  return value.replace(/\D/g, '').slice(0, 2);
-}
 
 export default function ProfileScreen() {
   const [isEditingNickname, setIsEditingNickname] = useState(false);
@@ -303,7 +291,7 @@ export default function ProfileScreen() {
         className="flex-1"
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: 24,
+          paddingHorizontal: SCREEN_HORIZONTAL_PADDING,
           paddingTop: 24,
           paddingBottom: 96,
         }}
