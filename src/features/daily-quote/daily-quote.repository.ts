@@ -6,6 +6,7 @@ import {
 import { resolveSupabaseAnonKey, resolveSupabaseUrl } from '@/src/lib/supabase-env';
 import { getDeviceTimezone, getLocalDateIso } from '@/src/lib/local-date';
 import { normalizeQuoteCurrencyToTenge } from '@/src/lib/quote-currency';
+import { safeFetch } from '@/src/lib/safe-fetch';
 import { supabase } from '@/src/lib/supabase';
 
 export { getDeviceTimezone, getLocalDateIso };
@@ -57,7 +58,7 @@ async function readCachedDailyQuote(localDate: string) {
 
 async function invokeDailyQuoteEdge(refresh: boolean, timezone?: string) {
   const accessToken = await getAccessToken();
-  const response = await fetch(getDailyQuoteEndpoint(), {
+  const response = await safeFetch(getDailyQuoteEndpoint(), {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,

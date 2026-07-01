@@ -5,8 +5,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, processLock } from '@supabase/supabase-js';
 
 import { resolveSupabaseAnonKey, resolveSupabaseUrl } from '@/src/lib/supabase-env';
+import { createSafeFetch } from '@/src/lib/safe-fetch';
 
 export const supabase = createClient(resolveSupabaseUrl(), resolveSupabaseAnonKey(), {
+  global: {
+    fetch: createSafeFetch(),
+  },
   auth: {
     ...(Platform.OS !== 'web'
       ? {

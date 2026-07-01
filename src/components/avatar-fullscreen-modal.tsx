@@ -44,7 +44,7 @@ export function AvatarFullscreenModal({
         <Pressable
           onPress={onClose}
           accessibilityLabel="Закрыть"
-          className="absolute right-6 top-4 h-10 w-10 items-center justify-center rounded-full bg-white/20"
+          className="absolute right-6 top-8 h-10 w-10 items-center justify-center rounded-full bg-white/20"
         >
           <Feather name="x" size={22} color={ZhanekoColors.icon} />
         </Pressable>

@@ -79,14 +79,6 @@ export function getNextSalaryDate(
     candidate = getFirstSalaryDateAfter(today, salaryDayOfMonth);
   }
 
-  while (candidate <= today) {
-    candidate = getSalaryDateInMonth(
-      candidate.getFullYear(),
-      candidate.getMonth() + 1,
-      salaryDayOfMonth
-    );
-  }
-
   return candidate;
 }
 
@@ -106,12 +98,9 @@ export function getDaysUntilNextSalary(
   today.setHours(0, 0, 0, 0);
 
   const salaryDate = getNextSalaryDate(salaryDayOfMonth, today, periodStartDate);
-  const daysUntilNextSalary = Math.max(
-    1,
-    Math.round((salaryDate.getTime() - today.getTime()) / 86400000)
-  );
+  const rawDaysUntilSalary = Math.round((salaryDate.getTime() - today.getTime()) / 86400000);
 
-  return daysUntilNextSalary;
+  return Math.max(0, rawDaysUntilSalary);
 }
 
 export function getPeriodDayMetrics(startDate: string, salaryDayOfMonth: number, fromDate = new Date()) {
@@ -136,21 +125,18 @@ export function getSpendableLimits(
   todayOrdinaryExpensesTotal: number,
   daysUntilNextSalary: number
 ) {
-  if (daysUntilNextSalary <= 0) {
-    return {
-      nextDaysSpendable: 0,
-      todaySpendable: 0,
-    };
-  }
-
+  const effectiveDaysUntilSalary = daysUntilNextSalary <= 0 ? 1 : daysUntilNextSalary;
   const startOfDayFreeMoney = freeMoney + todayOrdinaryExpensesTotal;
-  const baseTodayLimit = Math.max(0, Math.floor(startOfDayFreeMoney / daysUntilNextSalary));
+  const baseTodayLimit = Math.max(
+    0,
+    Math.floor(startOfDayFreeMoney / effectiveDaysUntilSalary)
+  );
   const todaySpendable = Math.max(
     0,
     Math.min(freeMoney, baseTodayLimit - todayOrdinaryExpensesTotal)
   );
 
-  if (daysUntilNextSalary === 1) {
+  if (effectiveDaysUntilSalary === 1) {
     return {
       nextDaysSpendable: 0,
       todaySpendable,
@@ -158,7 +144,9 @@ export function getSpendableLimits(
   }
 
   const freeMoneyForNextDays = Math.max(0, freeMoney - todaySpendable);
-  const nextDaysSpendable = Math.floor(freeMoneyForNextDays / (daysUntilNextSalary - 1));
+  const nextDaysSpendable = Math.floor(
+    freeMoneyForNextDays / (effectiveDaysUntilSalary - 1)
+  );
 
   return {
     nextDaysSpendable,

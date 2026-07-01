@@ -1,15 +1,13 @@
 import Feather from '@expo/vector-icons/Feather';
 import {
-  BottomSheetBackdrop,
   BottomSheetScrollView,
-  type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { router, useFocusEffect } from 'expo-router';
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Alert, Pressable, RefreshControl } from 'react-native';
+import { Alert, Keyboard, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as yup from 'yup';
 
@@ -20,6 +18,7 @@ import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { AppBottomSheetModal, type AppBottomSheetModalRef } from '@/src/components/app-bottom-sheet-modal';
+import { useAppBottomSheetBackdrop } from '@/src/components/app-bottom-sheet-backdrop';
 import { FormInputField } from '@/src/components/form-input-field';
 import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
 import {
@@ -38,7 +37,6 @@ import {
   useUpdateObligationMutation,
 } from '@/src/features/expenses/expenses.mutations';
 import {
-  createEmptyPeriodAmountDrafts,
   formatAmountInputValue,
   parseAmountInput,
   sanitizeAmountInput,
@@ -350,17 +348,7 @@ export default function ExpensesScreen() {
     );
   }, [planningObligationId, periodPlans]);
 
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        disappearsOnIndex={-1}
-        appearsOnIndex={0}
-        pressBehavior="close"
-      />
-    ),
-    []
-  );
+  const renderBackdrop = useAppBottomSheetBackdrop();
 
   const resetObligationForm = useCallback(
     (obligation: Obligation | null = null) => {
@@ -404,6 +392,7 @@ export default function ExpensesScreen() {
 
   const openAmountsSheet = useCallback(
     (obligation: Obligation) => {
+      Keyboard.dismiss();
       resetAmountsForm(obligation);
       amountsSheetRef.current?.present();
     },
@@ -468,6 +457,7 @@ export default function ExpensesScreen() {
       entries: buildPeriodPlanEntries(),
     });
 
+    Keyboard.dismiss();
     amountsSheetRef.current?.dismiss();
     showSuccessToast({
       text1: 'Готово',

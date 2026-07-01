@@ -31,13 +31,22 @@ function normalizeAmount(value: number) {
 }
 
 export function getTodaySpendableBreakdown(data: HomeDashboard): TodaySpendableBreakdown {
-  const daysUntilNextSalary = Math.max(1, data.daysUntilNextSalary ?? 1);
+  const daysUntilNextSalary = Math.max(0, data.daysUntilNextSalary ?? 0);
+  const effectiveDaysUntilSalary = daysUntilNextSalary <= 0 ? 1 : daysUntilNextSalary;
   const todayOrdinaryExpensesTotal = normalizeAmount(data.todayOrdinaryExpensesTotal);
   const freeMoney = normalizeAmount(data.freeMoney);
   const startOfDayFreeMoney = freeMoney + todayOrdinaryExpensesTotal;
-  const baseTodayLimit = Math.max(0, Math.floor(startOfDayFreeMoney / daysUntilNextSalary));
+  const baseTodayLimit = Math.max(
+    0,
+    Math.floor(startOfDayFreeMoney / effectiveDaysUntilSalary)
+  );
   const uncappedTodaySpendable = Math.max(0, baseTodayLimit - todayOrdinaryExpensesTotal);
   const todaySpendable = Math.min(freeMoney, uncappedTodaySpendable);
+
+  const daysDetail =
+    daysUntilNextSalary === 0
+      ? '0 дн. до зарплаты — дата наступила, обновите при поступлении'
+      : `${daysUntilNextSalary} дн. до зарплаты`;
 
   const lines: TodaySpendableBreakdownLine[] = [
     {
@@ -69,7 +78,7 @@ export function getTodaySpendableBreakdown(data: HomeDashboard): TodaySpendableB
     label: 'Лимит на день',
     amount: baseTodayLimit,
     operator: 'divide',
-    detail: `${daysUntilNextSalary} дн. до зарплаты`,
+    detail: daysDetail,
   });
 
   if (todayOrdinaryExpensesTotal > 0) {
@@ -95,6 +104,14 @@ export function formatTodaySpendableFormula(breakdown: TodaySpendableBreakdown) 
   const dailyLimit = breakdown.lines.find((line) => line.key === 'dailyLimit')?.amount ?? 0;
   const todayExpenses =
     breakdown.lines.find((line) => line.key === 'todayExpensesSub')?.amount ?? 0;
+
+  if (breakdown.daysUntilNextSalary === 0) {
+    if (todayExpenses > 0) {
+      return `${formatCurrency(startOfDay)} − ${formatCurrency(todayExpenses)} = ${formatCurrency(breakdown.todaySpendable)}`;
+    }
+
+    return `${formatCurrency(startOfDay)} = ${formatCurrency(breakdown.todaySpendable)}`;
+  }
 
   if (todayExpenses > 0) {
     return `${formatCurrency(startOfDay)} ÷ ${breakdown.daysUntilNextSalary} = ${formatCurrency(dailyLimit)} − ${formatCurrency(todayExpenses)} = ${formatCurrency(breakdown.todaySpendable)}`;
