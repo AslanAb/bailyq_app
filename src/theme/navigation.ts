@@ -1,9 +1,19 @@
 import { DarkTheme, DefaultTheme, type Theme } from '@react-navigation/native';
 
-import { APP_THEMES, type AppThemeId } from '@/src/theme/themes';
+import {
+  APP_THEMES,
+  DEFAULT_APP_ACCENT_ID,
+  resolveThemeColors,
+  type AppAccentId,
+  type AppThemeId,
+} from '@/src/theme/themes';
 
-export function createNavigationTheme(themeId: AppThemeId): Theme {
-  const { colors, colorScheme } = APP_THEMES[themeId];
+export function createNavigationTheme(
+  themeId: AppThemeId,
+  accentId: AppAccentId = DEFAULT_APP_ACCENT_ID
+): Theme {
+  const { colorScheme } = APP_THEMES[themeId];
+  const colors = resolveThemeColors(themeId, accentId);
   const baseTheme = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
 
   return {

@@ -20,15 +20,12 @@ import { AppBottomSheetModal, type AppBottomSheetModalRef } from '@/src/componen
 import { AvatarFullscreenModal } from '@/src/components/avatar-fullscreen-modal';
 import { ConfirmDialog } from '@/src/components/confirm-dialog';
 import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
+import { PixelPetSheet } from '@/src/components/pixel-pet-sheet';
 import { HomeDailyQuoteSection, HomeDailyQuoteSkeleton } from '@/src/features/home/components/home-daily-quote';
 import { HomeSpendableSection, HomeSpendableSkeleton } from '@/src/features/home/components/home-spendable-section';
 import { HomeSavingsSection } from '@/src/features/home/components/home-savings-section';
 import { useHomeDashboardQuery } from '@/src/features/home/home.queries';
-import {
-  HomeDashboard,
-  HomeObligationStatus,
-  ObligationStatus,
-} from '@/src/features/home/home.types';
+import { HomeDashboard } from '@/src/features/home/home.types';
 import {
   useDeleteActiveReportingPeriodMutation,
   useStartReportingPeriodMutation,
@@ -47,68 +44,63 @@ import { showErrorToast, showSuccessToast } from '@/src/lib/toast';
 import { ZhanekoColors } from '@/src/theme/colors';
 import { SCREEN_HORIZONTAL_PADDING } from '@/src/theme/layout';
 
-const OBLIGATION_STATUS_LABELS: Record<ObligationStatus, string> = {
-  unpaid: 'Не оплачен',
-  partial: 'Частично',
-  paid: 'Оплачен',
-  overpaid: 'Переплата',
-};
-
-const OBLIGATION_STATUS_COLORS: Record<ObligationStatus, { background: string; text: string }> = {
-  unpaid: { background: ZhanekoColors.grayOverlay, text: ZhanekoColors.textMutedLight },
-  partial: { background: ZhanekoColors.grayOverlayStrong, text: ZhanekoColors.textMutedLight },
-  paid: { background: `${ZhanekoColors.income}26`, text: ZhanekoColors.income },
-  overpaid: { background: `${ZhanekoColors.expense}26`, text: ZhanekoColors.expense },
-};
-
-const OBLIGATION_VISIBLE_COUNT = 3;
-
 type PeriodSheetMode = 'edit' | 'start';
 
-function ObligationStatusBadge({ status }: { status: ObligationStatus }) {
-  const colors = OBLIGATION_STATUS_COLORS[status];
+function ObligationSummaryCard({ data }: { data: HomeDashboard }) {
+  const total = data.obligations.length;
+  const closed = data.obligations.filter(
+    (item) => item.status === 'paid' || item.status === 'overpaid'
+  ).length;
+  const remaining = data.obligationsRemainingTotal;
+  const allClosed = remaining <= 0;
 
   return (
-    <Box className="rounded-full px-2 py-1" style={{ backgroundColor: colors.background }}>
-      <Text className="text-xs" style={{ color: colors.text }}>
-        {OBLIGATION_STATUS_LABELS[status]}
-      </Text>
-    </Box>
-  );
-}
-
-function ObligationAnalyticsRow({ item }: { item: HomeObligationStatus }) {
-  const progress =
-    item.plannedAmount > 0 ? Math.min(item.paidAmount / item.plannedAmount, 1) : 0;
-
-  return (
-    <Box className="rounded-2xl border border-outline-200 bg-card px-4 py-4">
-      <VStack space="sm">
-        <Box className="flex-row items-start justify-between">
-          <VStack space="xs" className="flex-1 pr-3">
-            <Text className="text-base font-medium text-typography-900">{item.name}</Text>
-            <Text className="text-sm text-typography-500">{item.typeName}</Text>
-          </VStack>
-          <ObligationStatusBadge status={item.status} />
-        </Box>
-
-        <Box className="h-2 overflow-hidden rounded-full bg-background-100">
-          <Box
-            className="h-full rounded-full bg-primary-500"
-            style={{ width: `${progress * 100}%` }}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Открыть обязательные платежи"
+      onPress={() => router.push('/expenses')}
+      className="rounded-2xl border border-outline-200 bg-card px-4 py-4 active:opacity-80"
+    >
+      <Box className="flex-row items-center">
+        <Box
+          className="mr-3 h-10 w-10 items-center justify-center rounded-full"
+          style={{
+            backgroundColor: allClosed
+              ? `${ZhanekoColors.income}1A`
+              : ZhanekoColors.grayOverlay,
+          }}
+        >
+          <Feather
+            name={allClosed ? 'check-circle' : 'clock'}
+            size={18}
+            color={allClosed ? ZhanekoColors.income : ZhanekoColors.textMutedLight}
           />
         </Box>
 
-        <Box className="flex-row items-center justify-between">
-          <Text className="text-sm text-typography-500">
-            Оплачено: {formatCurrency(item.paidAmount)}
+        <VStack space="xs" className="flex-1 pr-3">
+          <Text className="text-base font-semibold text-typography-900">
+            Обязательные платежи
           </Text>
-          <Text className="text-sm text-typography-500">
-            План: {formatCurrency(item.plannedAmount)}
+          <Text className="text-xs text-typography-500">
+            оплачено {closed} из {total} в этом периоде
           </Text>
-        </Box>
-      </VStack>
-    </Box>
+        </VStack>
+
+        <VStack space="xs" className="items-end">
+          <Text className="text-sm font-bold text-typography-900">
+            {formatCurrency(data.obligationsPlannedTotal)}
+          </Text>
+          <Text
+            className="text-xs"
+            style={{
+              color: allClosed ? ZhanekoColors.income : ZhanekoColors.textMutedLight,
+            }}
+          >
+            {allClosed ? 'всё закрыто' : `осталось ${formatCurrency(remaining)}`}
+          </Text>
+        </VStack>
+      </Box>
+    </Pressable>
   );
 }
 
@@ -249,55 +241,12 @@ function AnalyticsSectionSkeleton() {
 }
 
 function AnalyticsSection({ data }: { data: HomeDashboard }) {
-  const [areAllObligationsVisible, setAreAllObligationsVisible] = useState(false);
-  const unpaidObligations = data.obligations.filter(
-    (item) => item.status === 'unpaid' || item.status === 'partial'
-  ).length;
-  const visibleObligations = areAllObligationsVisible
-    ? data.obligations
-    : data.obligations.slice(0, OBLIGATION_VISIBLE_COUNT);
-  const hiddenObligationsCount = Math.max(0, data.obligations.length - OBLIGATION_VISIBLE_COUNT);
-
   return (
     <VStack space="md">
       <HomeSavingsSection data={data} sections={['piggy', 'goals']} />
 
       {data.obligations.length ? (
-        <VStack space="md">
-          <Box className="flex-row items-end justify-between">
-            <VStack space="xs">
-              <Heading size="md" className="text-typography-900">
-                Обязательные платежи
-              </Heading>
-              <Text className="text-sm text-typography-500">
-                {unpaidObligations
-                  ? `Осталось закрыть: ${unpaidObligations}`
-                  : 'Все обязательные платежи закрыты'}
-              </Text>
-            </VStack>
-          </Box>
-
-          {visibleObligations.map((item) => (
-            <ObligationAnalyticsRow key={item.id} item={item} />
-          ))}
-
-          {hiddenObligationsCount > 0 ? (
-            <Button
-              size="md"
-              variant="outline"
-              action="primary"
-              onPress={() => {
-                setAreAllObligationsVisible((current) => !current);
-              }}
-            >
-              <ButtonText>
-                {areAllObligationsVisible
-                  ? 'Свернуть список'
-                  : `Показать ещё ${hiddenObligationsCount}`}
-              </ButtonText>
-            </Button>
-          ) : null}
-        </VStack>
+        <ObligationSummaryCard data={data} />
       ) : (
         <Box className="rounded-2xl border border-dashed border-outline-300 bg-card px-5 py-5">
           <Text className="text-sm text-typography-500">
@@ -625,6 +574,14 @@ export default function HomeScreen() {
             )}
           </VStack>
         </KeyboardAwareScreen>
+
+        <PixelPetSheet
+          walkSource={require('@/assets/images/pet/cat-walk.png')}
+          walkFrames={6}
+          idleSource={require('@/assets/images/pet/cat-Idle.png')}
+          idleFrames={12}
+          scale={0.5}
+        />
 
         <AppBottomSheetModal
           ref={periodSheetRef}

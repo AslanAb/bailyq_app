@@ -18,6 +18,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 
 import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
+import { buildAccentPrimaryVars } from '@/components/ui/gluestack-ui-provider/config';
 import '@/global.css';
 import { getAppToastConfig } from '@/src/components/app-toast-config';
 import { AppLaunchProvider } from '@/src/providers/app-launch-provider';
@@ -46,7 +47,7 @@ function KeyboardRoot({ children }: { children: ReactNode }) {
 }
 
 function RootLayoutInner() {
-  const { colorScheme, colors, isReady, navigationTheme, themeId } = useAppTheme();
+  const { accentId, colorScheme, colors, isReady, navigationTheme, themeId } = useAppTheme();
 
   useEffect(() => {
     if (!isReady) {
@@ -56,9 +57,11 @@ function RootLayoutInner() {
     void SystemUI.setBackgroundColorAsync(colors.background);
   }, [colors.background, isReady]);
 
+  const accentPrimaryStyle = buildAccentPrimaryVars(accentId, colorScheme);
+
   const content = (
     <ThemeProvider value={navigationTheme}>
-      <GluestackUIProvider mode={colorScheme}>
+      <GluestackUIProvider mode={colorScheme} style={accentPrimaryStyle}>
         <BottomSheetModalProvider>
           <QueryProvider>
             <AppUpdateProvider>
@@ -74,7 +77,7 @@ function RootLayoutInner() {
               </SessionProvider>
             </AppUpdateProvider>
           </QueryProvider>
-          <Toast key={themeId} config={getAppToastConfig()} topOffset={56} />
+          <Toast key={`${themeId}-${accentId}`} config={getAppToastConfig()} topOffset={56} />
         </BottomSheetModalProvider>
       </GluestackUIProvider>
     </ThemeProvider>

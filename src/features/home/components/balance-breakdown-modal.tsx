@@ -13,7 +13,6 @@ import { HomeDashboard } from '@/src/features/home/home.types';
 import { formatCurrency } from '@/src/lib/formatters';
 import { useAppTheme } from '@/src/providers/theme-provider';
 import { ZhanekoColors } from '@/src/theme/colors';
-import { ZHANEKO_DARK_PALETTE } from '@/src/theme/themes';
 import { interFont } from '@/src/theme/typography';
 
 const LINE_ICONS: Record<BalanceBreakdownLine['key'], ComponentProps<typeof Feather>['name']> = {
@@ -28,6 +27,7 @@ const LINE_ICONS: Record<BalanceBreakdownLine['key'], ComponentProps<typeof Feat
 };
 
 function BreakdownConnector({ operator }: { operator: 'plus' | 'minus' }) {
+  const styles = makeStyles();
   const isPlus = operator === 'plus';
 
   return (
@@ -47,7 +47,7 @@ function BreakdownConnector({ operator }: { operator: 'plus' | 'minus' }) {
         <Feather
           name={isPlus ? 'plus' : 'minus'}
           size={12}
-          color={isPlus ? ZHANEKO_DARK_PALETTE.mint : ZHANEKO_DARK_PALETTE.warning}
+          color={isPlus ? ZhanekoColors.income : ZhanekoColors.warning}
         />
       </View>
     </View>
@@ -55,6 +55,7 @@ function BreakdownConnector({ operator }: { operator: 'plus' | 'minus' }) {
 }
 
 function BreakdownStep({ line, showConnector }: { line: BalanceBreakdownLine; showConnector: boolean }) {
+  const styles = makeStyles();
   const isPlus = line.operator === 'plus';
 
   return (
@@ -68,7 +69,7 @@ function BreakdownStep({ line, showConnector }: { line: BalanceBreakdownLine; sh
           <Feather
             name={LINE_ICONS[line.key]}
             size={15}
-            color={isPlus ? ZHANEKO_DARK_PALETTE.mint : ZHANEKO_DARK_PALETTE.warning}
+            color={isPlus ? ZhanekoColors.income : ZhanekoColors.warning}
           />
         </View>
 
@@ -92,6 +93,7 @@ type BalanceBreakdownModalProps = {
 
 export function BalanceBreakdownModal({ data, onClose, visible }: BalanceBreakdownModalProps) {
   const { colors } = useAppTheme();
+  const styles = makeStyles();
   const breakdown = getBalanceBreakdown(data);
 
   if (!visible) {
@@ -130,7 +132,7 @@ export function BalanceBreakdownModal({ data, onClose, visible }: BalanceBreakdo
 
               <View style={styles.resultCard}>
                 <View style={styles.resultIconWrap}>
-                  <Feather name="pie-chart" size={16} color={ZHANEKO_DARK_PALETTE.warning} />
+                  <Feather name="pie-chart" size={16} color={ZhanekoColors.warning} />
                 </View>
                 <View style={styles.resultText}>
                   <Text style={styles.resultLabel}>Баланс</Text>
@@ -147,199 +149,200 @@ export function BalanceBreakdownModal({ data, onClose, visible }: BalanceBreakdo
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-  },
-  backdrop: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
-  dialog: {
-    width: '100%',
-    maxWidth: 380,
-    borderRadius: 24,
-    backgroundColor: ZHANEKO_DARK_PALETTE.surfaceElevated,
-    borderWidth: 1,
-    borderColor: `${ZHANEKO_DARK_PALETTE.border}AA`,
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 20,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    marginBottom: 18,
-  },
-  headerText: {
-    flex: 1,
-    gap: 6,
-  },
-  title: {
-    color: ZhanekoColors.text,
-    fontFamily: interFont('600'),
-    fontSize: 18,
-    lineHeight: 24,
-  },
-  subtitle: {
-    color: ZhanekoColors.textMuted,
-    fontFamily: interFont('400'),
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  closeButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: ZHANEKO_DARK_PALETTE.surface,
-  },
-  flow: {
-    gap: 0,
-  },
-  stepBlock: {
-    gap: 0,
-  },
-  connectorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: 18,
-    height: 22,
-  },
-  connectorLine: {
-    width: 2,
-    height: 22,
-    marginRight: 10,
-  },
-  connectorLinePlus: {
-    backgroundColor: `${ZHANEKO_DARK_PALETTE.mint}88`,
-  },
-  connectorLineMinus: {
-    backgroundColor: `${ZHANEKO_DARK_PALETTE.border}CC`,
-  },
-  connectorBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  connectorBadgePlus: {
-    backgroundColor: ZHANEKO_DARK_PALETTE.successBg,
-    borderColor: `${ZHANEKO_DARK_PALETTE.mint}44`,
-  },
-  connectorBadgeMinus: {
-    backgroundColor: ZHANEKO_DARK_PALETTE.warningBg,
-    borderColor: `${ZHANEKO_DARK_PALETTE.warning}44`,
-  },
-  stepCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    borderWidth: 1,
-  },
-  stepCardPlus: {
-    backgroundColor: `${ZHANEKO_DARK_PALETTE.successBg}CC`,
-    borderColor: `${ZHANEKO_DARK_PALETTE.mint}33`,
-  },
-  stepCardMinus: {
-    backgroundColor: `${ZHANEKO_DARK_PALETTE.warningBg}CC`,
-    borderColor: `${ZHANEKO_DARK_PALETTE.warning}33`,
-  },
-  stepIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepIconWrapPlus: {
-    backgroundColor: `${ZHANEKO_DARK_PALETTE.mint}18`,
-  },
-  stepIconWrapMinus: {
-    backgroundColor: `${ZHANEKO_DARK_PALETTE.warning}18`,
-  },
-  stepText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  stepLabel: {
-    color: ZhanekoColors.textMutedLight,
-    fontFamily: interFont('400'),
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  stepAmount: {
-    fontFamily: interFont('600'),
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  stepAmountPlus: {
-    color: ZHANEKO_DARK_PALETTE.mint,
-  },
-  stepAmountMinus: {
-    color: ZHANEKO_DARK_PALETTE.warning,
-  },
-  resultConnector: {
-    paddingLeft: 18,
-    height: 18,
-  },
-  resultLine: {
-    width: 2,
-    height: 18,
-    backgroundColor: `${ZHANEKO_DARK_PALETTE.warning}88`,
-  },
-  resultCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    backgroundColor: ZHANEKO_DARK_PALETTE.warningBg,
-    borderWidth: 1,
-    borderColor: `${ZHANEKO_DARK_PALETTE.warning}55`,
-  },
-  resultIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: `${ZHANEKO_DARK_PALETTE.warning}22`,
-  },
-  resultText: {
-    flex: 1,
-    gap: 2,
-  },
-  resultLabel: {
-    color: ZhanekoColors.textMutedLight,
-    fontFamily: interFont('500'),
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  resultAmount: {
-    color: ZhanekoColors.text,
-    fontFamily: interFont('700'),
-    fontSize: 24,
-    lineHeight: 28,
-    letterSpacing: -0.3,
-  },
-  formulaText: {
-    marginTop: 14,
-    color: ZhanekoColors.textMuted,
-    fontFamily: interFont('400'),
-    fontSize: 12,
-    lineHeight: 17,
-    textAlign: 'center',
-  },
-});
+const makeStyles = () =>
+  StyleSheet.create({
+    overlay: {
+      flex: 1,
+    },
+    backdrop: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 20,
+    },
+    dialog: {
+      width: '100%',
+      maxWidth: 380,
+      borderRadius: 24,
+      backgroundColor: ZhanekoColors.card,
+      borderWidth: 1,
+      borderColor: `${ZhanekoColors.border}AA`,
+      paddingHorizontal: 18,
+      paddingTop: 18,
+      paddingBottom: 20,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 12,
+      marginBottom: 18,
+    },
+    headerText: {
+      flex: 1,
+      gap: 6,
+    },
+    title: {
+      color: ZhanekoColors.text,
+      fontFamily: interFont('600'),
+      fontSize: 18,
+      lineHeight: 24,
+    },
+    subtitle: {
+      color: ZhanekoColors.textMuted,
+      fontFamily: interFont('400'),
+      fontSize: 13,
+      lineHeight: 18,
+    },
+    closeButton: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: ZhanekoColors.surface,
+    },
+    flow: {
+      gap: 0,
+    },
+    stepBlock: {
+      gap: 0,
+    },
+    connectorRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingLeft: 18,
+      height: 22,
+    },
+    connectorLine: {
+      width: 2,
+      height: 22,
+      marginRight: 10,
+    },
+    connectorLinePlus: {
+      backgroundColor: `${ZhanekoColors.income}88`,
+    },
+    connectorLineMinus: {
+      backgroundColor: `${ZhanekoColors.border}CC`,
+    },
+    connectorBadge: {
+      width: 22,
+      height: 22,
+      borderRadius: 11,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+    },
+    connectorBadgePlus: {
+      backgroundColor: `${ZhanekoColors.income}1A`,
+      borderColor: `${ZhanekoColors.income}44`,
+    },
+    connectorBadgeMinus: {
+      backgroundColor: `${ZhanekoColors.warning}1A`,
+      borderColor: `${ZhanekoColors.warning}44`,
+    },
+    stepCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      borderRadius: 16,
+      paddingHorizontal: 12,
+      paddingVertical: 11,
+      borderWidth: 1,
+    },
+    stepCardPlus: {
+      backgroundColor: `${ZhanekoColors.income}1A`,
+      borderColor: `${ZhanekoColors.income}33`,
+    },
+    stepCardMinus: {
+      backgroundColor: `${ZhanekoColors.warning}1A`,
+      borderColor: `${ZhanekoColors.warning}33`,
+    },
+    stepIconWrap: {
+      width: 32,
+      height: 32,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stepIconWrapPlus: {
+      backgroundColor: `${ZhanekoColors.income}18`,
+    },
+    stepIconWrapMinus: {
+      backgroundColor: `${ZhanekoColors.warning}18`,
+    },
+    stepText: {
+      flex: 1,
+      minWidth: 0,
+      gap: 2,
+    },
+    stepLabel: {
+      color: ZhanekoColors.textMutedLight,
+      fontFamily: interFont('400'),
+      fontSize: 12,
+      lineHeight: 16,
+    },
+    stepAmount: {
+      fontFamily: interFont('600'),
+      fontSize: 15,
+      lineHeight: 20,
+    },
+    stepAmountPlus: {
+      color: ZhanekoColors.income,
+    },
+    stepAmountMinus: {
+      color: ZhanekoColors.warning,
+    },
+    resultConnector: {
+      paddingLeft: 18,
+      height: 18,
+    },
+    resultLine: {
+      width: 2,
+      height: 18,
+      backgroundColor: `${ZhanekoColors.warning}88`,
+    },
+    resultCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      borderRadius: 18,
+      paddingHorizontal: 14,
+      paddingVertical: 14,
+      backgroundColor: `${ZhanekoColors.warning}1A`,
+      borderWidth: 1,
+      borderColor: `${ZhanekoColors.warning}55`,
+    },
+    resultIconWrap: {
+      width: 34,
+      height: 34,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: `${ZhanekoColors.warning}22`,
+    },
+    resultText: {
+      flex: 1,
+      gap: 2,
+    },
+    resultLabel: {
+      color: ZhanekoColors.textMutedLight,
+      fontFamily: interFont('500'),
+      fontSize: 12,
+      lineHeight: 16,
+    },
+    resultAmount: {
+      color: ZhanekoColors.text,
+      fontFamily: interFont('700'),
+      fontSize: 24,
+      lineHeight: 28,
+      letterSpacing: -0.3,
+    },
+    formulaText: {
+      marginTop: 14,
+      color: ZhanekoColors.textMuted,
+      fontFamily: interFont('400'),
+      fontSize: 12,
+      lineHeight: 17,
+      textAlign: 'center',
+    },
+  });

@@ -13,7 +13,7 @@ import Fontisto from '@expo/vector-icons/Fontisto';
 const TAB_BAR_CONTENT_HEIGHT = 52;
 
 export default function TabsLayout() {
-  const { colors, themeId } = useAppTheme();
+  const { accentId, colors, themeId } = useAppTheme();
   const { isLaunchVisible } = useAppLaunch();
   const { isLoading, session } = useSession();
   const router = useRouter();
@@ -40,7 +40,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      key={themeId}
+      key={`${themeId}-${accentId}`}
       initialRouteName="transactions"
       screenOptions={{
         headerShown: false,

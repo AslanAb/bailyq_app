@@ -25,16 +25,7 @@ export const expenseIconOptions: {
     name: name as ComponentProps<typeof Feather>['name'],
   }));
 
-export const expenseColorOptions: string[] = [
-  '#2563EB',
-  '#16A34A',
-  '#D97706',
-  '#7C3AED',
-  '#EC4899',
-  '#0891B2',
-  '#DC2626',
-  '#475569',
-];
+export { CATEGORY_COLOR_OPTIONS as expenseColorOptions } from '@/src/theme/category-palette';
 
 export function resolveExpenseCategoryIcon(source: ExpenseDisplay | null | undefined) {
   const rawIcon = source?.icon?.trim().toLowerCase();

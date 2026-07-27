@@ -12,12 +12,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Alert, Platform, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import ColorPicker, {
-  HueSlider,
-  Panel1,
-  Preview,
-  type ColorPickerRef,
-} from 'reanimated-color-picker';
 import * as yup from 'yup';
 
 import { Box } from '@/components/ui/box';
@@ -27,7 +21,6 @@ import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { AppBottomSheetModal, type AppBottomSheetModalRef } from '@/src/components/app-bottom-sheet-modal';
-import { ColorPickerHexField } from '@/src/components/color-picker-hex-field';
 import { FormInputField } from '@/src/components/form-input-field';
 import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
 import {
@@ -244,8 +237,6 @@ export default function ExpensesSettingsScreen() {
   const [typeIconSearchQuery, setTypeIconSearchQuery] = useState('');
   const [categoryPendingColor, setCategoryPendingColor] = useState(expenseColorOptions[0] ?? DEFAULT_CATEGORY_COLOR);
   const [typePendingColor, setTypePendingColor] = useState(expenseColorOptions[0] ?? DEFAULT_CATEGORY_COLOR);
-  const categoryColorPickerRef = useRef<ColorPickerRef>(null);
-  const typeColorPickerRef = useRef<ColorPickerRef>(null);
   const categorySheetRef = useRef<AppBottomSheetModalRef>(null);
   const categoryIconSheetRef = useRef<AppBottomSheetModalRef>(null);
   const categoryColorSheetRef = useRef<AppBottomSheetModalRef>(null);
@@ -526,13 +517,6 @@ export default function ExpensesSettingsScreen() {
     typeColorSheetRef.current?.present();
   }, [selectedObligationTypeColor]);
 
-  useEffect(() => {
-    categoryColorPickerRef.current?.setColor(categoryPendingColor, 0);
-  }, [categoryPendingColor]);
-
-  useEffect(() => {
-    typeColorPickerRef.current?.setColor(typePendingColor, 0);
-  }, [typePendingColor]);
 
   const handleApplyCategoryColor = useCallback(() => {
     setCategoryValue('color', categoryPendingColor, { shouldValidate: true });
@@ -1068,22 +1052,6 @@ export default function ExpensesSettingsScreen() {
               </Pressable>
             </Box>
 
-            <ColorPicker
-              ref={categoryColorPickerRef}
-              value={categoryPendingColor}
-              onCompleteJS={({ hex }) => setCategoryPendingColor(hex)}
-              style={{ width: '100%', gap: 12 }}
-            >
-              <Preview hideInitialColor />
-              <Panel1 style={{ height: 180, borderRadius: 16 }} />
-              <HueSlider />
-            </ColorPicker>
-            <ColorPickerHexField
-              value={categoryPendingColor}
-              onChange={setCategoryPendingColor}
-              colorPickerRef={categoryColorPickerRef}
-            />
-
             <Box className="flex-row flex-wrap">
               {expenseColorOptions.map((color) => {
                 const isSelected = categoryPendingColor.toLowerCase() === color.toLowerCase();
@@ -1091,10 +1059,7 @@ export default function ExpensesSettingsScreen() {
                 return (
                   <Pressable
                     key={color}
-                    onPress={() => {
-                      setCategoryPendingColor(color);
-                      categoryColorPickerRef.current?.setColor(color, 0);
-                    }}
+                    onPress={() => setCategoryPendingColor(color)}
                     className="mr-3 mb-3 h-11 w-11 items-center justify-center rounded-full border-2"
                     style={{
                       backgroundColor: color,
@@ -1320,22 +1285,6 @@ export default function ExpensesSettingsScreen() {
               </Pressable>
             </Box>
 
-            <ColorPicker
-              ref={typeColorPickerRef}
-              value={typePendingColor}
-              onCompleteJS={({ hex }) => setTypePendingColor(hex)}
-              style={{ width: '100%', gap: 12 }}
-            >
-              <Preview hideInitialColor />
-              <Panel1 style={{ height: 180, borderRadius: 16 }} />
-              <HueSlider />
-            </ColorPicker>
-            <ColorPickerHexField
-              value={typePendingColor}
-              onChange={setTypePendingColor}
-              colorPickerRef={typeColorPickerRef}
-            />
-
             <Box className="flex-row flex-wrap">
               {expenseColorOptions.map((color) => {
                 const isSelected = typePendingColor.toLowerCase() === color.toLowerCase();
@@ -1343,10 +1292,7 @@ export default function ExpensesSettingsScreen() {
                 return (
                   <Pressable
                     key={color}
-                    onPress={() => {
-                      setTypePendingColor(color);
-                      typeColorPickerRef.current?.setColor(color, 0);
-                    }}
+                    onPress={() => setTypePendingColor(color)}
                     className="mr-3 mb-3 h-11 w-11 items-center justify-center rounded-full border-2"
                     style={{
                       backgroundColor: color,

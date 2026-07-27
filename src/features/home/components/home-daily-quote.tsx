@@ -15,11 +15,7 @@ import { interFont } from '@/src/theme/typography';
 
 const zhanekoHappy = require('@/assets/images/zhaneko/happy.png');
 
-const CARD = {
-  background: '#15101F',
-  accent: ZHANEKO_DARK_PALETTE.violet,
-} as const;
-
+const QUOTE_ACCENT = ZHANEKO_DARK_PALETTE.violet;
 const CARD_RADIUS = 22;
 
 function splitDailyQuoteDisplay(text: string): { title: string; body: string | null } {
@@ -54,7 +50,7 @@ function splitDailyQuoteDisplay(text: string): { title: string; body: string | n
 function SparkleIcon({ size = 14, style }: { size?: number; style?: object }) {
   return (
     <View style={style}>
-      <Ionicons name="sparkles" size={size} color={CARD.accent} />
+      <Ionicons name="sparkles" size={size} color={QUOTE_ACCENT} />
     </View>
   );
 }
@@ -70,6 +66,8 @@ function DailyQuoteCardShell({
   characterPressDisabled?: boolean;
   showCharacter?: boolean;
 }) {
+  const styles = makeStyles();
+
   return (
     <View style={[styles.card, showCharacter ? styles.cardWithCharacter : null]}>
       <View style={[styles.contentRow, showCharacter ? styles.contentRowWithCharacter : null]}>
@@ -78,8 +76,6 @@ function DailyQuoteCardShell({
 
       {showCharacter ? (
         <View pointerEvents="box-none" style={styles.characterColumn}>
-          {/* <SparkleIcon size={14} style={styles.sparkleBottom} /> */}
-
           <Pressable
             accessibilityLabel="Обновить мысль дня"
             accessibilityRole="button"
@@ -105,6 +101,8 @@ function DailyQuoteCardShell({
 }
 
 function DailyQuoteHeader() {
+  const styles = makeStyles();
+
   return (
     <View style={styles.headerRow}>
       <SparkleIcon size={14} />
@@ -114,6 +112,8 @@ function DailyQuoteHeader() {
 }
 
 function DailyQuoteSkeleton() {
+  const styles = makeStyles();
+
   return (
     <DailyQuoteCardShell showCharacter={false}>
       <View style={styles.headerSkeleton} />
@@ -129,6 +129,7 @@ export function HomeDailyQuoteSkeleton() {
 }
 
 export function HomeDailyQuoteSection() {
+  const styles = makeStyles();
   const { data, isLoading, isError, refetch, isFetching } = useDailyQuoteQuery();
   const refreshMutation = useRefreshDailyQuoteMutation();
 
@@ -154,7 +155,7 @@ export function HomeDailyQuoteSection() {
       <DailyQuoteCardShell characterPressDisabled showCharacter>
         <DailyQuoteHeader />
         <View style={styles.loadingRow}>
-          <ActivityIndicator size="small" color={CARD.accent} />
+          <ActivityIndicator size="small" color={QUOTE_ACCENT} />
           <Text style={styles.titleText}>Подожди немного, я делаю анализ...</Text>
         </View>
       </DailyQuoteCardShell>
@@ -196,141 +197,135 @@ export function HomeDailyQuoteSection() {
 const CHARACTER_WIDTH = 100;
 const CHARACTER_MIN_HEIGHT = 120;
 
-const styles = StyleSheet.create({
-  card: {
-    width: '100%',
-    position: 'relative',
-    borderRadius: CARD_RADIUS,
-    borderWidth: 1,
-    // borderColor: `${ZHANEKO_DARK_PALETTE.violet}33`,
-    backgroundColor: CARD.background,
-    overflow: 'hidden',
-  },
-  cardWithCharacter: {
-    minHeight: CHARACTER_MIN_HEIGHT,
-  },
-  contentRow: {
-    flexDirection: 'row',
-  },
-  contentRowWithCharacter: {
-    paddingRight: CHARACTER_WIDTH - 8,
-  },
-  textColumn: {
-    flex: 1,
-    minWidth: 0,
-    paddingTop: 10,
-    paddingBottom: 10,
-    paddingLeft: 14,
-    paddingRight: 6,
-    gap: 5,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  headerLabel: {
-    color: CARD.accent,
-    fontFamily: interFont('500'),
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  titleText: {
-    color: ZhanekoColors.text,
-    fontFamily: interFont('400'),
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  bodyText: {
-    color: ZhanekoColors.textMutedLight,
-    fontFamily: interFont('400'),
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  characterColumn: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    width: CHARACTER_WIDTH,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
-  characterPressable: {
-    width: CHARACTER_WIDTH,
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  characterImage: {
-    width: CHARACTER_WIDTH,
-    minHeight: CHARACTER_MIN_HEIGHT,
-    height: '100%',
-  },
-  characterDisabled: {
-    opacity: 0.6,
-  },
-  characterPressed: {
-    opacity: 0.85,
-  },
-  sparkleBottom: {
-    position: 'absolute',
-    top: 12,
-    right: 4,
-    zIndex: 1,
-    opacity: 0.75,
-  },
-  headerSkeleton: {
-    width: 120,
-    height: 12,
-    borderRadius: 999,
-    backgroundColor: ZhanekoColors.grayOverlayStrong,
-  },
-  titleSkeleton: {
-    width: '88%',
-    height: 14,
-    borderRadius: 999,
-    backgroundColor: ZhanekoColors.grayOverlayStrong,
-  },
-  bodySkeleton: {
-    width: '96%',
-    height: 12,
-    borderRadius: 999,
-    backgroundColor: ZhanekoColors.grayOverlay,
-  },
-  bodySkeletonShort: {
-    width: '72%',
-  },
-  errorCard: {
-    borderRadius: 22,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: ZhanekoColors.border,
-    backgroundColor: ZhanekoColors.card,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  errorText: {
-    color: ZhanekoColors.textMuted,
-    fontFamily: interFont('400'),
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  retryButton: {
-    alignSelf: 'flex-start',
-    borderRadius: 999,
-    backgroundColor: ZhanekoColors.grayOverlayStrong,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  retryText: {
-    color: ZhanekoColors.text,
-    fontFamily: interFont('500'),
-    fontSize: 13,
-    lineHeight: 18,
-  },
-});
+const makeStyles = () =>
+  StyleSheet.create({
+    card: {
+      width: '100%',
+      position: 'relative',
+      borderRadius: CARD_RADIUS,
+      borderWidth: 1,
+      borderColor: `${QUOTE_ACCENT}33`,
+      backgroundColor: ZhanekoColors.card,
+      overflow: 'hidden',
+    },
+    cardWithCharacter: {
+      minHeight: CHARACTER_MIN_HEIGHT,
+    },
+    contentRow: {
+      flexDirection: 'row',
+    },
+    contentRowWithCharacter: {
+      paddingRight: CHARACTER_WIDTH - 8,
+    },
+    textColumn: {
+      flex: 1,
+      minWidth: 0,
+      paddingTop: 10,
+      paddingBottom: 10,
+      paddingLeft: 14,
+      paddingRight: 6,
+      gap: 5,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    headerLabel: {
+      color: QUOTE_ACCENT,
+      fontFamily: interFont('500'),
+      fontSize: 13,
+      lineHeight: 18,
+    },
+    titleText: {
+      color: ZhanekoColors.text,
+      fontFamily: interFont('400'),
+      fontSize: 13,
+      lineHeight: 18,
+    },
+    bodyText: {
+      color: ZhanekoColors.textMutedLight,
+      fontFamily: interFont('400'),
+      fontSize: 12,
+      lineHeight: 17,
+    },
+    loadingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    characterColumn: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      width: CHARACTER_WIDTH,
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+    },
+    characterPressable: {
+      width: CHARACTER_WIDTH,
+      flex: 1,
+      justifyContent: 'flex-end',
+    },
+    characterImage: {
+      width: CHARACTER_WIDTH,
+      minHeight: CHARACTER_MIN_HEIGHT,
+      height: '100%',
+    },
+    characterDisabled: {
+      opacity: 0.6,
+    },
+    characterPressed: {
+      opacity: 0.85,
+    },
+    headerSkeleton: {
+      width: 120,
+      height: 12,
+      borderRadius: 999,
+      backgroundColor: ZhanekoColors.grayOverlayStrong,
+    },
+    titleSkeleton: {
+      width: '88%',
+      height: 14,
+      borderRadius: 999,
+      backgroundColor: ZhanekoColors.grayOverlayStrong,
+    },
+    bodySkeleton: {
+      width: '96%',
+      height: 12,
+      borderRadius: 999,
+      backgroundColor: ZhanekoColors.grayOverlay,
+    },
+    bodySkeletonShort: {
+      width: '72%',
+    },
+    errorCard: {
+      borderRadius: 22,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: ZhanekoColors.border,
+      backgroundColor: ZhanekoColors.card,
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+    },
+    errorText: {
+      color: ZhanekoColors.textMuted,
+      fontFamily: interFont('400'),
+      fontSize: 13,
+      lineHeight: 18,
+    },
+    retryButton: {
+      alignSelf: 'flex-start',
+      borderRadius: 999,
+      backgroundColor: ZhanekoColors.grayOverlayStrong,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+    },
+    retryText: {
+      color: ZhanekoColors.text,
+      fontFamily: interFont('500'),
+      fontSize: 13,
+      lineHeight: 18,
+    },
+  });

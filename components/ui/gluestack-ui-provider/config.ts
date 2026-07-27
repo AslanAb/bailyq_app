@@ -1,7 +1,13 @@
 'use client';
 import { vars } from 'nativewind';
 
-import { APP_THEMES, type AppThemeDefinition } from '@/src/theme/themes';
+import {
+  ACCENT_TOKENS,
+  APP_THEMES,
+  type AppAccentId,
+  type AppColorScheme,
+  type AppThemeDefinition,
+} from '@/src/theme/themes';
 
 function buildDarkThemeVars(theme: AppThemeDefinition) {
   const { rgb } = theme;
@@ -303,3 +309,23 @@ export const config = {
   light: vars(buildLightThemeVars(APP_THEMES.light)),
   dark: vars(buildDarkThemeVars(APP_THEMES.dark)),
 };
+
+/**
+ * CSS-переменные primary-шкалы под выбранный акцент. Накладываются поверх
+ * `config[mode]` через `style` провайдера, поэтому gluestack-компоненты
+ * (`bg-primary-*`) следуют акценту без форка провайдера. Текст кнопок
+ * (`text-typography-0`) уже даёт нужный контраст: near-black на тёмной теме,
+ * белый — на светлой, что совпадает с onSolid каждого акцента.
+ */
+export function buildAccentPrimaryVars(accentId: AppAccentId, scheme: AppColorScheme) {
+  const { rgb } = ACCENT_TOKENS[accentId][scheme];
+
+  return vars({
+    '--color-primary-300': rgb,
+    '--color-primary-400': rgb,
+    '--color-primary-500': rgb,
+    '--color-primary-600': rgb,
+    '--color-primary-700': rgb,
+    '--color-indicator-primary': rgb,
+  });
+}

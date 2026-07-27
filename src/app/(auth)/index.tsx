@@ -10,6 +10,8 @@ import { interFont } from '@/src/theme/typography';
 const mascot = require('@/assets/images/zhaneko/liked.png');
 
 export default function GetStartedScreen() {
+  const styles = makeStyles();
+
   return (
     <AuthScreen
       footer={
@@ -45,8 +47,9 @@ export default function GetStartedScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  hero: {
+const makeStyles = () =>
+  StyleSheet.create({
+    hero: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,12 +1,18 @@
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Box } from '@/components/ui/box';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { useAppTheme } from '@/src/providers/theme-provider';
-import { APP_THEME_OPTIONS, type AppThemeId } from '@/src/theme/themes';
 import { ZhanekoColors } from '@/src/theme/colors';
+import {
+  ACCENT_TOKENS,
+  APP_ACCENT_OPTIONS,
+  APP_THEME_OPTIONS,
+  type AppAccentId,
+  type AppThemeId,
+} from '@/src/theme/themes';
 
 function ThemeOption({
   description,
@@ -40,11 +46,55 @@ function ThemeOption({
   );
 }
 
+function AccentDot({
+  colorScheme,
+  isSelected,
+  accentId,
+  onPress,
+}: {
+  colorScheme: 'dark' | 'light';
+  isSelected: boolean;
+  accentId: AppAccentId;
+  onPress: () => void;
+}) {
+  const swatch = ACCENT_TOKENS[accentId][colorScheme].solid;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      hitSlop={8}
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 2,
+        borderColor: isSelected ? ZhanekoColors.text : 'transparent',
+      }}
+    >
+      <View
+        style={{
+          width: 30,
+          height: 30,
+          borderRadius: 15,
+          backgroundColor: swatch,
+        }}
+      />
+    </Pressable>
+  );
+}
+
 export function ThemeSettingsSection() {
-  const { setThemeId, themeId } = useAppTheme();
+  const { accentId, colorScheme, setAccentId, setThemeId, themeId } = useAppTheme();
 
   const handleSelectTheme = (nextThemeId: AppThemeId) => {
     void setThemeId(nextThemeId);
+  };
+
+  const handleSelectAccent = (nextAccentId: AppAccentId) => {
+    void setAccentId(nextAccentId);
   };
 
   return (
@@ -55,8 +105,8 @@ export function ThemeSettingsSection() {
             Тема приложения
           </Heading>
           <Text className="text-sm text-typography-500">
-            Тёмная — чёрный фон. Светлая — тёплая палитра Zhaneko с кремовым фоном и серыми
-            карточками.
+            Тёмная — глубокий тёмно-зелёный фон. Светлая — тёплая палитра Zhaneko со
+            светлыми карточками.
           </Text>
         </VStack>
 
@@ -74,6 +124,30 @@ export function ThemeSettingsSection() {
             />
           ))}
         </VStack>
+
+        <VStack space="xs">
+          <Heading size="sm" className="text-typography-900">
+            Цвет акцента
+          </Heading>
+          <Text className="text-sm text-typography-500">
+            Красит кнопки и активные элементы. Доход и расход остаются зелёным и
+            красным при любом цвете.
+          </Text>
+        </VStack>
+
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          {APP_ACCENT_OPTIONS.map((option) => (
+            <AccentDot
+              key={option.id}
+              accentId={option.id}
+              colorScheme={colorScheme}
+              isSelected={accentId === option.id}
+              onPress={() => {
+                handleSelectAccent(option.id);
+              }}
+            />
+          ))}
+        </View>
       </VStack>
     </Box>
   );

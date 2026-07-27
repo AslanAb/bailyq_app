@@ -13,7 +13,6 @@ import { HomeDashboard } from '@/src/features/home/home.types';
 import { formatCurrency } from '@/src/lib/formatters';
 import { useTimeOfDayPeriod, type TimeOfDayPeriod } from '@/src/lib/time-of-day-greeting';
 import { ZhanekoColors } from '@/src/theme/colors';
-import { ZHANEKO_DARK_PALETTE } from '@/src/theme/themes';
 import { interFont } from '@/src/theme/typography';
 
 const DAY_IMAGES: Record<TimeOfDayPeriod, number> = {
@@ -28,7 +27,6 @@ const MINI_CARD_RADIUS = 16;
 const ILLUSTRATION_WIDTH = 112;
 const ILLUSTRATION_HEIGHT = 88;
 const ILLUSTRATION_RADIUS = 14;
-const CARD_BACKGROUND = ZHANEKO_DARK_PALETTE.surfaceElevated;
 
 function formatTodayShortLabel(date = new Date()) {
   return new Intl.DateTimeFormat('ru-RU', {
@@ -57,7 +55,7 @@ function formatDaysUntilSalary(count: number | null) {
 }
 
 function MiniMetricCard({
-  accent = 'neutral',
+  tone = 'neutral',
   icon,
   label,
   value,
@@ -65,7 +63,7 @@ function MiniMetricCard({
   onPress,
   accessibilityLabel,
 }: {
-  accent?: 'neutral' | 'mint' | 'balance';
+  tone?: 'neutral' | 'accent' | 'balance';
   icon: React.ComponentProps<typeof Feather>['name'];
   label: string;
   value: string;
@@ -73,31 +71,31 @@ function MiniMetricCard({
   onPress?: () => void;
   accessibilityLabel?: string;
 }) {
-  const accentStyles = {
-    neutral: styles.miniCardNeutral,
-    mint: styles.miniCardMint,
-    balance: styles.miniCardBalance,
-  } as const;
+  const income = ZhanekoColors.income;
+  const warning = ZhanekoColors.warning;
 
-  const iconAccentColors = {
-    neutral: ZhanekoColors.textMutedLight,
-    mint: ZHANEKO_DARK_PALETTE.mint,
-    balance: ZHANEKO_DARK_PALETTE.warning,
-  } as const;
-
-  const cardSurfaceStyle = [styles.miniCard, accentStyles[accent]];
+  const toneStyle =
+    tone === 'accent'
+      ? { backgroundColor: `${income}1A`, borderColor: `${income}40`, icon: income }
+      : tone === 'balance'
+        ? { backgroundColor: `${warning}1A`, borderColor: `${warning}40`, icon: warning }
+        : {
+            backgroundColor: ZhanekoColors.surface,
+            borderColor: `${ZhanekoColors.border}AA`,
+            icon: ZhanekoColors.textMutedLight,
+          };
 
   const cardInner = (
     <View style={styles.miniCardInner}>
       <View style={styles.miniCardIconWrap}>
-        <Feather name={icon} size={16} color={iconAccentColors[accent]} />
+        <Feather name={icon} size={16} color={toneStyle.icon} />
       </View>
       <View style={styles.miniCardText}>
-        <Text style={styles.miniCardLabel} numberOfLines={1}>
+        <Text style={[styles.miniCardLabel, { color: ZhanekoColors.textMutedLight }]} numberOfLines={1}>
           {label}
         </Text>
         <Text
-          style={[styles.miniCardValue, valueColor ? { color: valueColor } : null]}
+          style={[styles.miniCardValue, { color: valueColor ?? ZhanekoColors.text }]}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.85}
@@ -108,6 +106,11 @@ function MiniMetricCard({
     </View>
   );
 
+  const cardStyle = {
+    backgroundColor: toneStyle.backgroundColor,
+    borderColor: toneStyle.borderColor,
+  };
+
   return (
     <View style={styles.miniCardContainer}>
       {onPress ? (
@@ -115,22 +118,28 @@ function MiniMetricCard({
           accessibilityLabel={accessibilityLabel}
           accessibilityRole="button"
           onPress={onPress}
-          style={({ pressed }) => [
-            styles.miniCardPressable,
-            pressed ? styles.miniCardPressed : null,
-          ]}
+          style={({ pressed }) => [pressed ? styles.pressed : null]}
         >
-          <View style={cardSurfaceStyle}>{cardInner}</View>
+          <View style={[styles.miniCard, cardStyle]}>{cardInner}</View>
         </Pressable>
       ) : (
-        <View style={cardSurfaceStyle}>{cardInner}</View>
+        <View style={[styles.miniCard, cardStyle]}>{cardInner}</View>
       )}
     </View>
   );
 }
 
 function SpendableCardShell({ children }: { children: ReactNode }) {
-  return <View style={styles.card}>{children}</View>;
+  return (
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: ZhanekoColors.card, borderColor: `${ZhanekoColors.border}88` },
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 
 function DayIllustration({ period }: { period: TimeOfDayPeriod }) {
@@ -151,23 +160,19 @@ function SpendableSkeleton() {
     <SpendableCardShell>
       <View style={styles.heroRow}>
         <View style={styles.heroText}>
-          <View style={styles.labelSkeleton} />
-          <View style={styles.amountSkeleton} />
-          <View style={styles.subAmountSkeleton} />
+          <View style={[styles.labelSkeleton, { backgroundColor: ZhanekoColors.grayOverlay }]} />
+          <View style={[styles.amountSkeleton, { backgroundColor: ZhanekoColors.grayOverlayStrong }]} />
+          <View style={[styles.subAmountSkeleton, { backgroundColor: ZhanekoColors.grayOverlay }]} />
         </View>
-        <View style={styles.illustrationPlaceholder} />
+        <View style={[styles.illustrationWrap, { backgroundColor: ZhanekoColors.grayOverlay }]} />
       </View>
 
       <View style={styles.miniCardsRow}>
-        <View style={styles.miniCardContainer}>
-          <View style={[styles.miniCard, styles.miniCardNeutral, styles.miniCardSkeleton]} />
-        </View>
-        <View style={styles.miniCardContainer}>
-          <View style={[styles.miniCard, styles.miniCardMint, styles.miniCardSkeleton]} />
-        </View>
-        <View style={styles.miniCardContainer}>
-          <View style={[styles.miniCard, styles.miniCardBalance, styles.miniCardSkeleton]} />
-        </View>
+        {[0, 1, 2].map((index) => (
+          <View key={index} style={styles.miniCardContainer}>
+            <View style={[styles.miniCard, styles.miniCardSkeleton, { backgroundColor: ZhanekoColors.surface }]} />
+          </View>
+        ))}
       </View>
     </SpendableCardShell>
   );
@@ -186,6 +191,10 @@ export function HomeSpendableSection({ data }: { data: HomeDashboard }) {
   const todayLabel = formatTodayShortLabel();
   const salaryDaysLabel = formatDaysUntilSalary(data.daysUntilNextSalary);
 
+  // Добрый ноль: когда дневной лимит исчерпан — не показываем пустой 0,
+  // а мягкое «на сегодня всё» и обещание на завтра.
+  const isSpent = data.todaySpendable <= 0;
+
   return (
     <>
       <SpendableCardShell>
@@ -194,12 +203,27 @@ export function HomeSpendableSection({ data }: { data: HomeDashboard }) {
             accessibilityLabel="Как считается сумма «Можно сегодня»"
             accessibilityRole="button"
             onPress={() => setIsTodaySpendableModalVisible(true)}
-            style={({ pressed }) => [styles.heroText, pressed ? styles.heroTextPressed : null]}
+            style={({ pressed }) => [styles.heroText, pressed ? styles.pressed : null]}
           >
-            <Text style={styles.heroLabel}>Сегодня можно потратить</Text>
-            <Text style={styles.heroAmount}>{formatCurrency(data.todaySpendable)}</Text>
-            <Text style={styles.heroSubAmount}>
-              В след. дни: {formatCurrency(data.nextDaysSpendable)}
+            <Text style={[styles.heroLabel, { color: ZhanekoColors.textMuted }]}>Можно сегодня</Text>
+
+            {isSpent ? (
+              <View style={styles.heroDoneRow}>
+                <Feather name="check-circle" size={26} color={ZhanekoColors.warning} />
+                <Text style={[styles.heroDone, { color: ZhanekoColors.warning }]}>
+                  На сегодня всё
+                </Text>
+              </View>
+            ) : (
+              <Text style={[styles.heroAmount, { color: ZhanekoColors.income }]}>
+                {formatCurrency(data.todaySpendable)}
+              </Text>
+            )}
+
+            <Text style={[styles.heroSub, { color: ZhanekoColors.textMuted }]}>
+              {isSpent
+                ? `Завтра снова ~${formatCurrency(data.nextDaysSpendable)}`
+                : `В след. дни: ${formatCurrency(data.nextDaysSpendable)}`}
             </Text>
           </Pressable>
 
@@ -208,7 +232,7 @@ export function HomeSpendableSection({ data }: { data: HomeDashboard }) {
 
         <View style={styles.miniCardsRow}>
           <MiniMetricCard
-            accent="neutral"
+            tone="neutral"
             icon="calendar"
             label={todayLabel}
             value={salaryDaysLabel}
@@ -216,16 +240,16 @@ export function HomeSpendableSection({ data }: { data: HomeDashboard }) {
             onPress={() => salaryDaySheetRef.current?.present()}
           />
           <MiniMetricCard
-            accent="mint"
+            tone="accent"
             icon="credit-card"
             label="Свободно"
             value={formatCurrency(data.freeMoney)}
-            valueColor={ZHANEKO_DARK_PALETTE.mint}
+            valueColor={ZhanekoColors.income}
             accessibilityLabel="Как считается сумма «Свободно»"
             onPress={() => setIsFreeMoneyModalVisible(true)}
           />
           <MiniMetricCard
-            accent="balance"
+            tone="balance"
             icon="pie-chart"
             label="Баланс"
             value={formatCurrency(data.currentBalance)}
@@ -262,9 +286,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     borderRadius: CARD_RADIUS,
-    backgroundColor: CARD_BACKGROUND,
     borderWidth: 1,
-    borderColor: `${ZHANEKO_DARK_PALETTE.border}88`,
     paddingHorizontal: 16,
     paddingTop: 18,
     paddingBottom: 14,
@@ -279,36 +301,37 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 4,
   },
-  heroTextPressed: {
+  pressed: {
     opacity: 0.82,
   },
   heroLabel: {
-    color: ZhanekoColors.text,
-    fontFamily: interFont('400'),
+    fontFamily: interFont('500'),
     fontSize: 13,
     lineHeight: 18,
   },
   heroAmount: {
-    color: ZhanekoColors.text,
     fontFamily: interFont('700'),
-    fontSize: 34,
-    lineHeight: 38,
-    letterSpacing: -0.5,
+    fontSize: 38,
+    lineHeight: 42,
+    letterSpacing: -1,
   },
-  heroSubAmount: {
-    color: ZhanekoColors.textMuted,
+  heroDoneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 2,
+  },
+  heroDone: {
+    fontFamily: interFont('700'),
+    fontSize: 26,
+    lineHeight: 30,
+    letterSpacing: -0.3,
+  },
+  heroSub: {
     fontFamily: interFont('400'),
     fontSize: 12,
     lineHeight: 16,
     marginTop: 2,
-  },
-  illustrationPlaceholder: {
-    width: ILLUSTRATION_WIDTH,
-    height: ILLUSTRATION_HEIGHT,
-    backgroundColor: ZhanekoColors.grayOverlay,
-    flexShrink: 0,
-    marginLeft: 'auto',
-    borderRadius: ILLUSTRATION_RADIUS,
   },
   illustrationWrap: {
     width: ILLUSTRATION_WIDTH,
@@ -331,9 +354,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  miniCardPressable: {
-    width: '100%',
-  },
   miniCard: {
     width: '100%',
     borderRadius: MINI_CARD_RADIUS,
@@ -347,28 +367,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  miniCardNeutral: {
-    backgroundColor: ZHANEKO_DARK_PALETTE.surface,
-    borderColor: `${ZHANEKO_DARK_PALETTE.border}AA`,
-  },
-  miniCardMint: {
-    backgroundColor: ZHANEKO_DARK_PALETTE.successBg,
-    borderColor: `${ZHANEKO_DARK_PALETTE.mint}33`,
-  },
-  miniCardBalance: {
-    backgroundColor: ZHANEKO_DARK_PALETTE.warningBg,
-    borderColor: `${ZHANEKO_DARK_PALETTE.warning}33`,
-  },
-  miniCardPressed: {
-    opacity: 0.82,
-  },
   miniCardIconWrap: {
     width: 28,
     height: 28,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: `${ZHANEKO_DARK_PALETTE.white}08`,
     flexShrink: 0,
   },
   miniCardText: {
@@ -377,13 +381,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   miniCardLabel: {
-    color: ZhanekoColors.textMutedLight,
     fontFamily: interFont('400'),
     fontSize: 11,
     lineHeight: 14,
   },
   miniCardValue: {
-    color: ZhanekoColors.text,
     fontFamily: interFont('600'),
     fontSize: 12,
     lineHeight: 15,
@@ -392,21 +394,21 @@ const styles = StyleSheet.create({
     width: 148,
     height: 14,
     borderRadius: 999,
-    backgroundColor: ZhanekoColors.grayOverlay,
   },
   amountSkeleton: {
-    width: 132,
-    height: 34,
+    width: 140,
+    height: 38,
     borderRadius: 12,
-    backgroundColor: ZhanekoColors.grayOverlayStrong,
+    marginTop: 4,
   },
   subAmountSkeleton: {
     width: 112,
     height: 12,
     borderRadius: 999,
-    backgroundColor: ZhanekoColors.grayOverlay,
+    marginTop: 6,
   },
   miniCardSkeleton: {
     height: 56,
+    borderWidth: 0,
   },
 });

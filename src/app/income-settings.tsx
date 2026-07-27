@@ -12,12 +12,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Alert, Platform, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import ColorPicker, {
-  HueSlider,
-  Panel1,
-  Preview,
-  type ColorPickerRef,
-} from 'reanimated-color-picker';
 import * as yup from 'yup';
 
 import { Box } from '@/components/ui/box';
@@ -27,7 +21,6 @@ import { Input, InputField } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { VStack } from '@/components/ui/vstack';
 import { AppBottomSheetModal, type AppBottomSheetModalRef } from '@/src/components/app-bottom-sheet-modal';
-import { ColorPickerHexField } from '@/src/components/color-picker-hex-field';
 import { FormInputField } from '@/src/components/form-input-field';
 import { KeyboardAwareScreen } from '@/src/components/keyboard-aware-screen';
 import {
@@ -138,7 +131,6 @@ export default function IncomeSettingsScreen() {
   const [editingCategory, setEditingCategory] = useState<IncomeCategory | null>(null);
   const [iconSearchQuery, setIconSearchQuery] = useState('');
   const [pendingColor, setPendingColor] = useState(incomeCategoryColorOptions[0] ?? DEFAULT_CATEGORY_COLOR);
-  const colorPickerRef = useRef<ColorPickerRef>(null);
   const createSheetRef = useRef<AppBottomSheetModalRef>(null);
   const iconSheetRef = useRef<AppBottomSheetModalRef>(null);
   const colorSheetRef = useRef<AppBottomSheetModalRef>(null);
@@ -290,9 +282,6 @@ export default function IncomeSettingsScreen() {
     colorSheetRef.current?.present();
   }, [selectedColor]);
 
-  useEffect(() => {
-    colorPickerRef.current?.setColor(pendingColor, 0);
-  }, [pendingColor]);
 
   const handleApplyColor = useCallback(() => {
     setValue('color', pendingColor, { shouldValidate: true });
@@ -679,22 +668,6 @@ export default function IncomeSettingsScreen() {
               </Pressable>
             </Box>
 
-            <ColorPicker
-              ref={colorPickerRef}
-              value={pendingColor}
-              onCompleteJS={({ hex }) => setPendingColor(hex)}
-              style={{ width: '100%', gap: 12 }}
-            >
-              <Preview hideInitialColor />
-              <Panel1 style={{ height: 180, borderRadius: 16 }} />
-              <HueSlider />
-            </ColorPicker>
-            <ColorPickerHexField
-              value={pendingColor}
-              onChange={setPendingColor}
-              colorPickerRef={colorPickerRef}
-            />
-
             <Box className="flex-row flex-wrap">
               {incomeCategoryColorOptions.map((color) => {
                 const isSelected = pendingColor.toLowerCase() === color.toLowerCase();
@@ -702,10 +675,7 @@ export default function IncomeSettingsScreen() {
                 return (
                   <Pressable
                     key={color}
-                    onPress={() => {
-                      setPendingColor(color);
-                      colorPickerRef.current?.setColor(color, 0);
-                    }}
+                    onPress={() => setPendingColor(color)}
                     className="mr-3 mb-3 h-11 w-11 items-center justify-center rounded-full border-2"
                     style={{
                       backgroundColor: color,

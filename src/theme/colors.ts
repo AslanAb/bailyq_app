@@ -1,6 +1,9 @@
 import {
-  APP_THEMES,
+  DEFAULT_APP_ACCENT_ID,
   DEFAULT_APP_THEME_ID,
+  resolveThemeColors,
+  resolveThemeRgb,
+  type AppAccentId,
   type AppThemeId,
   type ZhanekoColorTokens,
   type ZhanekoRgbTokens,
@@ -14,13 +17,14 @@ export {
 } from '@/src/theme/themes';
 
 let activeThemeId: AppThemeId = DEFAULT_APP_THEME_ID;
+let activeAccentId: AppAccentId = DEFAULT_APP_ACCENT_ID;
 
 function getActiveThemeColors(): ZhanekoColorTokens {
-  return APP_THEMES[activeThemeId].colors;
+  return resolveThemeColors(activeThemeId, activeAccentId);
 }
 
 function getActiveThemeRgb(): ZhanekoRgbTokens {
-  return APP_THEMES[activeThemeId].rgb;
+  return resolveThemeRgb(activeThemeId, activeAccentId);
 }
 
 export function setActiveAppTheme(themeId: AppThemeId) {
@@ -31,7 +35,15 @@ export function getActiveAppThemeId() {
   return activeThemeId;
 }
 
-/** Dynamic theme tokens — read at render time after theme changes. */
+export function setActiveAppAccent(accentId: AppAccentId) {
+  activeAccentId = accentId;
+}
+
+export function getActiveAppAccentId() {
+  return activeAccentId;
+}
+
+/** Dynamic theme tokens — read at render time after theme/accent changes. */
 export const ZhanekoColors = new Proxy({} as ZhanekoColorTokens, {
   get(_target, property) {
     return getActiveThemeColors()[property as keyof ZhanekoColorTokens];

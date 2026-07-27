@@ -24,16 +24,7 @@ export const incomeCategoryIconOptions: {
     name: name as ComponentProps<typeof Feather>['name'],
   }));
 
-export const incomeCategoryColorOptions: string[] = [
-  '#2563EB',
-  '#16A34A',
-  '#D97706',
-  '#7C3AED',
-  '#EC4899',
-  '#0891B2',
-  '#DC2626',
-  '#475569',
-];
+export { CATEGORY_COLOR_OPTIONS as incomeCategoryColorOptions } from '@/src/theme/category-palette';
 
 export function resolveIncomeCategoryIcon(source: IncomeCategoryDisplay | null | undefined) {
   const rawIcon = source?.icon?.trim().toLowerCase();
